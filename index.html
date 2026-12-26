@@ -12293,7 +12293,7 @@
   function siteClearSession() { try { localStorage.removeItem(SITE_SESSION_KEY); } catch (e) {} }
   function siteApi(path, opts) {
     opts = opts || {}; var s = siteSession(); var payload = Object.assign({}, opts.body || {}, (s && s.token ? { token: s.token } : {}));
-    return fetch(sklandProxyBase() + "/api/auth" + path, { method: opts.method || "POST", headers: { "Content-Type": "text/plain" }, body: opts.method === "GET" && !Object.keys(payload).length ? undefined : JSON.stringify(payload) }).then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { ok: r.ok, status: r.status, j: j || {} }; }); }).catch(function (e) { return { ok: false, status: 0, j: { error: "请求失败：" + ((e && e.message) || e) } }; });
+    return fetch(sklandProxyBase() + path, { method: opts.method || "POST", headers: { "Content-Type": "text/plain" }, body: opts.method === "GET" && !Object.keys(payload).length ? undefined : JSON.stringify(payload) }).then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { ok: r.ok, status: r.status, j: j || {} }; }); }).catch(function (e) { return { ok: false, status: 0, j: { error: "请求失败：" + ((e && e.message) || e) } }; });
   }
   function siteAccountBarHTML() {
     if (!SITE_ACCOUNT_ENABLED) return "";

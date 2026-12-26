@@ -1,4 +1,4 @@
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/gggg2456/endfield-comps-17)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/gggg2456/arknights-endfield-tools)
 
 # 终末地 1.7 · 主流配队手册
 
@@ -6,8 +6,8 @@
 全角色装备武器速查表、武器基质弹窗、一图流海报与顶部「更新」按钮。
 纯 HTML + CSS + 原生 JS，无运行时 CDN、无后端；数据在 `comps.json`，页面在 `index.html`。
 
-在线站点：https://gggg2456.github.io/endfield-comps-17/
-仓库：https://github.com/gggg2456/endfield-comps-17
+在线站点：https://gggg2456.github.io/arknights-endfield-tools/
+仓库：https://github.com/gggg2456/arknights-endfield-tools
 
 ---
 
@@ -368,22 +368,22 @@ python tools/make_report.py        # 回填 P0-EXEC.yml（90 行 P0）/ P1-TARGE
 ## Vercel 免费部署（无需信用卡；仅代码/凭证同步）
 
 - Vercel Serverless 无法稳定保存扫码轮询内存会话，因此本部署只推荐用「代码 / 凭证输入」（`data.content`、OAuth 代码或 `cred,token`）；「生成二维码」会返回中性提示「当前部署不支持扫码轮询，请使用下方代码/凭证输入；如需扫码请使用本地常驻 Node 后端」。
-- 步骤：打开 `https://vercel.com/new/clone?repository-url=https://github.com/gggg2456/endfield-comps-17`（或 Vercel 控制台 New Project 选该仓库）→ 用 GitHub 登录 → 直接 Deploy（不要改 Build Command；`vercel-build` 已跳过构建，`vercel.json` 已把全部路由交给 `server/skland-proxy.mjs`）→ 得到 `https://xxxx.vercel.app`。
+- 步骤：打开 `https://vercel.com/new/clone?repository-url=https://github.com/gggg2456/arknights-endfield-tools`（或 Vercel 控制台 New Project 选该仓库）→ 用 GitHub 登录 → 直接 Deploy（不要改 Build Command；`vercel-build` 已跳过构建，`vercel.json` 已把全部路由交给 `server/skland-proxy.mjs`）→ 得到 `https://xxxx.vercel.app`。
 - 打开 `https://xxxx.vercel.app/health` 应为 200；回到站点「我的 Box → 森空岛同步」，代理地址填该 Vercel 地址并保存；粘贴凭证即可同步干员（无需扫码）。扫码请在本机运行 `npm start` + 代理地址 `http://127.0.0.1:8787`。
 - `vercel.json` 若被 Vercel 新版识别异常，可在项目 Settings → Build & Development Settings 选择 Framework Preset: Other，Root Directory `./`，Build Command 覆盖为 `echo skip`，Output Directory 留空后重新部署。
 
 ## Vercel 后端已回填
 
-- 前端默认代理地址已设为 `https://endfield-comps-17.vercel.app`（弹窗「代理地址」仍可手动覆盖，优先级更高）。
-- CORS 白名单已加入 `https://endfield-comps-17.vercel.app`。
-- 访问 `https://endfield-comps-17.vercel.app/health` 应返回 `{"ok":true,...}`；二维码轮询在 Vercel Serverless 下不可用，请使用「代码 / 凭证输入」同步干员。
+- 前端默认代理地址已设为 `https://arknights-endfield-tools.vercel.app`（弹窗「代理地址」仍可手动覆盖，优先级更高）。
+- CORS 白名单已加入 `https://arknights-endfield-tools.vercel.app`。
+- 访问 `https://arknights-endfield-tools.vercel.app/health` 应返回 `{"ok":true,...}`；二维码轮询在 Vercel Serverless 下不可用，请使用「代码 / 凭证输入」同步干员。
 - 若该 `*.vercel.app` 域名在本地网络打不开，属于网络可达性问题，可改用本地 `npm start` + 代理地址 `http://127.0.0.1:8787`，或后续绑定自有正式域名。
 
 ## Netlify 免费部署（无需信用卡；仅代码/凭证同步）
 
 - 当前 `*.vercel.app` 域名在部分网络不可达（DNS 被解析到受限地址），已移除 Vercel 默认代理地址；前端恢复空默认，仍可在弹窗「代理地址」手动填写。
 - 新增 `netlify.toml` 与 `netlify/functions/skland.mjs`（Netlify Functions v2，复用 `server/skland-core.mjs`）：`/api/skland/*` 与 `/health` 由函数处理，代码/凭证同步在单次请求内完成；扫码轮询在 Serverless 下返回中性提示「当前部署不支持扫码轮询，请使用下方代码/凭证输入；如需扫码请使用本地常驻 Node 后端」。
-- 部署步骤：打开 `https://app.netlify.com/start/deploy?repository=https://github.com/gggg2456/endfield-comps-17` → GitHub 登录授权 → 直接 Deploy（Build command 保持 `echo skip`，Functions 目录 `netlify/functions`）→ 得到 `https://xxxx.netlify.app`；打开 `/health` 应为 200；把该地址填入站点弹窗「代理地址」即可用凭证/代码同步。
+- 部署步骤：打开 `https://app.netlify.com/start/deploy?repository=https://github.com/gggg2456/arknights-endfield-tools` → GitHub 登录授权 → 直接 Deploy（Build command 保持 `echo skip`，Functions 目录 `netlify/functions`）→ 得到 `https://xxxx.netlify.app`；打开 `/health` 应为 200；把该地址填入站点弹窗「代理地址」即可用凭证/代码同步。
 
 ## Netlify 后端已部署并回填
 

@@ -23,10 +23,21 @@ function userKey(email) { return "user:" + crypto.createHash("sha256").update(em
 function codeKey(email) { return "code:" + crypto.createHash("sha256").update(email).digest("hex"); }
 function sessKey(token) { return "sess:" + token; }
 async function sendCode(email, code) {
-  const key = process.env.RESEND_API_KEY || "";
-  const from = process.env.AUTH_FROM || ("Arknights Tools <" + "onboarding" + "@resend.dev>");
-  if (!key) return { ok: false, error: "EMAIL_NOT_CONFIGURED" };
-  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [email], subject: "【明日方舟 × 终末地 工具站】注册验证码", html: `<p>你的注册验证码是：</p><p style="font-size:24px;font-weight:700;letter-spacing:4px">${code}</p><p>10 分钟内有效。如果不是你本人操作，请忽略本邮件。</p>` }) });
+  const brevoKey = process.env.BREVO_API_KEY || "";
+  const resendKey = process.env.RESEND_API_KEY || "";
+  const rawFrom = process.env.AUTH_FROM || ("Arknights Tools <" + "onboarding" + "@resend.dev>");
+  const subject = "【明日方舟 × 终末地 工具站】注册验证码";
+  const html = `<p>你的注册验证码是：</p><p style="font-size:24px;font-weight:700;letter-spacing:4px">${code}</p><p>10 分钟内有效。如果不是你本人操作，请忽略本邮件。</p>`;
+  if (brevoKey) {
+    var fm = String(rawFrom).match(/^(.*)<([^>]+)>\s*$/);
+    var sender = fm ? { name: (fm[1] || "Arknights Tools").trim().replace(/^"|"$/g, ""), email: fm[2].trim() } : { name: "Arknights Tools", email: String(rawFrom).trim() };
+    if (!sender.email) return { ok: false, error: "AUTH_FROM_MISSING" };
+    const rb = await fetch("https://api.brevo.com/v3/smtp/email", { method: "POST", headers: { "api-key": brevoKey, "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify({ sender, to: [{ email }], subject, htmlContent: html }) });
+    if (!rb.ok) { let t = ""; try { t = await rb.text(); } catch {} return { ok: false, error: "EMAIL_SEND_FAILED", detail: t.slice(0, 200) }; }
+    return { ok: true };
+  }
+  if (!resendKey) return { ok: false, error: "EMAIL_NOT_CONFIGURED" };
+  const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { "Authorization": "Bearer " + resendKey, "Content-Type": "application/json" }, body: JSON.stringify({ from: rawFrom, to: [email], subject, html }) });
   if (!r.ok) { let t = ""; try { t = await r.text(); } catch {} return { ok: false, error: "EMAIL_SEND_FAILED", detail: t.slice(0, 200) }; }
   return { ok: true };
 }
@@ -66,7 +77,7 @@ export default async (request) => {
     const code = String(crypto.randomInt(100000, 1000000));
     await store.setJSON(codeKey(email), { code, email, nick, pw, exp: Date.now() + CODE_TTL }, { metadata: { ttl: 900 } });
     const sent = await sendCode(email, code);
-    if (!sent.ok) { await store.delete(codeKey(email)); return json(503, { error: sent.error === "EMAIL_NOT_CONFIGURED" ? "邮箱服务未配置（需在 Netlify 设置 RESEND_API_KEY 与 AUTH_FROM）" : "验证码邮件发送失败，请稍后重试", code: sent.error }, origin); }
+    if (!sent.ok) { await store.delete(codeKey(email)); return json(503, { error: sent.error === "EMAIL_NOT_CONFIGURED" ? "邮箱服务未配置（需在 Netlify 设置 AUTH_FROM，以及 BREVO_API_KEY 或 RESEND_API_KEY）" : "验证码邮件发送失败，请稍后重试", code: sent.error }, origin); }
     return json(200, { ok: true, message: "验证码已发送，请查收邮箱并在 10 分钟内输入" }, origin);
   }
   if (path === "/register/verify" && request.method === "POST") {

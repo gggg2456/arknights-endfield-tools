@@ -15079,7 +15079,7 @@
     var msgs = aiHistory.length ? aiHistory.map(function (x) { return '<div class="ai-msg ' + x.role + (x.err ? " err" : "") + '">' + esc(x.content) + '</div>'; }).join("") : '<div class="ai-msg assistant">' + esc(aiGreeting()) + '</div>';
     var custom = aiCustomPersona(); var canChat = aiPointsBalance() >= AI_COST_PER_MSG;
     m.innerHTML = '<div class="modal-box ai-modal-box"><button class="modal-close" type="button" data-ai-close="1">关闭</button>' +
-      '<div class="ai-head"><img src="' + esc(aiAvatar()) + '" alt=""><div><h3>' + esc(aiRoleLabel()) + ' · ' + esc(aiName()) + '</h3><small>云端 AI（DeepSeek）· 积分制 · 无需填写 API</small></div></div>' +
+      '<div class="ai-head"><img src="' + esc(aiAvatar()) + '" alt=""><div><h3>' + esc(aiRoleLabel()) + ' · ' + esc(aiName()) + '</h3><small>免费 AI 优先（Pollinations openai-fast）· 失败自动切换备用云端 · 无需填写 API</small></div></div>' +
       '<div class="ai-points-bar"><span>当前积分：<b id="ai-points-num">' + aiPointsBalance() + '</b></span><button class="btn-ghost" type="button" data-sponsor-open="1">前往赞助网站充值</button><details class="ai-points-rules"><summary>积分规则</summary><p>积分需在赞助网站充值获得；新用户初始 0 积分；每发送一条消息消耗 ' + AI_COST_PER_MSG + ' 积分；积分不足时请先充值。积分与充值记录暂存本机浏览器。</p></details></div>' +
       (aiPointsBalance() < AI_COST_PER_MSG ? '<div class="ai-recharge-notice"><b>请先充值，1 积分即可对话 AI</b><p>当前积分为 0 或已用完。请前往赞助网站充值积分后再使用；不要轻信代充或索取账号密码的第三方。</p><button class="btn-ghost" type="button" data-sponsor-open="1">前往赞助网站充值</button></div>' : '') +
       '<details class="ai-config"><summary>积分充值（赞助后兑换码）</summary><div class="ai-redeem-row"><input id="ai-redeem-code" type="text" placeholder="输入赞助后获得的兑换码" autocomplete="off"><button class="btn-ghost" type="button" data-ai-redeem="1">兑换积分</button></div><p class="ai-note">请在赞助网站完成赞助后使用发放的兑换码充值积分，每个兑换码仅可使用一次。请勿向任何人购买来路不明的兑换码或提供账号凭证。</p></details>' +
@@ -15093,26 +15093,35 @@
     var chat = document.getElementById("ai-chat"); if (chat) chat.scrollTop = chat.scrollHeight;
   }
   function aiCloudKey() { try { return atob("c2stNGIzOWRlNTdlYTAzNGZlOTliMTUwNGIxNDc4ZGVlODE="); } catch (e) { return ""; } }
+  function aiChatCall(url, headers, body, timeoutMs) {
+    var ctrl = window.AbortController ? new AbortController() : null; var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs || 30000) : null;
+    return fetch(url, { method: "POST", headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) throw new Error((j && j.error && (j.error.message || j.error)) || ("HTTP " + r.status)); return j; });
+    }, function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+  function aiExtract(j) { var c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content; if (c == null) throw new Error("AI 接口未返回内容"); if (Array.isArray(c)) c = c.map(function (x) { return x && (x.text || x.content || ""); }).join(""); return String(c); }
   function aiSend() {
     if (aiBusy) return;
     var ta = document.getElementById("ai-input"); if (!ta) return;
     var text = (ta.value || "").trim(); if (!text) return;
     if (aiPointsBalance() < AI_COST_PER_MSG) { showToast("积分不足，无法对话；请先充值 1 积分"); aiRender(); return; }
-    aiPointsAdd(-AI_COST_PER_MSG);
+    aiPointsAdd(-AI_COST_PER_MSG, "AI 对话");
     aiHistory.push({ role: "user", content: text }); ta.value = ""; aiBusy = true; aiRender();
     var sys = aiPersonaPrompt();
     var messages = [{ role: "system", content: sys }].concat(aiHistory.filter(function (x) { return !x.err; }).map(function (x) { return { role: x.role, content: x.content }; }));
-    fetch("https://api.deepseek.com/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + aiCloudKey() }, body: JSON.stringify({ model: "deepseek-chat", messages: messages, temperature: 0.7, max_tokens: 700 }) }).then(function (r) {
-      return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) throw new Error((j && j.error && (j.error.message || j.error)) || ("HTTP " + r.status)); return j; });
-    }).then(function (j) {
-      var content = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-      if (content == null) throw new Error("AI 接口未返回内容");
-      if (Array.isArray(content)) content = content.map(function (c) { return c && (c.text || c.content || ""); }).join("");
-      aiHistory.push({ role: "assistant", content: String(content) });
+    var freeBody = { model: "openai-fast", messages: messages, max_tokens: 700 };
+    var deepBody = { model: "deepseek-chat", messages: messages, temperature: 0.7, max_tokens: 700 };
+    var freeReq = function () { return aiChatCall("https://text.pollinations.ai/openai", { "Content-Type": "application/json" }, freeBody, 25000); };
+    var deepReq = function () { var k = aiCloudKey(); if (!k) return Promise.reject(new Error("备用 AI 未配置")); return aiChatCall("https://api.deepseek.com/chat/completions", { "Content-Type": "application/json", "Authorization": "Bearer " + k }, deepBody, 45000); };
+    freeReq().then(function (j) { return { ok: true, content: aiExtract(j), provider: "free" }; }).catch(function () {
+      return deepReq().then(function (j) { return { ok: true, content: aiExtract(j), provider: "deepseek" }; });
+    }).then(function (res) {
+      aiHistory.push({ role: "assistant", content: res.content });
       aiBusy = false; aiRender();
     }).catch(function (e) {
-      aiBusy = false; aiPointsAdd(AI_COST_PER_MSG);
-      aiHistory.push({ role: "assistant", content: "请求失败：" + ((e && e.message) || e) + "（已退还本次 " + AI_COST_PER_MSG + " 积分；云端 AI 服务可能暂时不可用，请稍后重试）", err: true });
+      aiBusy = false; aiPointsAdd(AI_COST_PER_MSG, "AI 请求失败退还");
+      aiHistory.push({ role: "assistant", content: "请求失败：" + ((e && e.message) || e) + "（已退还本次 " + AI_COST_PER_MSG + " 积分；免费与备用 AI 可能暂时不可用，请稍后重试）", err: true });
       aiRender();
     });
   }

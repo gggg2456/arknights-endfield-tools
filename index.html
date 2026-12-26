@@ -12292,8 +12292,8 @@
   function siteSaveSession(token, account) { try { localStorage.setItem(SITE_SESSION_KEY, JSON.stringify({ token: token, account: account, at: Date.now() })); } catch (e) {} }
   function siteClearSession() { try { localStorage.removeItem(SITE_SESSION_KEY); } catch (e) {} }
   function siteApi(path, opts) {
-    opts = opts || {}; var headers = { "Content-Type": "application/json", "Accept": "application/json" }; var s = siteSession(); if (s && s.token) headers["Authorization"] = "Bearer " + s.token;
-    return fetch(sklandProxyBase() + "/api/auth" + path, { method: opts.method || "POST", headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, j: j || {} }; }); });
+    opts = opts || {}; var s = siteSession(); var payload = Object.assign({}, opts.body || {}, (s && s.token ? { token: s.token } : {}));
+    return fetch(sklandProxyBase() + "/api/auth" + path, { method: opts.method || "POST", headers: { "Content-Type": "text/plain" }, body: opts.method === "GET" && !Object.keys(payload).length ? undefined : JSON.stringify(payload) }).then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { ok: r.ok, status: r.status, j: j || {} }; }); }).catch(function (e) { return { ok: false, status: 0, j: { error: "请求失败：" + ((e && e.message) || e) } }; });
   }
   function siteAccountBarHTML() {
     if (!SITE_ACCOUNT_ENABLED) return "";
@@ -12373,7 +12373,7 @@
       return;
     }
   }
-  function siteRefreshMe() { if (!siteLoggedIn()) return; siteApi("/api/auth/me", { method: "GET" }).then(function (r) { if (r.ok && r.j.account) { var s = siteSession(); siteSaveSession(s.token, r.j.account); renderSidebarAccount(); applyGuestGate(); } else if (r.status === 401) { siteClearSession(); renderSidebarAccount(); applyGuestGate(); } }).catch(function () {}); }
+  function siteRefreshMe() { if (!siteLoggedIn()) return; siteApi("/api/auth/me", { method: "POST", body: {} }).then(function (r) { if (r.ok && r.j.account) { var s = siteSession(); siteSaveSession(s.token, r.j.account); renderSidebarAccount(); applyGuestGate(); } else if (r.status === 401) { siteClearSession(); renderSidebarAccount(); applyGuestGate(); } }).catch(function () {}); }
   var GUEST_RESTRICTED = ["comps","riic","riicreport","blueprints","inventory","gacha","fun","charskills","encyclopedia","outpost","map","wiki","chars","arch","healthcheck"];
   function applyGuestGate() {
     if (!SITE_ACCOUNT_ENABLED) {

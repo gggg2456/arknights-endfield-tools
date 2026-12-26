@@ -35,9 +35,9 @@ async function makeSession(email) {
   await store.setJSON(sessKey(token), { email, exp: Date.now() + SESSION_TTL, at: Date.now() });
   return token;
 }
-async function currentUser(request) {
+async function currentUser(request, tokenOverride) {
   const auth = request.headers.get("authorization") || "";
-  const token = auth.replace(/^Bearer\s+/i, "").trim();
+  const token = String(tokenOverride || auth.replace(/^Bearer\s+/i, "")).trim();
   if (!token) return null;
   try {
     const s = await store.get(sessKey(token), { type: "json" });
@@ -90,12 +90,15 @@ export default async (request) => {
     const token = await makeSession(email);
     return json(200, { ok: true, token, account: pub(u) }, origin);
   }
-  if (path === "/me" && request.method === "GET") {
-    const cur = await currentUser(request); if (!cur) return json(401, { error: "未登录或会话已过期" }, origin);
+  if (path === "/me" && (request.method === "GET" || request.method === "POST")) {
+    var bme = request.method === "POST" ? await read() : null;
+    var tokme = (bme && bme.token) || url.searchParams.get("token") || "";
+    const cur = await currentUser(request, tokme); if (!cur) return json(401, { error: "未登录或会话已过期" }, origin);
     return json(200, { ok: true, account: pub(cur.user) }, origin);
   }
   if (path === "/logout" && request.method === "POST") {
-    const cur = await currentUser(request); if (cur) { try { await store.delete(sessKey(cur.token)); } catch {} }
+    var blo = await read(); var toklo = (blo && blo.token) || "";
+    const cur = await currentUser(request, toklo); if (cur) { try { await store.delete(sessKey(cur.token)); } catch {} }
     return json(200, { ok: true }, origin);
   }
   return json(404, { error: "接口不存在" }, origin);

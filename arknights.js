@@ -1697,6 +1697,7 @@
     try { root.innerHTML = (R[id] || function () { return ""; })(); } catch (e) { root.innerHTML = '<div class="ark-err">渲染出错：' + esc(e.message || e) + '</div>'; }
     $$(".nav-item", document.getElementById("ark-nav")).forEach(function (b) { b.classList.toggle("is-active", b.getAttribute("data-ark-view") === id); });
     if (id === "home") setTimeout(arkCarInit, 0);
+    if (typeof window.__STOP_HIDDEN_MEDIA__ === "function") window.__STOP_HIDDEN_MEDIA__();
   }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function showAll() {
@@ -1705,6 +1706,7 @@
     var nav = document.getElementById("ark-nav"); if (nav) nav.hidden = false;
     var sn = document.getElementById("site-nav"); if (sn) sn.hidden = true;
     render(A.view);
+    if (typeof window.__STOP_HIDDEN_MEDIA__ === "function") window.__STOP_HIDDEN_MEDIA__();
   }
   function hideAll() {
     $$("#main > .view").forEach(function (v) { if (v.id.indexOf("view-ark-") === 0) { v.hidden = true; v.classList.remove("is-active"); } });

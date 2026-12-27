@@ -11005,6 +11005,7 @@
  inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
+    setTimeout(stopHiddenMedia, 60);
     currentNav = key || "home";
     $$("#site-nav .nav-item").forEach(function (b) {
       var on = b.getAttribute("data-nav") === currentNav;
@@ -11630,6 +11631,7 @@
     $$(".game-btn").forEach(function (b) { var on = b.getAttribute("data-game") === currentGame; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
     if (typeof updateAiFab === "function") updateAiFab();
     if (typeof fxSchedule === "function") fxSchedule();
+    stopHiddenMedia();
   }
   function openNavItem(btn) {
     try { var _sb = document.getElementById("admin-sidebar"), _ov = document.getElementById("nav-overlay"), _nt = document.getElementById("nav-toggle"); if (_sb) _sb.classList.remove("is-open"); if (_ov) _ov.classList.remove("is-open"); if (_nt) _nt.setAttribute("aria-expanded", "false"); } catch (e) {}
@@ -11670,6 +11672,18 @@
     switchView("home", function () { renderHome(); document.title = TITLE; }, "home");
   }
 
+  function stopHiddenMedia() {
+    try {
+      var views = document.querySelectorAll("#main > .view, .view");
+      views.forEach(function (v) {
+        var on = !v.hidden && v.classList.contains("is-active");
+        if (on) return;
+        v.querySelectorAll("iframe").forEach(function (f) { try { f.src = "about:blank"; } catch (e) {} });
+        v.querySelectorAll("video,audio").forEach(function (m) { try { m.pause(); } catch (e) {} });
+      });
+    } catch (e) {}
+  }
+  window.__STOP_HIDDEN_MEDIA__ = stopHiddenMedia;
   function switchView(next, after, navKey) {
     if (NAV_VIEWS.indexOf(next) < 0) return;
     if (next !== "portal") document.body.classList.remove("portal-home"); else document.body.classList.add("portal-home");
@@ -11686,7 +11700,7 @@
       cur.hidden = true;
       nxt.hidden = false;
       window.scrollTo(0, 0);
-      requestAnimationFrame(function () { nxt.classList.add("is-active"); });
+      requestAnimationFrame(function () { nxt.classList.add("is-active"); setTimeout(stopHiddenMedia, 0); });
       if (after) after();
     };
     var ms = fadeMs();
@@ -11696,6 +11710,7 @@
       blueprints: "已进入基建蓝图库", inventory: "已进入 BOX & 库存",
       riic: "已进入基建排班", riicreport: "已进入排班报告" };
     $("#status").textContent = STATUS[next] || "";
+    stopHiddenMedia();
   }
 
   /* ---------- 危机合约（外链官方 PV / 搜索兜底，不留死链） ---------- */

@@ -11,7 +11,7 @@ const store = getStore({ name: "skland", consistency: "strong" });
 const TTL = 10 * 60 * 1000;
 const REMEMBER_TTL = 30 * 24 * 3600 * 1000;
 const core = createSklandCore({ statelessQr: true, onSession: async (s) => ({ rememberToken: await makeRemember(s) }) });
-const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget", "/api/skland/gacha", "/api/skland/ark-info"];
+const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget", "/api/skland/gacha", "/api/skland/ark-info", "/api/skland/ark-token"];
 const REMEMBER_RE = /^[0-9a-f-]{20,60}$/i;
 async function makeRemember(s) {
   if (!s || !s.cred || !s.token) return "";
@@ -323,6 +323,39 @@ async function handleQr(request, url, path, origin) {
       return json(502, { error: "获取账号信息失败（" + stage + (detail ? "：" + detail : "") + "），请刷新二维码重试" }, origin);
     }
   }
+  if (path === "/api/skland/ark-token" && request.method === "POST") {
+    const body = await readBody(request);
+    if (body === null) return json(400, { error: "请求体不是合法 JSON" }, origin);
+    let raw = String(body.cred || "").trim();
+    if (!raw) return json(400, { error: "缺少凭证代码" }, origin);
+    try { if (raw.startsWith("{")) { const j = JSON.parse(raw); raw = String(j?.data?.content || j?.content || "").trim(); } } catch (e) {}
+    if (raw.length >= 2 && ((raw[0] === '"' && raw.endsWith('"')) || (raw[0] === "'" && raw.endsWith("'")))) raw = raw.slice(1, -1).trim();
+    if (!raw) return json(400, { error: "缺少凭证代码" }, origin);
+    const parts = raw.split(",");
+    try {
+      const client = createClient({ timeout: 30000 });
+      let userId = "";
+      if (parts.length === 2 && parts[0].trim() && parts[1].trim()) {
+        await client.storage.setItems([{ key: STORAGE_CREDENTIAL_KEY, value: parts[0].trim() }, { key: STORAGE_OAUTH_TOKEN_KEY, value: parts[1].trim() }]);
+      } else {
+        const grant = await client.collections.hypergryph.grantAuthorizeCode(raw);
+        const auth = await client.signIn(grant.code);
+        userId = (auth && auth.userId) || "";
+      }
+      const binding = await client.collections.player.getBinding();
+      const bsrc = (binding && typeof binding === "object") ? (binding.list ? binding : (binding.data ? binding.data : binding)) : {};
+      const roles = arkRolesFromBinding(bsrc);
+      if (!roles.length) return json(404, { error: "该森空岛账号未绑定明日方舟角色" }, origin);
+      const role = roles.find(function (r) { return r.isDefault; }) || roles[0];
+      const cred = await client.storage.getItem(STORAGE_CREDENTIAL_KEY) || parts[0] || "";
+      const token = await client.storage.getItem(STORAGE_OAUTH_TOKEN_KEY) || parts[1] || "";
+      const did = (await client.storage.getItem(STORAGE_DID_KEY)) || "";
+      const uid = userId || (await client.storage.getItem(STORAGE_USER_ID_KEY)) || "";
+      if (!cred || !token) return json(502, { error: "换取会话失败，请重新获取凭证" }, origin);
+      const rem = await makeRemember({ cred, token, did, userId: uid });
+      return json(200, { ok: true, sessionId: crypto.randomUUID(), rememberToken: rem, account: { nickname: role.name || "", uid: role.uid || "", server: role.channel || "" }, arknightsRoles: roles, fields: {} }, origin);
+    } catch (e) { return json(502, { error: "获取明日方舟森空岛信息失败，请检查凭证是否有效" }, origin); }
+  }
   if (path === "/api/skland/gacha" && request.method === "POST") {
     const body = await readBody(request);
     if (body === null) return json(400, { error: "请求体不是合法 JSON" }, origin);
@@ -391,8 +424,13 @@ async function handleQr(request, url, path, origin) {
     try {
       const client = createClient({ timeout: 30000 });
       await client.storage.setItems([{ key: STORAGE_CREDENTIAL_KEY, value: rem.cred }, { key: STORAGE_OAUTH_TOKEN_KEY, value: rem.token }, { key: STORAGE_DID_KEY, value: rem.did || "" }, ...(rem.userId ? [{ key: STORAGE_USER_ID_KEY, value: rem.userId }] : [])]);
-      const payload = await core.fetchPayload(client);
-      const role = (payload.arknightsRoles || [])[0];
+      let role = null;
+      try {
+        const binding = await client.collections.player.getBinding();
+        const bsrc = (binding && typeof binding === "object") ? (binding.list ? binding : (binding.data ? binding.data : binding)) : {};
+        const roles = arkRolesFromBinding(bsrc);
+        role = (body.uid && roles.find(function (r) { return String(r.uid) === String(body.uid); })) || roles.find(function (r) { return r.isDefault; }) || roles[0] || null;
+      } catch (e) { role = null; }
       if (!role) return json(404, { error: "该账号未绑定明日方舟角色", code: "NO_ROLE" }, origin);
       const info = await client.collections.player.getInfo({ uid: role.uid });
       const st = info.status || {}; const ap = st.ap || {}; const b = info.building || {};

@@ -320,8 +320,11 @@
     var tw = (s.tower && s.tower.reward) || {}; var hi = tw.higherItem || {}; var lo = tw.lowerItem || {};
     cards.push(card("数据增补仪", (hi.current == null ? "待补" : hi.current) + " / " + (hi.total == null ? "待补" : hi.total), tw.termTs ? left(tw.termTs) + "后刷新" : "刷新时间待补"));
     cards.push(card("数据增补条", (lo.current == null ? "待补" : lo.current) + " / " + (lo.total == null ? "待补" : lo.total), tw.termTs ? left(tw.termTs) + "后刷新" : "刷新时间待补"));
-    return '<div class="rt-head"><div><h3>实时数据</h3><span class="rt-en">TIMING DATA</span></div></div><div class="rt-grid">' + cards.join("") + '</div>' +
-      '<p class="ark-note">账号：' + esc(s.name || "—") + (s.level != null ? ' · Lv.' + esc(String(s.level)) : '') + ' · 数据来自森空岛同步，刷新可能有延迟。</p>';
+    var shownCards = cards.filter(function (c) { return c.indexOf('待补') < 0; });
+    var hiddenN = cards.length - shownCards.length;
+    if (!shownCards.length) return '<div class="ark-card">森空岛已同步，但当前接口未返回实时数据，请稍后刷新或重新同步森空岛。</div>';
+    return '<div class="rt-head"><div><h3>实时数据</h3><span class="rt-en">TIMING DATA</span></div></div><div class="rt-grid">' + shownCards.join("") + '</div>' +
+      '<p class="ark-note">账号：' + esc(s.name || "—") + (s.level != null ? ' · Lv.' + esc(String(s.level)) : '') + ' · 数据来自森空岛同步，刷新可能有延迟' + (hiddenN ? '；森空岛未返回的 ' + hiddenN + ' 项已隐藏' : '') + '。</p>';
   }
   function riicProductFor(group, names) {
     var ops = (names || []).map(function (n) { return BY[n]; }).filter(Boolean);
@@ -517,7 +520,7 @@
       return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "读取失败"); return j; });
     }).then(function (j) {
       var ops = (j && j.summary && Array.isArray(j.summary.operators)) ? j.summary.operators : [];
-      if (ops.length) { A.arkOps = ops; save("ark_ops_v1", ops); var synNames = ops.map(function (o) { return o && o.name; }).filter(function (n) { return n && BY[n]; }); if (synNames.length && !A.box.length) { A.box = synNames; save("ark_box_v1", A.box); } }
+      if (ops.length) { A.arkOps = ops; save("ark_ops_v1", ops); var synNames = ops.map(function (o) { return o && o.name; }).filter(function (n) { return n && BY[n]; }); if (synNames.length) { A.box = synNames; save("ark_box_v1", A.box); } }
       A.arkOpsLoading = false;
       if (["cost", "riic", "manual", "grow", "check", "mastery"].indexOf(A.view) >= 0) render(A.view);
     }).catch(function () { A.arkOpsLoading = false; if (["cost", "riic", "manual", "grow", "check", "mastery"].indexOf(A.view) >= 0) render(A.view); });

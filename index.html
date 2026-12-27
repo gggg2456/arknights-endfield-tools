@@ -1584,7 +1584,7 @@
   @media (max-width:679px){.music-list{grid-template-columns:1fr}}
 
 
-  .bgm-ctl{position:fixed;left:8px;bottom:8px;z-index:210;display:flex;align-items:center;flex-wrap:wrap;gap:4px;width:194px;max-width:194px;box-sizing:border-box;background:var(--panel);border:1px solid var(--accent);padding:5px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  .bgm-ctl{position:fixed!important;left:8px!important;bottom:8px!important;top:auto!important;right:auto!important;transform:none!important;z-index:210;display:flex;align-items:center;flex-wrap:wrap;gap:4px;width:194px;max-width:194px;box-sizing:border-box;background:var(--panel);border:1px solid var(--accent);padding:5px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
   .bgm-ctl[hidden]{display:none!important}
   .bgm-ctl button,.bgm-ctl select,.bgm-import-btn{font:10px var(--mono);background:transparent;color:var(--accent);border:1px solid var(--line);padding:4px 6px;cursor:pointer}
   .bgm-ctl button{white-space:nowrap}
@@ -10799,39 +10799,46 @@
       for (var k in obj) { if (!Object.prototype.hasOwnProperty.call(obj, k)) continue; var v = obj[k]; if (v && typeof v === "object") { var r = deepFind(v, keys, depth + 1); if (r !== undefined) return r; } }
       return undefined;
     }
-    function pair(cur, max) { return (cur === undefined || max === undefined) ? "待补" : (String(cur) + " / " + String(max)); }
-    function leftMs(ts) { var n = Number(ts); if (!isFinite(n) || n <= 0) return ""; if (n < 1e12) n *= 1000; var ms = n - Date.now(); if (ms <= 0) return "即将刷新"; var m = Math.floor(ms / 60000); var d = Math.floor(m / 1440); m %= 1440; var h = Math.floor(m / 60); m %= 60; if (d > 0) return d + "天" + (h ? h + "小时" : "") + ""; return (h ? h + "小时" : "") + m + "分钟"; }
+    function pair(cur, max) { return (cur === undefined || cur === null || max === undefined || max === null) ? "待补" : (String(cur) + " / " + String(max)); }
+    function leftMs(ts) { var n = Number(ts); if (!isFinite(n) || n <= 0) return ""; if (n < 1e12) n *= 1000; var ms = n - Date.now(); if (ms <= 0) return "即将刷新"; var m = Math.floor(ms / 60000); var d = Math.floor(m / 1440); m %= 1440; var h = Math.floor(m / 60); m %= 60; if (d > 0) return d + "天" + (h ? h + "小时" : ""); return (h ? h + "小时" : "") + m + "分钟"; }
     var sanity = sklandPick(f, ["sanity", "curStamina", "currentSanity"]);
     var sanityMax = sklandPick(f, ["sanityMax", "maxStamina", "maxSanity"]);
     var recT = deepFind(f, ["recoverTime", "maxTs", "completeRecoveryTime"]);
     var recTxt = ""; if (recT) { var rtMs = /^\d{4}-\d{2}-\d{2}T/.test(String(recT)) ? new Date(recT).getTime() : Number(recT) * (Number(recT) < 1e12 ? 1000 : 1); recTxt = leftMs(rtMs); }
-    var daily = deepFind(f, ["dailyActivation", "dailyActive", "activity"]);
-    var dailyMax = deepFind(f, ["maxDailyActivation", "maxDailyActive", "activityMax"]);
-    var weekly = deepFind(f, ["weeklyMission", "weekMission", "weeklyTask", "weekly"]);
-    var weeklyCur = (weekly && typeof weekly === "object") ? (weekly.current || weekly.done || weekly.value) : undefined;
-    var weeklyMax = (weekly && typeof weekly === "object") ? (weekly.total || weekly.max || weekly.limit) : undefined;
-    var bpLv = deepFind(f, ["bpLevel", "curLevel", "passLevel"]);
-    var bpMax = deepFind(f, ["bpMax", "maxLevel", "passMax"]);
-    var alertTxt = deepFind(f, ["alertClaimed", "rotationClaimed", "alertToday", "alertDone"]);
-    var credit = deepFind(f, ["credit", "creditValue", "credits"]);
-    var creditMax = deepFind(f, ["creditMax", "maxCredit", "creditLimit"]);
-    var creditNext = deepFind(f, ["creditNextTs", "creditOverflowTs", "creditResetTs", "creditOverflow"]);
-    var echo = deepFind(f, ["echoHunt", "echoScore", "echoValue", "echoPoint"]);
-    var echoMax = deepFind(f, ["echoHuntMax", "echoMax", "echoLimit"]);
+    var dm = (f.dailyMission && typeof f.dailyMission === "object") ? f.dailyMission : null;
+    var daily = dm ? (dm.current !== undefined ? dm.current : dm.dailyActivation) : deepFind(f, ["dailyActivation", "dailyActive"]);
+    var dailyMax = dm ? (dm.total !== undefined ? dm.total : dm.maxDailyActivation) : deepFind(f, ["maxDailyActivation", "maxDailyActive"]);
+    var wm = (f.weeklyMission && typeof f.weeklyMission === "object") ? f.weeklyMission : null;
+    var weeklyCur = wm ? (wm.score !== undefined ? wm.score : wm.current) : sklandPick(f, ["weeklyScore", "weeklyCurrent"]);
+    var weeklyMax = wm ? (wm.total !== undefined ? wm.total : wm.max) : sklandPick(f, ["weeklyTotal", "weeklyMax"]);
+    var bp = (f.bpSystem && typeof f.bpSystem === "object") ? f.bpSystem : null;
+    var bpCur = bp ? (bp.curLevel !== undefined ? bp.curLevel : bp.level) : sklandPick(f, ["bpLevel"]);
+    var bpMax = bp ? (bp.maxLevel !== undefined ? bp.maxLevel : bp.max) : sklandPick(f, ["bpMax"]);
+    var cr = (f.credit && typeof f.credit === "object") ? f.credit : null;
+    var credit = cr ? cr.count : sklandPick(f, ["creditCount", "credit"]);
+    var creditMax = cr ? cr.total : sklandPick(f, ["creditTotal", "creditMax"]);
+    var creditNext = cr ? cr.nextRefreshTs : sklandPick(f, ["creditNextTs", "creditOverflowTs"]);
+    var ss = (f.seekSuspicion && typeof f.seekSuspicion === "object") ? f.seekSuspicion : null;
+    var seek = ss ? ss.count : sklandPick(f, ["seekCount", "seekSuspicion"]);
+    var seekMax = ss ? ss.total : sklandPick(f, ["seekTotal", "seekSuspicionMax"]);
+    var war = f.warEchoes || null; var warName = "";
+    try { if (war && Array.isArray(war.seasons) && war.seasons[0]) { var wk = (war.seasons[0].weeks || [])[0]; warName = (wk && wk.name) || war.seasons[0].name || ""; } } catch (e) {}
     function card(label, val, sub) { return '<div class="rt-card"><span class="rt-label">' + esc(label) + '</span><b>' + esc(val == null || val === "" ? "待补" : String(val)) + '</b><em>' + esc(sub || "") + '</em></div>'; }
     var cards = [
       card("理智", pair(sanity, sanityMax), (sanity != null && sanityMax != null && Number(sanity) >= Number(sanityMax)) ? "理智已满" : (recTxt ? recTxt + "后全部恢复" : "恢复时间待补")),
       card("活跃度", pair(daily, dailyMax), "每日活跃"),
       card("每周事务", pair(weeklyCur, weeklyMax), "每周任务进度"),
-      card("通行证", pair(bpLv, bpMax), "通行证等级"),
-      card("警觉轮换 I", alertTxt === undefined ? "待补" : (alertTxt === true || alertTxt === 1 ? "今日已领取" : String(alertTxt)), "今日轮换"),
+      card("通行证", pair(bpCur, bpMax), "通行证等级"),
       card("信用", pair(credit, creditMax), creditNext ? "清空溢出信用剩余：" + leftMs(creditNext) : "信用上限"),
-      card("蚀像寻遗", pair(echo, echoMax), "本周进度")
+      card("蚀像寻遗", pair(seek, seekMax), "本周进度")
     ];
-    if (Array.isArray(a.charactersTotal)) { /* noop */ }
+    if (warName) cards.push(card("警觉轮换", warName, "本周轮换"));
+    var shown = cards.filter(function (c) { return c.indexOf('待补') < 0; });
+    var hiddenN = cards.length - shown.length;
+    if (!shown.length) return '<div class="skland-panel"><div class="ark-card">森空岛已同步，但当前接口未返回可展示的实时数据；请稍后点刷新或重新同步森空岛。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-refresh="1">刷新森空岛信息</button></div></div>';
     return '<div class="rt-head"><div><h3>实时数据</h3><span class="rt-en">TIMING DATA</span></div></div>' +
-      '<p class="ark-note">首页展示前 6 组数据，数据同步有一定延迟；账号：' + esc(a.nickname || a.name || "—") + '</p>' +
-      '<div class="rt-grid">' + cards.join("") + '</div>';
+      '<p class="ark-note">数据同步有一定延迟；账号：' + esc(a.nickname || a.name || "—") + (hiddenN ? '；森空岛未返回的 ' + hiddenN + ' 项已隐藏' : '') + '</p>' +
+      '<div class="rt-grid">' + shown.join("") + '</div>';
   }
   function liveEventsFor(game) {
     var all = (window.__LIVE_EVENTS__ && window.__LIVE_EVENTS__[game]) || [];
@@ -12753,6 +12760,15 @@
     if (!cred) { sklandSetStatus("请粘贴森空岛凭证 data.content 或完整代码", false); return; }
     sklandNewFlowSid();
     sklandSetStatus("正在通过后端代理校验凭证…", false);
+    if (currentGame === "arknights") {
+      sklandApi("/ark-token", { method: "POST", body: { cred: cred } }).then(function (d) {
+        if (inp) inp.value = "";
+        if (d.rememberToken) sklandSaveRemember(d.rememberToken);
+        if (!d.sessionId) throw new Error("后端未返回会话");
+        sklandApplySyncData({ account: d.account || {}, arknightsRoles: d.arknightsRoles || [], fields: {} }, d.sessionId);
+      }).catch(function (e) { if (inp) inp.value = ""; sklandFail(e); });
+      return;
+    }
     sklandApi("/token", { method: "POST", body: { cred: cred } }).then(function (d) {
       if (inp) inp.value = "";
       if (d.rememberToken) sklandSaveRemember(d.rememberToken);
@@ -12831,6 +12847,14 @@
         sklandApi("/auth/exchange", { method: "POST", body: exchBody }).then(function (a) {
           if (a.rememberToken) sklandSaveRemember(a.rememberToken);
           if (!a.sessionId) throw new Error("后端未返回会话");
+          if (currentGame === "arknights") {
+            return sklandApi("/ark-info", { method: "POST", body: { token: a.rememberToken || "" } }).then(function (info) {
+              var ss = (info && info.summary) || {};
+              sklandApplySyncData({ account: { nickname: ss.name || "", uid: "", server: "" }, arknightsRoles: [], fields: {} }, a.sessionId || "");
+            }).catch(function () {
+              sklandApplySyncData({ account: { nickname: "已同步", uid: "", server: "" }, arknightsRoles: [], fields: {} }, a.sessionId || "");
+            });
+          }
           return sklandApi("/box/fetch", { method: "POST", body: { sessionId: a.sessionId } }).then(function (box) {
             if (box && typeof box === "object") { box.sessionId = box.sessionId || a.sessionId; }
             sklandApplySyncData(box || {}, a.sessionId);
@@ -12948,7 +12972,7 @@
     else if (state.view === "riic-report") renderRiicReport();
     else if (state.view === "gacha") renderGacha();
     updateBoxBars(); renderSidebarAccount();
-    if (currentGame === "arknights" && window.__ARK_APP__) { try { if (window.__ARK_APP__.state) { window.__ARK_APP__.state.funPersonalTried = false; window.__ARK_APP__.state.funPersonalError = ""; window.__ARK_APP__.state.funPersonal = null; } } catch (e) {} window.__ARK_APP__.render(); renderSidebarAccount(); }
+    if (currentGame === "arknights" && window.__ARK_APP__) { try { if (window.__ARK_APP__.state) { window.__ARK_APP__.state.funPersonalTried = false; window.__ARK_APP__.state.funPersonalError = ""; window.__ARK_APP__.state.funPersonal = null; window.__ARK_APP__.state.arkOps = null; window.__ARK_APP__.state.arkOpsTried = false; } } catch (e) {} window.__ARK_APP__.render(); renderSidebarAccount(); }
     showToast(arkMode ? "明日方舟森空岛账号已登录（独立保存，不影响终末地账号）" : "森空岛同步完成：干员 " + cm.files.length + "、武器 " + wm.names.length);
   }
   function sklandComplete(sid) {
@@ -15602,6 +15626,7 @@
       if (q.get("dev") === "1" || location.hash === "#dev") { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
     } catch (e) {}
     sklandTryAutoRestore();
+    try { var bgmc = document.getElementById("bgm-ctl"); if (bgmc && bgmc.parentNode !== document.body) document.body.appendChild(bgmc); } catch (e) {}
     try {
       var spq = new URLSearchParams(location.search || "");
       if (spq.get("sponsor") === "1" || location.hash === "#sponsor") setTimeout(function () { openSponsorModal(); }, 300);

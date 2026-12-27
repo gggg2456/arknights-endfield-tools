@@ -149,11 +149,17 @@ function normalizeDetail(details) {
     if (v !== null && typeof v !== "object") fields[k] = fields[k] ?? v;
   }
   const pickObj = (k) => { if (detail && detail[k] && typeof detail[k] === "object" && !/cred|token|secret|cookie|auth/i.test(k)) fields[k] = detail[k]; };
-  ["dailyMission", "bpSystem", "weeklyMission", "weekMission", "weekly", "weeklyTask", "credit", "creditInfo", "alert", "alertRotation", "rotation", "echo", "echoes", "echoHunt", "activity", "attendance"].forEach(pickObj);
+  ["dailyMission", "bpSystem", "weeklyMission", "weekMission", "weekly", "weeklyTask", "credit", "creditInfo", "alert", "alertRotation", "rotation", "echo", "echoes", "echoHunt", "seekSuspicion", "warEchoes", "indieHard", "activity", "attendance"].forEach(pickObj);
   const dm0 = detail && detail.dailyMission && typeof detail.dailyMission === "object" ? detail.dailyMission : null;
   if (dm0) { if (dm0.dailyActivation !== undefined) fields.dailyActivation = Number(dm0.dailyActivation); if (dm0.maxDailyActivation !== undefined) fields.maxDailyActivation = Number(dm0.maxDailyActivation); }
   const bp0 = detail && detail.bpSystem && typeof detail.bpSystem === "object" ? detail.bpSystem : null;
   if (bp0) { if (bp0.curLevel !== undefined) fields.bpLevel = Number(bp0.curLevel); if (bp0.maxLevel !== undefined) fields.bpMax = Number(bp0.maxLevel); }
+  const wm0 = detail && detail.weeklyMission && typeof detail.weeklyMission === "object" ? detail.weeklyMission : null;
+  if (wm0) { if (wm0.score !== undefined) fields.weeklyScore = Number(wm0.score); if (wm0.total !== undefined) fields.weeklyTotal = Number(wm0.total); }
+  const cr0 = detail && detail.credit && typeof detail.credit === "object" ? detail.credit : null;
+  if (cr0) { if (cr0.count !== undefined) fields.creditCount = Number(cr0.count); if (cr0.total !== undefined) fields.creditTotal = Number(cr0.total); if (cr0.nextRefreshTs !== undefined) fields.creditNextTs = cr0.nextRefreshTs; if (cr0.hasToday !== undefined) fields.creditHasToday = !!cr0.hasToday; }
+  const ss0 = detail && detail.seekSuspicion && typeof detail.seekSuspicion === "object" ? detail.seekSuspicion : null;
+  if (ss0) { if (ss0.count !== undefined) fields.seekCount = Number(ss0.count); if (ss0.total !== undefined) fields.seekTotal = Number(ss0.total); }
   if (detail && detail.currentTs !== undefined) fields.currentTs = detail.currentTs;
   const account = {
     nickname: base.name || base.nickname || undefined,
@@ -168,11 +174,12 @@ function normalizeDetail(details) {
   const facilityLevels = {};
   const domainList = Array.isArray(detail.domain) ? detail.domain : [];
   const domain0 = domainList.find((d) => d && d.dungeon) || domainList[0] || null;
-  if (domain0 && domain0.dungeon) {
-    const dg = domain0.dungeon;
-    if (dg.curStamina !== undefined) fields.sanity = Number(dg.curStamina);
-    if (dg.maxStamina !== undefined) fields.sanityMax = Number(dg.maxStamina);
-    if (dg.maxTs !== undefined) { const ts = Number(dg.maxTs); if (isFinite(ts) && ts > 0) fields.recoverTime = new Date(ts * 1000).toISOString(); }
+  const dgTop = detail && detail.dungeon && typeof detail.dungeon === "object" ? detail.dungeon : null;
+  const dgs = [dgTop, domain0 && domain0.dungeon].filter(Boolean);
+  for (const dg of dgs) {
+    if (fields.sanity === undefined && dg.curStamina !== undefined) fields.sanity = Number(dg.curStamina);
+    if (fields.sanityMax === undefined && dg.maxStamina !== undefined) fields.sanityMax = Number(dg.maxStamina);
+    if (!fields.recoverTime && dg.maxTs !== undefined) { const ts = Number(dg.maxTs); if (isFinite(ts) && ts > 0) fields.recoverTime = new Date(ts * 1000).toISOString(); }
   }
   if (domain0) {
     if (domain0.level !== undefined) fields.domainLevel = domain0.level;

@@ -10821,8 +10821,6 @@
     var ss = (f.seekSuspicion && typeof f.seekSuspicion === "object") ? f.seekSuspicion : null;
     var seek = ss ? ss.count : sklandPick(f, ["seekCount", "seekSuspicion"]);
     var seekMax = ss ? ss.total : sklandPick(f, ["seekTotal", "seekSuspicionMax"]);
-    var war = f.warEchoes || null; var warName = "";
-    try { if (war && Array.isArray(war.seasons) && war.seasons[0]) { var wk = (war.seasons[0].weeks || [])[0]; warName = (wk && wk.name) || war.seasons[0].name || ""; } } catch (e) {}
     function card(label, val, sub) { return '<div class="rt-card"><span class="rt-label">' + esc(label) + '</span><b>' + esc(val == null || val === "" ? "待补" : String(val)) + '</b><em>' + esc(sub || "") + '</em></div>'; }
     var cards = [
       card("理智", pair(sanity, sanityMax), (sanity != null && sanityMax != null && Number(sanity) >= Number(sanityMax)) ? "理智已满" : (recTxt ? recTxt + "后全部恢复" : "恢复时间待补")),
@@ -10832,7 +10830,6 @@
       card("信用", pair(credit, creditMax), creditNext ? "清空溢出信用剩余：" + leftMs(creditNext) : "信用上限"),
       card("蚀像寻遗", pair(seek, seekMax), "本周进度")
     ];
-    if (warName) cards.push(card("警觉轮换", warName, "本周轮换"));
     var shown = cards.filter(function (c) { return c.indexOf('待补') < 0; });
     var hiddenN = cards.length - shown.length;
     if (!shown.length) return '<div class="skland-panel"><div class="ark-card">森空岛已同步，但当前接口未返回可展示的实时数据；请稍后点刷新或重新同步森空岛。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-refresh="1">刷新森空岛信息</button></div></div>';

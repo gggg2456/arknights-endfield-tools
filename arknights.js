@@ -156,6 +156,22 @@
       for (var i = 0; i < def.slots; i++) { var pick = takeBest(room, key); arr[i] = pick ? pick.name : ""; if (pick) used[pick.name] = 1; }
       m[r.key] = arr;
     });
+    // 4) 剩余空位：从 Box 内尚未上阵的干员里补（优先本房间技能分，其次稀有度）；Box 不够时留空
+    rooms.forEach(function (r) {
+      var def = ROOM_DEFS[r.group]; var arr = m[r.key] || []; while (arr.length < def.slots) arr.push("");
+      for (var i = 0; i < def.slots; i++) {
+        if (arr[i]) continue;
+        var rest = poolAll.filter(function (o) { return !used[o.name]; });
+        if (!rest.length) continue;
+        rest.sort(function (a, b) {
+          var sa = (scores[a.name] && scores[a.name][r.group]) || 0, sb = (scores[b.name] && scores[b.name][r.group]) || 0;
+          if (sb !== sa) return sb - sa;
+          return (b.rarity - a.rarity) || a.name.localeCompare(b.name, "zh-Hans-CN");
+        });
+        arr[i] = rest[0].name; used[rest[0].name] = 1;
+      }
+      m[r.key] = arr;
+    });
     A.calcRooms = m; save("ark_calc_rooms_v1", m); return true;
   }
   function calcPickerHTML(room) {
@@ -209,26 +225,44 @@
   function table(head, rows) { return '<div class="riic-table-wrap ark-table-wrap"><table class="ark-table"><thead><tr>' + head.map(function (x) { return "<th>" + x + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (x) { return "<td>" + x + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"; }
   function boxSummary() { var b = boxOps(); return '<div class="ark-card"><b>本地 Box</b><span>已选 ' + b.length + ' 名干员' + (b.length ? '：' + esc(b.slice(0, 12).map(function (o) { return o.name; }).join("、")) + (b.length > 12 ? "…" : "") : "（尚未选择；排班将使用全干员预设参考，可勾选或文件导入你的 Box）") + '</span></div>'; }
 
+  var MAA_PRODUCT_MAP = {
+    mfg: { "作战记录": "Battle Record", "赤金": "Pure Gold", "源石碎片": "Originium Shard", "芯片": "Dualchip", "基建材料": "Orundum" },
+    trade: { "龙门币": "LMD", "源石碎片": "Originium Shard", "合成玉": "LMD" }
+  };
+  function maaProductOf(group, ops) {
+    var map = MAA_PRODUCT_MAP[group]; if (!map) return "";
+    var p = riicProductFor(group, ops); var n = p ? p.name : "";
+    return map[n] || (group === "mfg" ? "Battle Record" : "LMD");
+  }
   function buildMaaExport() {
     var m = calcEnsureRooms();
-    var keyMap = { control: "control", trade: "trading", mfg: "manufacture", power: "power", meeting: "meeting", training: "training", recycle: "recycle", dorm: "dormitory", office: "hire", workshop: "processing" };
+    var L = LAYOUTS[A.layout] || LAYOUTS["423"];
     var rooms = {};
-    calcRoomList().forEach(function (r) {
-      var k = keyMap[r.group]; if (!k) return;
-      var ops = (m[r.key] || []).filter(Boolean); if (!ops.length) return;
-      var entry = { autofill: false, operators: ops.slice(), skip: false, sort: false };
-      if (r.group === "mfg") entry.product = "Pure Gold";
-      if (r.group === "trade") entry.product = "LMD";
+    function add(k, group, key) {
+      var ops = (m[key] || []).filter(function (n) { return n && BY[n]; });
+      var entry = { autofill: false, operators: ops.slice(), skip: !ops.length, sort: false };
+      var prod = ops.length ? maaProductOf(group, ops) : "";
+      if (prod) entry.product = prod;
       (rooms[k] = rooms[k] || []).push(entry);
-    });
+    }
+    add("control", "control", "control");
+    for (var d = 1; d <= 4; d++) add("dormitory", "dorm", "dorm" + d);
+    add("hire", "office", "office");
+    for (var j = 1; j <= L.mfg; j++) add("manufacture", "mfg", "mfg" + j);
+    add("meeting", "meeting", "meeting");
+    for (var k = 1; k <= L.power; k++) add("power", "power", "power" + k);
+    add("processing", "workshop", "workshop");
+    add("recycle", "recycle", "recycle");
+    for (var i = 1; i <= L.trade; i++) add("trading", "trade", "trade" + i);
+    // 训练室不写入：MAA 训练室使用独立字段 operatorsA/operatorsB，站内自动排班不区分训练位与协助位
     return {
-      description: "由终端站基建计算器导出（按当前排班生成）",
+      description: "由明日方舟 · 工具站基建计算器自动排班生成",
       planTimes: "1班",
-      title: "基建排班 · " + (A.layout || "243"),
+      title: "自动排班 · " + (A.layout || "423"),
       plans: [{
         Fiammetta: { enable: false, order: "pre", target: "" },
-        drones: { enable: false, index: 1, order: "pre", room: "manufacture", rule: "all" },
-        duration: 1440,
+        drones: { enable: true, index: 1, order: "pre", room: "manufacture", rule: "all" },
+        duration: 720,
         name: "Shift 1",
         rooms: rooms
       }]

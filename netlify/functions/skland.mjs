@@ -140,19 +140,18 @@ async function fetchEndfieldGacha(webToken, roleId, serverId) {
 }
 async function skSignedGet(rem, path, queryObj) {
   const query = new URLSearchParams(queryObj || {}).toString();
-  const ts = String(Math.floor(Date.now() / 1000) - 2);
-  const did = rem.did || "";
-  if (!did) throw new Error("missing did");
-  const hdr = { platform: "3", timestamp: ts, dId: did, vName: "1.0.0" };
-  const raw = path + query + ts + JSON.stringify(hdr);
-  const hmac = crypto.createHmac("sha256", String(rem.token || "")).update(raw).digest("hex");
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const cred = String(rem.cred || "");
+  if (!cred) throw new Error("缺少森空岛凭证，请重新同步");
+  const refresh = await fetch("https://zonai.skland.com/web/v1/auth/refresh", { headers: { cred, platform: "3", vname: "1.0.0", timestamp } });
+  const rj = await refresh.json().catch(function () { return {}; });
+  const apiToken = rj && rj.data && rj.data.token ? String(rj.data.token) : "";
+  if (!apiToken) throw new Error("登录状态已失效，请重新同步森空岛");
+  const hdr = { platform: "3", timestamp, dId: "", vName: "1.0.0" };
+  const raw = path + query + timestamp + JSON.stringify(hdr);
+  const hmac = crypto.createHmac("sha256", apiToken).update(raw).digest("hex");
   const sign = crypto.createHash("md5").update(hmac).digest("hex");
-  const headers = {
-    "User-Agent": "Mozilla/5.0 (Linux; Android 12; SM-A5560 Build/V417IR; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/101.0.4951.61 Safari/537.36; SKLand/1.52.1",
-    "Accept": "application/json", "X-Requested-With": "com.hypergryph.skland",
-    "platform": hdr.platform, "timestamp": ts, "dId": did, "vName": hdr.vName,
-    "sign": sign, "cred": String(rem.cred || "")
-  };
+  const headers = { "Accept": "application/json", "platform": "3", "timestamp": timestamp, "vName": "1.0.0", "sign": sign, "cred": cred };
   const r = await fetch("https://zonai.skland.com" + path + (query ? "?" + query : ""), { headers });
   const j = await r.json().catch(function () { return {}; });
   return j;

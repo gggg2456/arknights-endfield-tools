@@ -10702,14 +10702,16 @@
   function sklandRefreshHomeInfo() {
     if (sklandRefreshBusy) return;
     var tok = sklandRememberToken();
-    if (!tok || !sklandState.account) return;
+    if (!tok || !sklandState.account) { showToast("尚未完成森空岛同步，请先扫码或导入凭证"); openSklandModal(); return; }
     sklandRefreshBusy = true;
     sklandNewFlowSid();
     sklandApi("/session/restore", { method: "POST", body: { token: tok } }).then(function (d) {
       sklandRefreshBusy = false;
       if (d && d.rememberToken) sklandSaveRemember(d.rememberToken);
       sklandApplySyncData(d || {}, (d && d.sessionId) || sklandState.sessionId || "");
-    }).catch(function () { sklandRefreshBusy = false; });
+      showToast("森空岛信息已刷新");
+      if (currentGame === "arknights" && window.__ARK_APP__) window.__ARK_APP__.render(); else if (state.view === "home") renderHomeView();
+    }).catch(function (e) { sklandRefreshBusy = false; showToast("刷新失败：" + ((e && e.message) || "请稍后重试")); });
   }
   function homeSklandHTML() {
     if (!sklandState.account) {
@@ -13076,7 +13078,7 @@
       '<div class="ark-toolbar"><span class="ark-muted">据点</span>' + settleBtns + '</div>' +
       '<div class="ark-toolbar"><span class="ark-muted">等级</span><button class="btn-ghost' + (lv === "all" ? " is-active" : "") + '" type="button" data-outpost-lv="all">全部</button><button class="btn-ghost' + (lv === "1" ? " is-active" : "") + '" type="button" data-outpost-lv="1">1→2 级</button><button class="btn-ghost' + (lv === "2" ? " is-active" : "") + '" type="button" data-outpost-lv="2">2→3 级</button><button class="btn-ghost' + (lv === "3" ? " is-active" : "") + '" type="button" data-outpost-lv="3">3→4 级</button></div>' +
       '<div class="outpost-grid">' + (cards.length ? cards.join("") : '<div class="ark-card">当前筛选没有可升级的据点（4 级为满级）。</div>') + '</div>' +
-      '<p class="ark-note">据点名称与升级经验来自最新游戏数据；订单具体物品/数量由游戏内刷新，本页给出各等级最快且高成本的兑换方向。数据仅本地维护，以游戏内实际为准。</p>';
+      '<p class="ark-note">据点名称与升级经验来自最新游戏数据；订单具体物品/数量由游戏内刷新，本页给出各等级最快且高成本的兑换方向。数据仅本地维护，以游戏内实际为准。说明：四号谷地每级只列 1 个最快推荐（低/中/高容谷地电池），武陵每级列 2 个；图标为本地内嵌 SVG，不依赖网络图片。</p>';
   }
   document.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
@@ -13113,6 +13115,12 @@
     m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ency-close="1">关闭</button><h3>' + esc(item.name) + '</h3><div class="ency-big"><img src="' + esc(item.img) + '" alt="' + esc(item.name) + '" onerror="this.style.display=\'none\'"></div><div class="ency-desc">' + esc(item.desc || "") + '</div><div class="ark-toolbar">' + (item.link ? '<a class="btn-ghost" href="' + esc(item.link) + '" target="_blank" rel="noopener noreferrer">查看 Wiki 原页面 ↗</a>' : '') + '</div></div>';
     m.hidden = false;
   }
+  document.addEventListener("click", function (e) {
+    var nt = e.target; if (!nt || !nt.closest) return;
+    if (!nt.closest("#ai-modal") && nt.closest(".nav-item, .game-btn, [data-nav], [data-ark-view], [data-home-go], #docs-entry, [data-sponsor-open], [data-changelog-open], [data-settings-open], [data-onboarding-open], [data-outpost-settle], [data-outpost-lv]")) {
+      var aim = document.getElementById("ai-modal"); if (aim && !aim.hidden) aim.hidden = true;
+    }
+  }, true);
   document.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
     var et = t.closest("[data-ency-tab]"); if (et) { encyTab = et.getAttribute("data-ency-tab") === "devices" ? "devices" : "enemies"; encyLimit = 60; renderEncyclopediaView(); return; }
@@ -13871,7 +13879,10 @@
     if (t.closest("[data-char-tag-clear]")) { charTags = []; applyCharFilter(); return; }
     var gsItem = t.closest("[data-gs-type]");
     if (gsItem) { runGlobalSearchAction(gsItem.getAttribute("data-gs-type"), gsItem.getAttribute("data-gs-id"), gsItem.getAttribute("data-gs-label")); return; }
-    if (t.closest("[data-skland-refresh]")) { sklandHomeRefreshTried = true; sklandRefreshHomeInfo(); return; }
+    if (t.closest("[data-skland-refresh]")) {
+      if (SITE_ACCOUNT_ENABLED && !siteLoggedIn()) { openSiteAuth("register"); showToast("请先注册并登录站内账号，再同步森空岛"); return; }
+      sklandHomeRefreshTried = true; sklandRefreshHomeInfo(); return;
+    }
     if (t.closest("[data-gacha-refresh]")) { renderGacha(); return; }
     if (t.closest("[data-efwar-refresh]")) { efWar.tried = false; fetchEndfieldWar(); return; }
     var gameBtn = t.closest(".game-btn[data-game]");

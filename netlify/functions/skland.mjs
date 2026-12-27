@@ -224,6 +224,17 @@ async function endfieldWarPayload(rem, body) {
   if (body.roleId) role = roles.find(function (r) { return r.roleId === String(body.roleId) && (!body.serverId || r.serverId === String(body.serverId)); });
   if (!role) role = roles.find(function (r) { return r.isDefault; }) || roles[0];
   const userId = String(rem.userId || body.userId || "");
+  const q = { roleId: role.roleId, serverId: role.serverId };
+  if (userId) q.userId = userId;
+  // 先取战争回响专用接口（含全部赛季、轮换、关卡组与最佳记录）
+  try {
+    const raw = await skSignedGet(rem, "/api/v1/game/endfield/card/war-echoes", q);
+    if (raw && raw.code === 0) {
+      const warEchoes = (raw.data || {}).warEchoes || (raw.data || {});
+      if (warEchoes && Array.isArray(warEchoes.seasons)) return { ok: true, role, roles, userId, warEchoes, source: "war-echoes" };
+    }
+  } catch (e) {}
+  // 回退：从角色卡 detail 的 warEchoes 摘要读取
   try {
     const client = createClient({ timeout: 30000 });
     const items = [{ key: STORAGE_CREDENTIAL_KEY, value: rem.cred }, { key: STORAGE_OAUTH_TOKEN_KEY, value: rem.token }, { key: STORAGE_DID_KEY, value: rem.did || "" }];
@@ -231,22 +242,8 @@ async function endfieldWarPayload(rem, body) {
     await client.storage.setItems(items);
     const payload = await core.fetchPayload(client, { roleId: role.roleId, serverId: role.serverId, name: (role && role.name) || "", isDefault: true });
     const warEchoes = (payload && payload.fields && payload.fields.warEchoes) || (payload && payload.warEchoes) || {};
-    return { ok: true, role, roles, userId, warEchoes };
-  } catch (e) {
-    // 回退旧独立接口
-    if (userId) {
-      try {
-        const q = { roleId: role.roleId, serverId: role.serverId, userId };
-        if (body.seasonId) q.seasonId = String(body.seasonId);
-        const raw = await skSignedGet(rem, "/api/v1/game/endfield/card/war-echoes", q);
-        if (raw.code === 0) {
-          const warEchoes = (raw.data || {}).warEchoes || (raw.data || {});
-          return { ok: true, role, roles, userId, warEchoes };
-        }
-      } catch (e2) {}
-    }
-    throw e;
-  }
+    return { ok: true, role, roles, userId, warEchoes, source: "detail" };
+  } catch (e) { throw e; }
 }
 async function handleQr(request, url, path, origin) {
   if (request.method === "OPTIONS") {

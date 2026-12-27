@@ -13182,6 +13182,14 @@
     if (n === 9) return "S";
     if (n >= 7) return "A"; if (n >= 5) return "B"; if (n >= 3) return "C"; if (n >= 1) return "D"; return "--";
   }
+  function efWarDur(v) { var n = Number(v); if (!isFinite(n) || n <= 0) return ""; var m = Math.floor(n / 60), sec = Math.floor(n % 60); return m + "分" + (sec < 10 ? "0" : "") + sec + "秒"; }
+  function efWarCn(name) {
+    var n = String(name || "");
+    var m = { "Season of Fervor": "警觉赛季", "Cycle of Fervor": "警觉轮换", "Defense File: Shield": "防卫记录：盾片", "Scars of Landbreaking": "毁灭记录：表象", "Beastly Schemes": "死兽鸣吼" };
+    var out = n; Object.keys(m).forEach(function (k) { if (out.indexOf(k) >= 0) out = out.replace(k, m[k]); });
+    out = out.replace(/\u2160/g, "I").replace(/\u2161/g, "II").replace(/\u2162/g, "III");
+    return out;
+  }
   function efWarApplyCached() {
     var w = sklandState && sklandState.fields && sklandState.fields.warEchoes;
     if (w && typeof w === "object" && Array.isArray(w.seasons) && w.seasons.length) {
@@ -13232,29 +13240,34 @@
     var weeks = (season && season.weeks) || [];
     var week = weeks.find(function (x) { return String(x.id) === String(efWar.weekId); });
     if (!week && weeks.length) { var now = Date.now(); week = weeks.find(function (x) { var st = Number(x.startTs), en = Number(x.endTs); if (st < 1e12) st *= 1000; if (en < 1e12) en *= 1000; return st <= now && now <= en; }) || weeks[weeks.length - 1]; efWar.weekId = String(week.id || ""); }
-    var seasonSel = '<select data-efwar-season>' + seasons.map(function (s) { return '<option value="' + esc(String(s.id || "")) + '"' + (season && String(s.id) === String(season.id) ? " selected" : "") + '>' + esc(s.name || s.id) + '</option>'; }).join("") + '</select>';
-    var weekSel = '<select data-efwar-week>' + weeks.map(function (w) { return '<option value="' + esc(String(w.id || "")) + '"' + (week && String(w.id) === String(week.id) ? " selected" : "") + '>' + esc(w.name || w.id) + '</option>'; }).join("") + '</select>';
+    var seasonSel = '<select data-efwar-season>' + seasons.map(function (s) { return '<option value="' + esc(String(s.id || "")) + '"' + (season && String(s.id) === String(season.id) ? " selected" : "") + '>' + esc(efWarCn(s.name || s.id)) + '</option>'; }).join("") + '</select>';
+    var weekSel = '<select data-efwar-week>' + weeks.map(function (w) { return '<option value="' + esc(String(w.id || "")) + '"' + (week && String(w.id) === String(week.id) ? " selected" : "") + '>' + esc(efWarCn(w.name || w.id)) + '</option>'; }).join("") + '</select>';
     function teamHTML(rec) {
       var arr = (rec && rec.chars) || [];
       if (!arr.length) return '<span class="fun-note">暂无编队记录</span>';
       return '<div class="fun-ops">' + arr.map(function (c) {
-        var name = c.name || c.charName || c.charId || "";
-        return '<span class="fun-op" title="' + esc((c.evolvePhase != null ? "精英" + c.evolvePhase + " " : "") + (c.potentialLevel != null ? "潜能" + c.potentialLevel : "")) + '">' + (c.avatarUrl ? '<img class="fun-op-ava" src="' + esc(c.avatarUrl) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<span>' + esc(name) + (c.level != null ? " Lv." + esc(c.level) : "") + '</span></span>';
+        var ch = null;
+        if (c.name && charIndex[c.name]) ch = charIndex[c.name];
+        if (!ch) { for (var ck in charIndex) { var cx = charIndex[ck]; if (cx && (String(cx.charId || "") === String(c.charId || "") || String(cx.id || "") === String(c.charId || "") || String(cx.id || "") === String(c.id || ""))) { ch = cx; break; } } }
+        var name = c.name || c.charName || (ch && ch.name) || c.charId || "";
+        var ava = c.avatarUrl || (ch && (ch.avatarLocal || ch.avatar)) || "";
+        return '<span class="fun-op" title="' + esc((c.evolvePhase != null ? "精英" + c.evolvePhase + " " : "") + (c.potentialLevel != null ? "潜能" + c.potentialLevel : "")) + '">' + (ava ? '<img class="fun-op-ava" src="' + esc(ava) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<span>' + esc(name) + (c.level != null ? " Lv." + esc(c.level) : "") + '</span></span>';
       }).join("") + '</div>';
     }
     function dungeonLine(label, d) {
       if (!d) return "";
       var stateTxt = d.isPass ? '<span class="fun-tag" style="border-color:var(--accent);color:var(--accent)">已通关</span>' : '<span class="fun-tag">未通关</span>';
-      return '<div class="fun-war-diff"><div class="fun-war-diff-head"><b>' + esc(label) + '</b>' + stateTxt + (d.plusTask ? ' <span class="fun-tag">增辉</span>' : '') + '</div>' + (d.isPass && d.bestRecord ? teamHTML(d.bestRecord) : '') + (d.firstPassTs ? '<span class="fun-note">首通：' + esc(efWarTime(d.firstPassTs)) + '</span>' : '') + '</div>';
+      var dur = d.bestRecord && d.bestRecord.passTs ? efWarDur(d.bestRecord.passTs) : "";
+      return '<div class="fun-war-diff"><div class="fun-war-diff-head"><b>' + esc(label) + '</b>' + stateTxt + (d.plusTask ? ' <span class="fun-tag">增辉</span>' : '') + (dur ? '<span class="fun-note">最佳用时 ' + esc(dur) + '</span>' : '') + '</div>' + (d.isPass && d.bestRecord ? teamHTML(d.bestRecord) : '') + (d.firstPassTs ? '<span class="fun-note">首通：' + esc(efWarTime(d.firstPassTs)) + '</span>' : '') + '</div>';
     }
     var groups = (week && week.dungeonGroups) || [];
     var groupsHtml = groups.map(function (g) {
-      return '<details class="fun-card" open><summary><span class="fun-card-main"><b>' + esc(g.name || "关卡组") + '</b><em>星级 ' + esc(g.star != null ? g.star : "—") + (g.plusTask ? ' · 增辉' : '') + '</em></span></summary><div class="fun-card-body">' + dungeonLine("普通", g.normalDungeon) + dungeonLine("困难", g.hardDungeon) + dungeonLine("残酷", g.cruelDungeon) + '</div></details>';
+      return '<details class="fun-card" open><summary><span class="fun-card-main"><b>' + esc(efWarCn(g.name || "关卡组")) + '</b><em>星级 ' + esc(g.star != null ? g.star : "—") + (g.plusTask ? ' · 增辉' : '') + '</em></span></summary><div class="fun-card-body">' + dungeonLine("普通", g.normalDungeon) + dungeonLine("困难", g.hardDungeon) + dungeonLine("残酷", g.cruelDungeon) + '</div></details>';
     }).join("");
     var ach = (we.achieves || []).map(function (a) { return '<span class="fun-tag">' + esc(a.name || "") + (a.star != null ? " ★" + esc(a.star) : "") + '</span>'; }).join("");
     return '<div class="ark-card"><h3 class="home-sec">战争回响</h3><div class="ark-toolbar"><label>赛季' + seasonSel + '</label><label>轮换' + weekSel + '</label><button class="btn-ghost" type="button" data-efwar-refresh="1">刷新</button></div>' +
-      (season ? '<div class="fun-kv-grid"><span class="fun-kv"><em>当前赛季</em><b>' + esc(season.name || season.id) + '</b></span><span class="fun-kv"><em>周期</em><b>' + esc(efWarTime(season.startTs)) + ' → ' + esc(efWarTime(season.endTs)) + '</b></span><span class="fun-kv"><em>赛季评级</em><b>' + esc(efWarRating(season.stars, season.allPlusTasks)) + '</b></span><span class="fun-kv"><em>星级</em><b>' + esc(season.stars != null ? season.stars : "—") + (season.allPlusTasks ? ' · 增辉全通' : '') + '</b></span></div>' : '<p class="fun-note">暂无赛季数据</p>') +
-      (week ? '<div class="fun-kv-grid" style="margin-top:6px"><span class="fun-kv"><em>当前轮换</em><b>' + esc(week.name || week.id) + '</b></span><span class="fun-kv"><em>轮换周期</em><b>' + esc(efWarTime(week.startTs)) + ' → ' + esc(efWarTime(week.endTs)) + '</b></span><span class="fun-kv"><em>轮换评级</em><b>' + esc(efWarRating(week.stars, week.allPlusTasks)) + '</b></span></div>' : '') +
+      (season ? '<div class="fun-kv-grid"><span class="fun-kv"><em>当前赛季</em><b>' + esc(efWarCn(season.name || season.id)) + '</b></span><span class="fun-kv"><em>周期</em><b>' + esc(efWarTime(season.startTs)) + ' → ' + esc(efWarTime(season.endTs)) + '</b></span><span class="fun-kv"><em>赛季评级</em><b>' + esc(efWarRating(season.stars, season.allPlusTasks)) + '</b></span><span class="fun-kv"><em>星级</em><b>' + esc(season.stars != null ? season.stars : "—") + (season.allPlusTasks ? ' · 增辉全通' : '') + '</b></span></div>' : '<p class="fun-note">暂无赛季数据</p>') +
+      (week ? '<div class="fun-kv-grid" style="margin-top:6px"><span class="fun-kv"><em>当前轮换</em><b>' + esc(efWarCn(week.name || week.id)) + '</b></span><span class="fun-kv"><em>轮换周期</em><b>' + esc(efWarTime(week.startTs)) + ' → ' + esc(efWarTime(week.endTs)) + '</b></span><span class="fun-kv"><em>轮换评级</em><b>' + esc(efWarRating(week.stars, week.allPlusTasks)) + '</b></span></div>' : '') +
       (ach ? '<div class="fun-block"><h4>荣誉</h4><div class="fun-tags">' + ach + '</div></div>' : '') +
       '<div class="fun-war-groups">' + (groupsHtml || '<p class="fun-note">该轮换暂无通关记录或数据</p>') + '</div>' +
       (efWar.roleName ? '<p class="fun-note">角色：' + esc(efWar.roleName) + (efWar.roleId ? " · " + esc(efWar.roleId) : "") + '</p>' : '') + '</div>';

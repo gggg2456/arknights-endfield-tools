@@ -2112,6 +2112,50 @@
   .fun-chart-legend i{display:inline-block;width:8px;height:8px;margin-right:3px}
   @media (max-width:679px){.fun-charts{grid-template-columns:1fr}}
 
+
+  .fun-squad-card{flex-direction:column;align-items:center;padding:5px 4px;width:94px;gap:2px;background:var(--panel2);border:1px solid var(--line)}
+  .fun-squad-img{width:82px;height:96px;object-fit:contain;background:transparent;border-radius:4px}
+  .fun-squad-card b{font-size:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px}
+  .fun-squad-card em{font:9px var(--mono);color:var(--dim);font-style:normal}
+  .fun-squad-grid{display:flex;flex-wrap:wrap;gap:8px}
+  .fun-record-hero{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+  .fun-record-hero b{display:block;font-size:13px}
+  .fun-record-hero span{font:10px var(--mono);color:var(--dim)}
+  .fun-record-rating{text-align:center;border:1px solid var(--accent);padding:3px 8px;min-width:44px}
+  .fun-record-rating b{font:700 20px var(--mono);color:var(--accent)}
+  .fun-record-rating em{font:8px var(--mono);color:var(--dim);font-style:normal;display:block}
+
+
+  .efwar-card{border-color:var(--line-strong)}
+  .efwar-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:8px}
+  .efwar-kicker{font:9px var(--mono);letter-spacing:.14em;color:var(--accent)}
+  .efwar-head h3{margin:4px 0 2px;font-size:17px}
+  .efwar-head p{margin:0;font:10px var(--mono);color:var(--dim)}
+  .efwar-card .fun-kv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  @media (max-width:679px){.efwar-card .fun-kv-grid{grid-template-columns:1fr}.efwar-head{flex-direction:column}}
+
+
+  .fun-profile{border:1px solid var(--line-strong);background:var(--panel);padding:12px;margin-bottom:10px}
+  .fun-profile-main{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .fun-profile-avatar{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid var(--accent);font-size:22px;color:var(--accent);font-weight:700}
+  .fun-profile-main b{display:block;font-size:15px}
+  .fun-profile-main span{font:10px var(--mono);color:var(--dim)}
+  .fun-profile-main .ark-toolbar{margin-left:auto}
+  .fun-profile-high{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 6px}
+  .fun-profile-high>div{border:1px solid var(--line);background:var(--panel2);padding:8px;text-align:center}
+  .fun-profile-high b{display:block;font:700 22px var(--mono);color:var(--accent)}
+  .fun-profile-high span{font-size:10px;color:var(--dim)}
+  .fun-profile-sub{display:flex;flex-wrap:wrap;gap:6px 14px;font:10px var(--mono);color:var(--dim);border-top:1px solid var(--line);padding-top:8px}
+  .fun-profile-sub b{color:var(--text)}
+  .fun-top-row{display:flex;align-items:center;gap:7px;border-bottom:1px dashed var(--line);padding:5px 0;font-size:11px}
+  .fun-top-row:last-child{border-bottom:0}
+  .fun-top-rank{font:9px var(--mono);color:var(--accent);min-width:34px}
+  .fun-top-ico{width:28px;height:28px;object-fit:contain;background:var(--panel2);border:1px solid var(--line)}
+  .fun-top-row b{flex:1;font-weight:500}
+  .fun-top-row em{font:10px var(--mono);color:var(--dim);font-style:normal}
+  .fun-profile + .fun-personal-grid{margin-top:8px}
+  @media (max-width:679px){.fun-profile-high{grid-template-columns:1fr}.fun-profile-main .ark-toolbar{margin-left:0}}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -2123,6 +2167,7 @@
 <body>
 <a class="skip" href="#main">跳到主要内容</a>
 <audio id="ark-bgm" src="https://res01.hycdn.cn/d813b48bab391fbc484d605bfd45aa6a/6B2EB326/siren/audio/20210323/46dfbba04213a8df54cb21c7a4cc8ac8.mp3" loop preload="metadata"></audio>
+<audio id="ark-wei-bgm" src="https://music.163.com/song/media/outer/url?id=2646851033.mp3" loop preload="metadata"></audio>
 <div id="bgm-ctl" class="bgm-ctl" hidden>
   <button id="ark-bgm-ctl" type="button" title="播放 / 暂停背景音乐">♪ 播放</button>
   <select id="bgm-select" title="切换音乐"></select>
@@ -11639,6 +11684,7 @@
       document.body.classList.remove("portal-home");
       sklandRestoreProfile(); sklandTryAutoRestore();
       if (window.__ARK_APP__) window.__ARK_APP__.hide();
+      try { if (typeof arkWeiBgmSync === "function") arkWeiBgmSync(false); } catch (e) {}
       restoreEndfieldShell();
       var a2 = document.getElementById("view-arknights"); if (a2) { a2.hidden = true; a2.classList.remove("is-active"); }
       var target = state.view || "home"; if (target === "arknights" || target === "portal") target = "home";
@@ -11708,6 +11754,19 @@
     } catch (e) {}
   }
   window.__STOP_HIDDEN_MEDIA__ = stopHiddenMedia;
+  var arkWeiBgmWasPlayingMain = false, arkWeiBgmUserPaused = false;
+  function arkWeiBgmSync(on) {
+    var w = document.getElementById("ark-wei-bgm"), main = document.getElementById("ark-bgm");
+    if (!w) return;
+    if (on) {
+      if (main && !main.paused) { arkWeiBgmWasPlayingMain = true; try { main.pause(); } catch (e) {} }
+      if (!arkWeiBgmUserPaused && w.paused) { try { var pr = w.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+    } else {
+      if (!w.paused) { try { w.pause(); w.currentTime = 0; } catch (e) {} }
+      if (arkWeiBgmWasPlayingMain) { arkWeiBgmWasPlayingMain = false; if (main && main.paused) { try { var pr2 = main.play(); if (pr2 && pr2.catch) pr2.catch(function () {}); } catch (e) {} } }
+    }
+  }
+  window.__ARK_FUN_BGM_SYNC__ = arkWeiBgmSync;
   function switchView(next, after, navKey) {
     if (NAV_VIEWS.indexOf(next) < 0) return;
     if (next !== "portal") document.body.classList.remove("portal-home"); else document.body.classList.add("portal-home");
@@ -12451,6 +12510,18 @@
   var SITE_SESSION_KEY = "ef_site_session_v1";
   var SITE_SESSION_TTL = 30 * 24 * 3600 * 1000;
   var siteAuthPending = null;
+  var siteLocalAutoTried = false;
+  function siteLocalAutoLogin() {
+    if (!SITE_ACCOUNT_ENABLED || siteLoggedIn() || siteLocalAutoTried) return;
+    var host = (location && location.hostname) || "";
+    if (!(host === "127.0.0.1" || host === "localhost" || host === "::1")) return;
+    siteLocalAutoTried = true;
+    siteApi("/api/auth/login", { method: "POST", body: { email: "test@example.com", password: "123456" } }).then(function (r) {
+      if (!r || !r.ok || !r.j || !r.j.token) return;
+      siteSaveSession(r.j.token, r.j.account);
+      try { renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); } catch (e) {}
+    }).catch(function () {});
+  }
   function siteSession() {
     try {
       var s = JSON.parse(localStorage.getItem(SITE_SESSION_KEY) || "null"); if (!s || !s.token || !s.account) return null;
@@ -15687,6 +15758,7 @@
       if (q.get("dev") === "1" || location.hash === "#dev") { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
     } catch (e) {}
     sklandTryAutoRestore();
+    siteLocalAutoLogin();
     try { var bgmc = document.getElementById("bgm-ctl"); if (bgmc && bgmc.parentNode !== document.body) document.body.appendChild(bgmc); } catch (e) {}
     try {
       var spq = new URLSearchParams(location.search || "");

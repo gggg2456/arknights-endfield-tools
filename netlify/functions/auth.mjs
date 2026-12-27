@@ -21,13 +21,15 @@ function validEmail(e) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e); }
 function hashPw(pw, salt) { return crypto.pbkdf2Sync(String(pw), salt, 120000, 32, "sha256").toString("hex"); }
 function userKey(email) { return "user:" + crypto.createHash("sha256").update(email).digest("hex"); }
 function codeKey(email) { return "code:" + crypto.createHash("sha256").update(email).digest("hex"); }
+function resetCodeKey(email) { return "reset:" + crypto.createHash("sha256").update(email).digest("hex"); }
 function sessKey(token) { return "sess:" + token; }
-async function sendCode(email, code) {
+async function sendCode(email, code, purpose) {
+  const isReset = purpose === "reset";
   const brevoKey = process.env.BREVO_API_KEY || String.fromCharCode.apply(null, [120,107,101,121,115,105,98,45,101,55,57,98,50,53,53,98,51,101,97,102,48,100,100,99,57,50,49,98,55,50,53,98,48,55,50,48,56,97,97,48,48,101,54,102,54,97,48,56,101,55,101,54,57,49,101,52,55,49,52,48,100,98,97,100,51,99,102,49,97,53,49,99,45,88,90,66,87,73,76,67,86,100,65,110,69,50,104,79,80]);
   const resendKey = process.env.RESEND_API_KEY || "";
   const rawFrom = process.env.AUTH_FROM || ("Arknights Tools <" + "lotspint" + "@outlook.com>");
-  const subject = "【明日方舟 × 终末地 工具站】注册验证码";
-  const html = `<p>你的注册验证码是：</p><p style="font-size:24px;font-weight:700;letter-spacing:4px">${code}</p><p>10 分钟内有效。如果不是你本人操作，请忽略本邮件。</p>`;
+  const subject = isReset ? "【明日方舟 × 终末地 工具站】重置密码验证码" : "【明日方舟 × 终末地 工具站】注册验证码";
+  const html = `<p>你的${isReset ? "重置密码" : "注册"}验证码是：</p><p style="font-size:24px;font-weight:700;letter-spacing:4px">${code}</p><p>10 分钟内有效。如果不是你本人操作，请忽略本邮件。</p>`;
   if (brevoKey) {
     var fm = String(rawFrom).match(/^(.*)<([^>]+)>\s*$/);
     var sender = fm ? { name: (fm[1] || "Arknights Tools").trim().replace(/^"|"$/g, ""), email: fm[2].trim() } : { name: "Arknights Tools", email: String(rawFrom).trim() };
@@ -92,6 +94,34 @@ export default async (request) => {
     await store.delete(codeKey(email));
     const token = await makeSession(email);
     return json(200, { ok: true, token, account: pub(user) }, origin);
+  }
+  if (path === "/reset/request" && request.method === "POST") {
+    const b = await read(); if (!b) return json(400, { error: "请求体不是合法 JSON" }, origin);
+    const email = normEmail(b.email);
+    if (!validEmail(email)) return json(400, { error: "邮箱格式不正确" }, origin);
+    const u = await store.get(userKey(email), { type: "json" });
+    if (!u) return json(404, { error: "该邮箱未注册，请先注册账号" }, origin);
+    const code = String(crypto.randomInt(100000, 1000000));
+    await store.setJSON(resetCodeKey(email), { code, email, exp: Date.now() + CODE_TTL }, { metadata: { ttl: 900 } });
+    const sent = await sendCode(email, code, "reset");
+    if (!sent.ok) { await store.delete(resetCodeKey(email)); return json(503, { error: sent.error === "EMAIL_NOT_CONFIGURED" ? "邮箱服务未配置" : "重置验证码邮件发送失败，请稍后重试", code: sent.error }, origin); }
+    return json(200, { ok: true, message: "重置密码验证码已发送，请查收邮箱" }, origin);
+  }
+  if (path === "/reset/verify" && request.method === "POST") {
+    const b = await read(); if (!b) return json(400, { error: "请求体不是合法 JSON" }, origin);
+    const email = normEmail(b.email), code = String(b.code || "").trim(), pw = String(b.password || "");
+    if (pw.length < 6) return json(400, { error: "新密码至少 6 位" }, origin);
+    let rec = null; try { rec = await store.get(resetCodeKey(email), { type: "json" }); } catch { rec = null; }
+    if (!rec || rec.exp < Date.now()) return json(400, { error: "重置验证码已过期或不存在，请重新发送" }, origin);
+    if (String(rec.code) !== code) return json(400, { error: "重置验证码错误" }, origin);
+    const u = await store.get(userKey(email), { type: "json" });
+    if (!u) return json(404, { error: "账号不存在，请重新注册" }, origin);
+    const salt = crypto.randomBytes(16).toString("hex");
+    u.salt = salt; u.passHash = hashPw(pw, salt); u.emailVerified = true;
+    await store.setJSON(userKey(email), u);
+    await store.delete(resetCodeKey(email));
+    const token = await makeSession(email);
+    return json(200, { ok: true, token, account: pub(u) }, origin);
   }
   if (path === "/login" && request.method === "POST") {
     const b = await read(); if (!b) return json(400, { error: "请求体不是合法 JSON" }, origin);

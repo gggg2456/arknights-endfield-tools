@@ -12510,6 +12510,7 @@
   var SITE_SESSION_KEY = "ef_site_session_v1";
   var SITE_SESSION_TTL = 30 * 24 * 3600 * 1000;
   var siteAuthPending = null;
+  var siteAuthResetPending = null;
   var siteLocalAutoTried = false;
   function siteLocalAutoLogin() {
     if (!SITE_ACCOUNT_ENABLED || siteLoggedIn() || siteLocalAutoTried) return;
@@ -12570,14 +12571,17 @@
     if (!SITE_ACCOUNT_ENABLED) { return; }
     if (mode === "logout") { var s0 = siteSession(); siteApi("/api/auth/logout", { method: "POST", body: {} }).catch(function () {}); siteClearSession(); renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("已退出站内账号"); return; }
     var m = document.getElementById("site-auth-modal"); if (!m) { m = document.createElement("div"); m.id = "site-auth-modal"; m.className = "modal"; document.body.appendChild(m); }
-    var tab = mode === "login" ? "login" : "register"; var pending = siteAuthPending;
+    var tab = mode === "login" ? "login" : (mode === "reset" ? "reset" : "register"); var pending = siteAuthPending; var rpending = siteAuthResetPending;
     var urlInvite = ""; try { urlInvite = new URLSearchParams(location.search || "").get("invite") || ""; } catch (e) {}
     var body = "";
     if (tab === "register") {
       if (!pending) body = '<div class="site-auth-form"><label>邮箱<input id="site-auth-email" type="email" placeholder="name@example.com" autocomplete="email"></label><label>昵称<input id="site-auth-nick" type="text" placeholder="显示昵称" autocomplete="nickname"></label><label>密码<input id="site-auth-pw" type="password" placeholder="至少 6 位" autocomplete="new-password"></label><label>邀请码（选填）<input id="site-auth-invite" type="text" placeholder="朋友的邀请码，填写正确邀请人获得积分" autocomplete="off"></label><button class="btn-ghost" type="button" data-site-auth-submit="register-request">发送邮箱验证码</button><p class="ark-note">发送验证码前必须填写邮箱、昵称、密码，并勾选同意《服务条款》和《隐私政策》。</p></div>';
       else body = '<div class="site-auth-form"><p class="ark-note">验证码已发送至 <b>' + esc(pending.email) + '</b>，请查收邮箱并在 10 分钟内输入。</p><label>邮箱验证码<input id="site-auth-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位数字验证码" autocomplete="one-time-code"></label><button class="btn-ghost" type="button" data-site-auth-submit="register-verify">验证并完成注册</button><button class="btn-ghost" type="button" data-site-auth-submit="register-resend">重新发送验证码</button></div>';
+    } else if (tab === "reset") {
+      if (!rpending) body = '<div class="site-auth-form"><p class="ark-note">输入注册邮箱，我们会发送重置密码验证码。</p><label>注册邮箱<input id="site-auth-reset-email" type="email" placeholder="name@example.com" autocomplete="email"></label><button class="btn-ghost" type="button" data-site-auth-submit="reset-request">发送重置验证码</button><button class="btn-ghost" type="button" data-site-auth-tab="login">返回登录</button></div>';
+      else body = '<div class="site-auth-form"><p class="ark-note">重置验证码已发送至 <b>' + esc(rpending.email) + '</b>，请查收邮箱并在 10 分钟内输入。</p><label>重置验证码<input id="site-auth-reset-code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位数字验证码" autocomplete="one-time-code"></label><label>新密码<input id="site-auth-reset-pw" type="password" placeholder="新密码至少 6 位" autocomplete="new-password"></label><button class="btn-ghost" type="button" data-site-auth-submit="reset-verify">重置密码并登录</button><button class="btn-ghost" type="button" data-site-auth-submit="reset-request">重新发送验证码</button><button class="btn-ghost" type="button" data-site-auth-tab="login">返回登录</button></div>';
     } else {
-      body = '<div class="site-auth-form"><label>邮箱<input id="site-auth-email" type="email" placeholder="name@example.com" autocomplete="email"></label><label>密码<input id="site-auth-pw" type="password" placeholder="密码" autocomplete="current-password"></label><button class="btn-ghost" type="button" data-site-auth-submit="login">登录</button></div>';
+      body = '<div class="site-auth-form"><label>邮箱<input id="site-auth-email" type="email" placeholder="name@example.com" autocomplete="email"></label><label>密码<input id="site-auth-pw" type="password" placeholder="密码" autocomplete="current-password"></label><button class="btn-ghost" type="button" data-site-auth-submit="login">登录</button><button class="btn-ghost" type="button" data-site-auth-tab="reset">忘记密码？</button></div>';
     }
     m.innerHTML = '<div class="modal-box site-auth-box"><button class="modal-close" type="button" data-site-auth-close="1">关闭</button><h3>站内账号</h3><p class="plan-note">站内账号用于访问控制：注册需验证真实邮箱；登录后才能同步森空岛并查看完整内容。森空岛授权仍需另行扫码或导入凭证。</p>' +
       '<div class="story-tabs"><button class="btn-ghost' + (tab === "register" ? " is-active" : "") + '" type="button" data-site-auth-tab="register">注册</button><button class="btn-ghost' + (tab === "login" ? " is-active" : "") + '" type="button" data-site-auth-tab="login">登录</button></div>' + body + '<p id="site-auth-msg" class="ark-err site-auth-msg" hidden></p>' +
@@ -12614,13 +12618,36 @@
       }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
       return;
     }
+    if (mode === "reset-request") {
+      var remail = "";
+      if (siteAuthResetPending) { remail = siteAuthResetPending.email; } else { var re = document.getElementById("site-auth-reset-email"); remail = ((re && re.value) || "").trim().toLowerCase(); }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(remail)) { siteAuthError("请输入有效邮箱"); return; }
+      siteAuthError(""); showToast("正在发送重置验证码…");
+      siteApi("/api/auth/reset/request", { method: "POST", body: { email: remail } }).then(function (r) {
+        if (!r.ok) { siteAuthError(r.j.error || "发送失败，请稍后重试"); return; }
+        siteAuthResetPending = { email: remail }; openSiteAuth("reset"); showToast("重置验证码已发送，请查收邮箱");
+      }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
+      return;
+    }
+    if (mode === "reset-verify") {
+      var rcode = ((document.getElementById("site-auth-reset-code") || {}).value || "").trim();
+      var rpwd = ((document.getElementById("site-auth-reset-pw") || {}).value || "");
+      if (!siteAuthResetPending || !/^\d{6}$/.test(rcode)) { siteAuthError("请输入 6 位重置验证码"); return; }
+      if (rpwd.length < 6) { siteAuthError("新密码至少 6 位"); return; }
+      siteAuthError(""); showToast("正在重置密码…");
+      siteApi("/api/auth/reset/verify", { method: "POST", body: { email: siteAuthResetPending.email, code: rcode, password: rpwd } }).then(function (r) {
+        if (!r.ok) { siteAuthError(r.j.error || "重置失败，请检查验证码后重试"); return; }
+        siteAuthResetPending = null; siteSaveSession(r.j.token, r.j.account); var m = document.getElementById("site-auth-modal"); if (m) m.hidden = true; renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("密码已重置并登录：" + (r.j.account.nick || r.j.account.email));
+      }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
+      return;
+    }
     if (mode === "login") {
       var eml = ((em && em.value) || "").trim().toLowerCase(), pwl = (pw && pw.value) || "";
       if (!eml || !pwl) { siteAuthError("请输入邮箱和密码"); return; }
       siteAuthError("");
       showToast("正在登录…");
       siteApi("/api/auth/login", { method: "POST", body: { email: eml, password: pwl } }).then(function (r) {
-        if (!r.ok) { siteAuthError(r.j.error || "登录失败，请检查邮箱或密码"); var modal = document.getElementById("site-auth-modal"); if (modal) modal.hidden = false; return; }
+        if (!r.ok) { siteAuthError((r.j.error || "登录失败") + "；如忘记密码可点击「忘记密码？」重置"); var modal = document.getElementById("site-auth-modal"); if (modal) modal.hidden = false; return; }
         siteSaveSession(r.j.token, r.j.account); var m = document.getElementById("site-auth-modal"); if (m) m.hidden = true; renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("已登录：" + (r.j.account.nick || r.j.account.email));
       }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
       return;

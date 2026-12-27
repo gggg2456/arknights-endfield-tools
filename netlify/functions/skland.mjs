@@ -16,7 +16,7 @@ const REMEMBER_RE = /^[0-9a-f-]{20,60}$/i;
 async function makeRemember(s) {
   if (!s || !s.cred || !s.token) return "";
   const token = crypto.randomUUID();
-  await store.setJSON("remember:" + token, { cred: s.cred, token: s.token, did: s.did || "", userId: s.userId || "", createdAt: Date.now(), lastUsedAt: Date.now() });
+  await store.setJSON("remember:" + token, { cred: s.cred, token: s.token, did: s.did || "", userId: s.userId || "", hytoken: s.hytoken || "", createdAt: Date.now(), lastUsedAt: Date.now() });
   return token;
 }
 async function getRemember(token) {
@@ -227,11 +227,16 @@ async function endfieldWarPayload(rem, body) {
   const q = { roleId: role.roleId, serverId: role.serverId };
   if (userId) q.userId = userId;
   // 先取战争回响专用接口（含全部赛季、轮换、关卡组与最佳记录）
+  // userId 是可选的 otherUid，若拿到的 userId 不准确会失败：先用 roleId/serverId 试，失败再带 userId
   try {
-    const raw = await skSignedGet(rem, "/api/v1/game/endfield/card/war-echoes", q);
-    if (raw && raw.code === 0) {
-      const warEchoes = (raw.data || {}).warEchoes || (raw.data || {});
-      if (warEchoes && Array.isArray(warEchoes.seasons)) return { ok: true, role, roles, userId, warEchoes, source: "war-echoes" };
+    const qs = [{ roleId: role.roleId, serverId: role.serverId }];
+    if (userId) qs.push(q);
+    for (const qq of qs) {
+      const raw = await skSignedGet(rem, "/api/v1/game/endfield/card/war-echoes", qq);
+      if (raw && raw.code === 0) {
+        const warEchoes = (raw.data || {}).warEchoes || (raw.data || {});
+        if (warEchoes && Array.isArray(warEchoes.seasons) && warEchoes.seasons.length) return { ok: true, role, roles, userId, warEchoes, source: "war-echoes" };
+      }
     }
   } catch (e) {}
   // 回退：从角色卡 detail 的 warEchoes 摘要读取
@@ -307,11 +312,12 @@ async function handleQr(request, url, path, origin) {
       const token = await client.storage.getItem(STORAGE_OAUTH_TOKEN_KEY);
       const did = (await client.storage.getItem(STORAGE_DID_KEY)) || scan.device;
       const userId = auth?.userId || (await client.storage.getItem(STORAGE_USER_ID_KEY)) || "";
+      const hytoken = typeof oauth === "string" ? oauth : String((oauth && (oauth.token || oauth.oauthToken || (oauth.data && oauth.data.token))) || "");
       if (!cred || !token) return json(502, { error: "换取会话失败，请刷新二维码重试" }, origin);
       const sessionId = crypto.randomUUID();
-      await store_.set("sess:" + sid + ":" + sessionId, { cred, token, did, userId, createdAt: Date.now() });
+      await store_.set("sess:" + sid + ":" + sessionId, { cred, token, did, userId, hytoken, createdAt: Date.now() });
       await store_.del("scan:" + sid + ":" + ticket);
-      const rememberToken = await makeRemember({ cred, token, did, userId });
+      const rememberToken = await makeRemember({ cred, token, did, userId, hytoken });
       return json(200, { ok: true, sessionId, rememberToken }, origin);
     } catch { return json(502, { error: "换取会话失败，请刷新二维码重试" }, origin); }
   }
@@ -389,8 +395,9 @@ async function handleQr(request, url, path, origin) {
         { key: STORAGE_DID_KEY, value: rem.did || "" },
         ...(rem.userId ? [{ key: STORAGE_USER_ID_KEY, value: rem.userId }] : [])
       ]);
-      const webToken = await hypergryphWebToken(rem.token);
-      if (!webToken) return json(502, { error: "获取通行证令牌失败，请重新同步", code: "GACHA_TOKEN_FAILED" }, origin);
+      const hyt = String(rem.hytoken || "");
+      const webToken = await hypergryphWebToken(hyt || rem.token);
+      if (!webToken) return json(502, { error: hyt ? "通行证令牌换取失败，请重新扫码同步森空岛" : "抽卡分析需要扫码登录森空岛（当前凭证导入不含通行证令牌），请重新扫码同步", code: "GACHA_TOKEN_FAILED" }, origin);
       let records = null;
       if (game === "arknights") {
         let role = null;

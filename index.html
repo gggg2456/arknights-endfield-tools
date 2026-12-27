@@ -13262,7 +13262,7 @@
     }
     var groups = (week && week.dungeonGroups) || [];
     var groupsHtml = groups.map(function (g) {
-      return '<details class="fun-card" open><summary><span class="fun-card-main"><b>' + esc(efWarCn(g.name || "关卡组")) + '</b><em>星级 ' + esc(g.star != null ? g.star : "—") + (g.plusTask ? ' · 增辉' : '') + '</em></span></summary><div class="fun-card-body">' + dungeonLine("普通", g.normalDungeon) + dungeonLine("困难", g.hardDungeon) + dungeonLine("残酷", g.cruelDungeon) + '</div></details>';
+      return '<details class="fun-card"><summary><span class="fun-card-main"><b>' + esc(efWarCn(g.name || "关卡组")) + '</b><em>星级 ' + esc(g.star != null ? g.star : "—") + (g.plusTask ? ' · 增辉' : '') + '</em></span></summary><div class="fun-card-body">' + dungeonLine("普通", g.normalDungeon) + dungeonLine("困难", g.hardDungeon) + dungeonLine("残酷", g.cruelDungeon) + '</div></details>';
     }).join("");
     var ach = (we.achieves || []).map(function (a) { return '<span class="fun-tag">' + esc(a.name || "") + (a.star != null ? " ★" + esc(a.star) : "") + '</span>'; }).join("");
     return '<div class="ark-card"><h3 class="home-sec">战争回响</h3><div class="ark-toolbar"><label>赛季' + seasonSel + '</label><label>轮换' + weekSel + '</label><button class="btn-ghost" type="button" data-efwar-refresh="1">刷新</button></div>' +
@@ -13638,7 +13638,7 @@
       el.innerHTML = gachaSummaryHTML(s);
     }).catch(function (e) {
       var msg = (e && e.message) || "读取失败";
-      var el = document.getElementById("gacha-body"); if (el) el.textContent = /登录|令牌|LOGIN/.test(msg) ? "森空岛授权已过期，请重新同步森空岛" : msg;
+      var el = document.getElementById("gacha-body"); if (el) el.textContent = msg;
       if (typeof window.__ARK_SET_GACHA_ERROR__ === "function" && game === "arknights") window.__ARK_SET_GACHA_ERROR__(msg);
     });
   }

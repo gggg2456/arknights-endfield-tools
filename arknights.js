@@ -12,7 +12,7 @@
     view: "home", box: [], layout: "423",
     levels: { mfg: 3, trade: 3, power: 3, control: 5 },
     schedule: null, manual: { rooms: {} }, plan: [], stock: {}, chat: "", krooster: "", gacha: null,
-    calcRooms: null, calcSlot: null, pickQ: "", calcCleared: false, arkOps: null, arkOpsLoading: false, arkOpsTried: false, arkOpsError: "", riicUseAll: false,
+    calcRooms: null, calcSlot: null, pickQ: "", calcCleared: false, shifts: 1, arkOps: null, arkOpsLoading: false, arkOpsTried: false, arkOpsError: "", riicUseAll: false,
     matTab: "stage", matItem: "30012", galleryGroup: "all", galleryType: "all", galleryLiveTried: false, galleryLiveMsg: "", galleryQ: "", galleryLimit: 48, galleryOpen: null, packStore: null, packStoreLoading: false, packStoreTried: false, packScope: "active", packQ: "", matCostOp: "", matCostKind: "精二", matCostStar: "all", matQ: "", shopPrice: "", shopQty: "1",
     masteryTarget: "", masteryBonus: 0, masteryProf: "all", masteryRar: "all", encyQ: "", encyLevel: "all", encyLimit: 60, stageGroup: "all", storyId: "", storyMode: "text", storyLine: 0, storyTyped: "", riicView: "grid", riicSearch: "", funTab: "chars", funQ: "", funProf: "all", funBondType: "all", funTier: "all", funStratType: "general", funPersonal: null, funPersonalLoading: false, funPersonalError: "", funPersonalTried: false, funUid: "", funPersonalName: "", actStore: (ECON.activityStore || []), actStoreUpdated: "", actStoreLoading: false, actStoreFetched: false,
     pull: { jade: 0, originite: 0, single: 0, ten: 0, weekly: 0, weeks: 0, pity: 0 }
@@ -24,6 +24,7 @@
     try { var b = JSON.parse(localStorage.getItem("ark_box_v1") || "[]"); if (Array.isArray(b)) A.box = b.filter(function (n) { return BY[n]; }); } catch (e) {}
     try { var l = localStorage.getItem("ark_layout_v1"); if (l && LAYOUTS[l]) A.layout = l; } catch (e) {}
     try { var lv = JSON.parse(localStorage.getItem("ark_levels_v1") || "null"); if (lv) Object.assign(A.levels, lv); } catch (e) {}
+    try { var shv = Number(localStorage.getItem("ark_shifts_v1") || "1"); if (shv === 1 || shv === 2 || shv === 3) A.shifts = shv; } catch (e) {}
     try { var m = JSON.parse(localStorage.getItem("ark_manual_v1") || "null"); if (m && m.rooms) A.manual = m; } catch (e) {}
     try { var p = JSON.parse(localStorage.getItem("ark_plan_v1") || "[]"); if (Array.isArray(p)) A.plan = p; } catch (e) {}
     try { var st = JSON.parse(localStorage.getItem("ark_stock_v1") || "{}"); if (st && typeof st === "object") A.stock = st; } catch (e) {}
@@ -234,16 +235,25 @@
     var p = riicProductFor(group, ops); var n = p ? p.name : "";
     return map[n] || (group === "mfg" ? "Battle Record" : "LMD");
   }
-  function buildMaaExport() {
-    var m = calcEnsureRooms();
+  function shiftProductivity(roomsMap) {
+    var sc = calcOpScores(); var total = 0;
+    calcRoomList().forEach(function (r) {
+      var names = (roomsMap[r.key] || []).filter(Boolean); if (!names.length) return;
+      var key = r.group;
+      if (r.group === "mfg") { var p = riicProductFor("mfg", names); key = p && p.name === "赤金" ? "mfg_gold" : (p && p.name === "源石碎片" ? "mfg_shard" : "mfg_record"); }
+      names.forEach(function (n) { total += ((sc[n] && sc[n][key]) || 0); });
+    });
+    return Math.round(total * 10) / 10;
+  }
+  function buildOneMaaPlan(rooms, name, duration) {
     var L = LAYOUTS[A.layout] || LAYOUTS["423"];
-    var rooms = {};
+    var out = {};
     function add(k, group, key) {
-      var ops = (m[key] || []).filter(function (n) { return n && BY[n]; });
+      var ops = (rooms[key] || []).filter(function (n) { return n && BY[n]; });
       var entry = { autofill: false, operators: ops.slice(), skip: !ops.length, sort: false };
       var prod = ops.length ? maaProductOf(group, ops) : "";
       if (prod) entry.product = prod;
-      (rooms[k] = rooms[k] || []).push(entry);
+      (out[k] = out[k] || []).push(entry);
     }
     add("control", "control", "control");
     for (var d = 1; d <= 4; d++) add("dormitory", "dorm", "dorm" + d);
@@ -254,18 +264,47 @@
     add("processing", "workshop", "workshop");
     add("recycle", "recycle", "recycle");
     for (var i = 1; i <= L.trade; i++) add("trading", "trade", "trade" + i);
-    // 训练室不写入：MAA 训练室使用独立字段 operatorsA/operatorsB，站内自动排班不区分训练位与协助位
+    return { Fiammetta: { enable: false, order: "pre", target: "" }, drones: { enable: true, index: 1, order: "pre", room: "manufacture", rule: "all" }, duration: duration, name: name, rooms: out };
+  }
+  function buildMaaExport() {
+    var n = Number(A.shifts) || 1; if (n < 1 || n > 3) n = 1;
+    var origBox = A.box.slice(); var origRooms = A.calcRooms ? JSON.parse(JSON.stringify(A.calcRooms)) : null;
+    var origStored = null; try { origStored = localStorage.getItem("ark_calc_rooms_v1"); } catch (e) {}
+    var shifts = [], usedBefore = {}, avail = origBox.slice();
+    for (var s = 0; s < n; s++) {
+      var m = null;
+      if (s > 0) avail = origBox.filter(function (nm) { return !usedBefore[nm]; });
+      if (s >= 2 && avail.length < 20 && shifts.length >= 2) {
+        // Box 不够三组互不重复时，用前两班按房间交替组合，保证第 3 班也与前两班不同
+        var ra = shifts[0].rooms, rb = shifts[1].rooms; m = {}; var roomIdx = 0;
+        calcRoomList().forEach(function (r) {
+          var def = ROOM_DEFS[r.group]; var src = (roomIdx % 2 === 0) ? ra[r.key] : rb[r.key]; m[r.key] = (src || []).slice();
+          for (var z = (m[r.key] || []).length; z < def.slots; z++) m[r.key].push("");
+          roomIdx++;
+        });
+        calcRoomList().forEach(function (r) { (m[r.key] || []).forEach(function (nm) { if (nm) usedBefore[nm] = 1; }); });
+        shifts.push({ rooms: m, prod: shiftProductivity(m) }); continue;
+      }
+      if (s > 0 && avail.length < 20) avail = origBox.slice();
+      A.box = avail.slice(); A.calcRooms = null;
+      calcRecommend();
+      m = {}; Object.keys(A.calcRooms).forEach(function (k) { m[k] = (A.calcRooms[k] || []).slice(); });
+      calcRoomList().forEach(function (r) { (m[r.key] || []).forEach(function (nm) { if (nm) usedBefore[nm] = 1; }); });
+      shifts.push({ rooms: m, prod: shiftProductivity(m) });
+    }
+    A.box = origBox; A.calcRooms = origRooms;
+    try { if (origStored == null) localStorage.removeItem("ark_calc_rooms_v1"); else localStorage.setItem("ark_calc_rooms_v1", origStored); } catch (e) {}
+    // 产能最高的排前面
+    shifts.sort(function (a, b) { return b.prod - a.prod; });
+    var durs = n === 1 ? [720] : (n === 2 ? [720, 720] : [720, 360, 360]);
+    var plans = shifts.map(function (sh, i) {
+      return buildOneMaaPlan(sh.rooms, "Shift " + (i + 1) + " · 产能 " + sh.prod, durs[i] || 360);
+    });
     return {
-      description: "由明日方舟 · 工具站基建计算器自动排班生成",
-      planTimes: "1班",
+      description: "由明日方舟 · 工具站基建计算器自动排班生成（" + n + " 班，按估算产能从高到低排列）",
+      planTimes: n + "班",
       title: "自动排班 · " + (A.layout || "423"),
-      plans: [{
-        Fiammetta: { enable: false, order: "pre", target: "" },
-        drones: { enable: true, index: 1, order: "pre", room: "manufacture", rule: "all" },
-        duration: 720,
-        name: "Shift 1",
-        rooms: rooms
-      }]
+      plans: plans
     };
   }
   function downloadMaaExport() {
@@ -434,15 +473,15 @@
     var hasTok0 = !!(br0 && br0.rememberToken && br0.rememberToken());
     if (logged0 && hasTok0 && !A.arkOps && !A.arkOpsLoading && !A.arkOpsError) fetchArkOps();
     if (logged0 && hasTok0 && A.arkOpsLoading && !A.arkOps) {
-      return '<div class="ark-head"><h2>配置 Box 与布局</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card">正在从森空岛读取你的 Box（干员列表）…</div>';
+      return '<div class="ark-head"><h2>基建排班</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card">正在从森空岛读取你的 Box（干员列表）…</div>';
     }
     if (logged0 && hasTok0 && !A.arkOps && A.arkOpsError) {
-      return '<div class="ark-head"><h2>配置 Box 与布局</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card"><b>读取森空岛 Box 失败</b><p class="ark-note">' + esc(A.arkOpsError) + '；为避免用错误的名单瞎排班，已暂停自动排班。</p><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">重新读取森空岛 Box</button><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button></div></div>';
+      return '<div class="ark-head"><h2>基建排班</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card"><b>读取森空岛 Box 失败</b><p class="ark-note">' + esc(A.arkOpsError) + '；为避免用错误的名单瞎排班，已暂停自动排班。</p><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">重新读取森空岛 Box</button><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button></div></div>';
     }
     var L = LAYOUTS[A.layout] || LAYOUTS["423"];
     var boxN0 = boxOps().length;
     if (!boxN0 && !A.riicUseAll) {
-      return '<div class="ark-head"><h2>配置 Box 与布局</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card"><b>尚未读取到 Box</b><p class="ark-note">自动排班必须先有干员 Box，否则会使用全干员名单导致“瞎排班”。请先完成森空岛同步，或手动勾选 / 导入 MAA Box；也可以明确选择使用全干员示例排班。</p><div class="ark-toolbar">' + (logged0 ? '<button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">读取森空岛 Box</button><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button>' : '<button class="btn-ghost" type="button" data-ark-login>账号登录 / 森空岛同步</button>') + '<button class="btn-ghost" type="button" data-ark-act="riic-use-all">使用全干员示例排班（非真实 Box）</button></div><details class="bp-adv"><summary>手动勾选 / 导入 Box（MAA JSON）</summary>' + boxEditor(120) + '</details></div>';
+      return '<div class="ark-head"><h2>基建排班</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card"><b>尚未读取到 Box</b><p class="ark-note">自动排班必须先有干员 Box，否则会使用全干员名单导致“瞎排班”。请先完成森空岛同步，或手动勾选 / 导入 MAA Box；也可以明确选择使用全干员示例排班。</p><div class="ark-toolbar">' + (logged0 ? '<button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">读取森空岛 Box</button><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button>' : '<button class="btn-ghost" type="button" data-ark-login>账号登录 / 森空岛同步</button>') + '<button class="btn-ghost" type="button" data-ark-act="riic-use-all">使用全干员示例排班（非真实 Box）</button></div><details class="bp-adv"><summary>手动勾选 / 导入 Box（MAA JSON）</summary>' + boxEditor(120) + '</details></div>';
     }
     var m = calcEnsureRooms(); var rooms = calcRoomList();
     var anyAssigned = rooms.some(function (r) { return (m[r.key] || []).some(Boolean); });
@@ -472,14 +511,21 @@
       var prod = riicProductFor(r.group, names); var ideal = riicIdealText(r.group, names);
       return '<tr><td>' + esc(calcRoomName(r)) + '</td><td>' + names.length + '/' + def.slots + '</td><td>' + esc(prod ? prod.name : "—") + '</td><td>' + esc(ideal || "—") + '</td><td>' + (names.join("、") || '点击排班') + '</td></tr>';
     }).join("") + '</tbody></table></div>';
-    return '<div class="ark-head riic-head"><div><h2>配置 Box 与布局</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="riic-head-actions"><button class="btn-ghost" type="button" data-ark-act="riic-config-toggle">配置 Box 与布局</button><button class="btn-ghost" type="button" data-ark-act="riic-auto">已生成 · 重试生成</button><button class="btn-ghost" type="button" data-ark-act="riic-clear">重置排班</button><button class="btn-ghost" type="button" data-ark-act="riic-save">保存</button><button class="btn-ghost" type="button" data-ark-act="riic-export-maa">导出到 MAA</button></div></div>' +
+    return '<div class="ark-head riic-head"><div><h2>基建排班</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="riic-head-actions"><button class="btn-ghost" type="button" data-ark-act="riic-auto">已生成 · 重试生成</button><button class="btn-ghost" type="button" data-ark-act="riic-clear">重置排班</button><button class="btn-ghost" type="button" data-ark-act="riic-save">保存</button><button class="btn-ghost" type="button" data-ark-act="riic-export-maa">导出到 MAA</button></div></div>' +
       '<div class="ark-card"><b>布局 ' + esc(A.layout) + '</b> · 已排 <b>' + filled + ' / ' + totalSlots + '</b> 个岗位 · 名单 <b>' + boxN + '</b> 名' + (boxN ? (A.arkOps && A.arkOps.length ? '（森空岛自动识别 Box）' : '（本地 Box）') : (A.arkOpsLoading ? '（正在读取森空岛 Box…）' : '（全干员预设参考）')) + ' · 点击任意干员可更换</div>' +
-      '<div class="ark-toolbar"><input type="search" id="riic-search" data-ark-riic-search placeholder="搜索干员或房间" value="' + esc(A.riicSearch || '') + '"><button class="btn-ghost" type="button" data-ark-act="riic-config-toggle">配置 Box 与布局</button><button class="btn-ghost" type="button" data-ark-act="riic-auto">自动排班</button><button class="btn-ghost" type="button" data-ark-act="riic-clear">重置排班</button><button class="btn-ghost" type="button" data-ark-act="riic-save">保存</button><button class="btn-ghost" type="button" data-ark-act="riic-export-maa">导出到 MAA</button></div>' +
+      '<div class="ark-toolbar"><input type="search" id="riic-search" data-ark-riic-search placeholder="搜索干员或房间" value="' + esc(A.riicSearch || '') + '"><label>布局<select data-ark-select="layout">' + Object.keys(LAYOUTS).map(function (k) { return '<option value="' + k + '"' + (k === A.layout ? " selected" : "") + '>' + k + '（制造' + LAYOUTS[k].mfg + '/贸易' + LAYOUTS[k].trade + '/发电' + LAYOUTS[k].power + '）</option>'; }).join("") + '</select></label><label>导出班次<select data-ark-select="shifts">' + [1,2,3].map(function (n) { return '<option value="' + n + '"' + (Number(A.shifts) === n ? " selected" : "") + '>' + n + ' 班</option>'; }).join("") + '</select></label><button class="btn-ghost" type="button" data-ark-act="riic-auto">自动排班</button><button class="btn-ghost" type="button" data-ark-act="riic-clear">重置排班</button><button class="btn-ghost" type="button" data-ark-act="riic-save">保存</button><button class="btn-ghost" type="button" data-ark-act="riic-export-maa">导出到 MAA</button></div>' +
       '<div class="ark-riic-tabs"><button class="btn-ghost' + (A.riicView === "grid" ? " is-active" : "") + '" type="button" data-ark-riic-view="grid">图流布局</button><button class="btn-ghost' + (A.riicView === "list" ? " is-active" : "") + '" type="button" data-ark-riic-view="list">列表式布局</button></div>' +
+      (A.shifts > 1 ? (function () {
+        try {
+          var plans = buildMaaExport().plans; var keyMap = { control: "控制中枢", dormitory: "宿舍", hire: "办公室", manufacture: "制造站", meeting: "会客室", power: "发电站", processing: "加工站", recycle: "回收站", trading: "贸易站" };
+          return '<details class="bp-adv" id="riic-shift-preview" open><summary>多班排班预览（' + A.shifts + ' 班，按产能从高到低；导出后 MAA 按 Shift 1→2→3 执行）</summary>' +
+            plans.map(function (p) { return '<details class="fun-card"><summary><span class="fun-card-main"><b>' + esc(p.name) + '</b><em>点击展开各班房间安排</em></span></summary><div class="fun-card-body"><div class="fun-kv-grid">' + Object.keys(keyMap).map(function (k) { var rooms = p.rooms[k] || []; return rooms.map(function (rm, i) { var ops = (rm.operators || []); return '<span class="fun-kv"><em>' + esc(keyMap[k] + (rooms.length > 1 ? " " + (i + 1) : "")) + '</em><b>' + esc(ops.join("、") || (rm.skip ? "跳过" : "空")) + (rm.product ? " · " + esc(rm.product) : "") + '</b></span>'; }).join(""); }).join("") + '</div></div></details>'; }).join("") + '</details>';
+        } catch (e) { return ""; }
+      })() : '') +
       (activeRoom ? calcPickerHTML(activeRoom) : '') +
       (A.riicView === "list" ? tableHtml : '<div class="riic-layout-canvas" data-view="grid">' + roomHtml + '</div>') +
-      '<details class="bp-adv" id="riic-config-panel"><summary>配置 Box 与布局（Box ' + boxN + ' / ' + OPS.length + ' 名）</summary>' +
-        boxEditor(120) + '<div class="ark-toolbar"><label>布局<select data-ark-select="layout">' + Object.keys(LAYOUTS).map(function (k) { return '<option value="' + k + '"' + (k === A.layout ? " selected" : "") + '>' + k + '（制造' + LAYOUTS[k].mfg + '/贸易' + LAYOUTS[k].trade + '/发电' + LAYOUTS[k].power + '）</option>'; }).join("") + '</select></label>' +
+      '<details class="bp-adv" id="riic-config-panel"><summary>Box 管理（Box ' + boxN + ' / ' + OPS.length + ' 名）</summary>' +
+        boxEditor(120) + '<div class="ark-toolbar">' +
         '<label>制造站等级<select data-ark-select="level:mfg">' + [1,2,3].map(function (n) { return '<option value="' + n + '"' + (Number(A.levels.mfg) === n ? " selected" : "") + '>' + n + ' 级</option>'; }).join("") + '</select></label><label>贸易站等级<select data-ark-select="level:trade">' + [1,2,3].map(function (n) { return '<option value="' + n + '"' + (Number(A.levels.trade) === n ? " selected" : "") + '>' + n + ' 级</option>'; }).join("") + '</select></label><label>发电站等级<select data-ark-select="level:power">' + [1,2,3].map(function (n) { return '<option value="' + n + '"' + (Number(A.levels.power) === n ? " selected" : "") + '>' + n + ' 级</option>'; }).join("") + '</select></label></div></details>' +
       '<p class="ark-note">自动排班只使用 Box 内干员，并按森空岛同步的精英化等级 / 解锁条件与已收录基建技能数值评分；Box 干员不足时对应岗位留空，不会用未拥有干员补位。未同步练度时按已精二评估；点击干员可手动更换。</p>';
   };
@@ -1113,7 +1159,7 @@
     fetch(br.apiBase() + "/gacha", { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Session-Id": arkGachaSid() }, body: JSON.stringify({ game: "arknights", token: tok }) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "读取失败"); return j; });
     }).then(function (j) { el.innerHTML = arkGachaSummaryHTML(j.summary || {}); }).catch(function (e) {
-      var msg = (e && e.message) || "读取失败"; el.textContent = /登录|令牌|LOGIN/.test(msg) ? "请先登录账户" : msg;
+      var msg = (e && e.message) || "读取失败"; el.textContent = msg;
     });
   }
   var FUN_PROF = { WARRIOR: "近卫", TANK: "重装", SNIPER: "狙击", CASTER: "术师", MEDIC: "医疗", SUPPORT: "辅助", PIONEER: "先锋", SPECIAL: "特种" };
@@ -1975,6 +2021,7 @@
     if (t.matches && t.matches("[data-ark-select]")) {
       var k = t.getAttribute("data-ark-select");
       if (k === "layout") { A.layout = t.value; save("ark_layout_v1", A.layout); A.schedule = null; }
+      else if (k === "shifts") { A.shifts = Number(t.value) || 1; save("ark_shifts_v1", A.shifts); showToast("导出班次已设为 " + A.shifts + " 班"); }
       else if (k.indexOf("level:") === 0) { A.levels[k.slice(6)] = Number(t.value); save("ark_levels_v1", A.levels); }
       render(A.view); return;
     }

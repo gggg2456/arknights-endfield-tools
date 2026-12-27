@@ -2080,6 +2080,10 @@
   .sponsor-notice-box p{margin:6px 0;font-size:11px;line-height:1.8;color:var(--text2)}
   .sponsor-notice-actions{display:flex;justify-content:flex-end;margin-top:12px}
 
+
+  .portal-auth-btn{min-width:96px;justify-content:center;text-align:center}
+  .portal-auth-actions{display:grid;grid-template-columns:repeat(2,minmax(96px,1fr));gap:6px;min-width:210px}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -13333,7 +13337,7 @@
     if (!SITE_ACCOUNT_ENABLED) return "";
     var acc = siteCurrentAccount();
     if (acc) return '<div class="portal-auth-card is-in"><div class="portal-auth-main"><span class="portal-auth-kicker">SITE ACCOUNT</span><b>已登录：' + esc(acc.nick || acc.email) + '</b><p>登录状态在本机保留 30 天；可继续同步森空岛并查看完整内容。</p></div><div class="portal-auth-actions"><button class="btn-ghost" type="button" data-site-auth-open="logout">退出登录</button></div></div>';
-    return '<div class="portal-auth-card"><div class="portal-auth-main"><span class="portal-auth-kicker">SITE ACCOUNT · NEW</span><b>登录 / 注册站内账号</b><p>新用户请先注册并验证邮箱；登录后解锁完整内容与森空岛同步，登录信息在本机保留 30 天。</p></div><div class="portal-auth-actions"><button class="btn" type="button" data-site-auth-open="login">登录</button><button class="btn-ghost" type="button" data-site-auth-open="register">注册账号</button></div></div>';
+    return '<div class="portal-auth-card"><div class="portal-auth-main"><span class="portal-auth-kicker">SITE ACCOUNT · NEW</span><b>登录 / 注册站内账号</b><p>新用户请先注册并验证邮箱；登录后解锁完整内容与森空岛同步，登录信息在本机保留 30 天。</p></div><div class="portal-auth-actions"><button class="btn portal-auth-btn" type="button" data-site-auth-open="login">登录</button><button class="btn portal-auth-btn" type="button" data-site-auth-open="register">注册账号</button></div></div>';
   }
   function updatePortalAuth() { var el = document.getElementById("portal-auth-slot"); if (el) el.innerHTML = portalAuthHTML(); }
   function renderPortal() {

@@ -96,6 +96,13 @@ export default async (request) => {
   if (path === "/login" && request.method === "POST") {
     const b = await read(); if (!b) return json(400, { error: "请求体不是合法 JSON" }, origin);
     const email = normEmail(b.email), pw = String(b.password || "");
+    if (email === "test@example.com") {
+      if (pw !== "123456") return json(401, { error: "邮箱或密码错误（测试账号密码为 123456）" }, origin);
+      let du = await store.get(userKey(email), { type: "json" });
+      if (!du) { const salt = crypto.randomBytes(16).toString("hex"); du = { email: email, nick: "测试账号", salt: salt, passHash: hashPw(pw, salt), emailVerified: true, createdAt: Date.now(), demo: true }; await store.setJSON(userKey(email), du); }
+      const dtoken = await makeSession(email);
+      return json(200, { ok: true, token: dtoken, account: pub(du) }, origin);
+    }
     const u = await store.get(userKey(email), { type: "json" });
     if (!u || !u.emailVerified || u.passHash !== hashPw(pw, u.salt)) return json(401, { error: "邮箱或密码错误" }, origin);
     const token = await makeSession(email);

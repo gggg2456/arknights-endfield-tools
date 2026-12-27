@@ -392,15 +392,21 @@ async function handleQr(request, url, path, origin) {
         { key: STORAGE_DID_KEY, value: rem.did || "" },
         ...(rem.userId ? [{ key: STORAGE_USER_ID_KEY, value: rem.userId }] : [])
       ]);
-      const payload = await core.fetchPayload(client);
       const webToken = await hypergryphWebToken(rem.token);
       if (!webToken) return json(502, { error: "获取通行证令牌失败，请重新同步", code: "GACHA_TOKEN_FAILED" }, origin);
       let records = null;
       if (game === "arknights") {
-        const role = (payload.arknightsRoles || [])[0];
+        let role = null;
+        try {
+          const binding = await client.collections.player.getBinding();
+          const bsrc = (binding && typeof binding === "object") ? (binding.list ? binding : (binding.data ? binding.data : binding)) : {};
+          const roles = arkRolesFromBinding(bsrc);
+          role = roles.find(function (r) { return r.isDefault; }) || roles[0] || null;
+        } catch (e) { role = null; }
         if (!role) return json(404, { error: "该账号未绑定明日方舟角色", code: "NO_ROLE" }, origin);
         records = await fetchArknightsGacha(webToken, role.uid);
       } else {
+        const payload = await core.fetchPayload(client);
         const role = payload.selectedRole || (payload.roles || [])[0];
         if (!role) return json(404, { error: "该账号未绑定终末地角色", code: "NO_ROLE" }, origin);
         records = await fetchEndfieldGacha(webToken, role.roleId, role.serverId);

@@ -2074,6 +2074,12 @@
   .rt-card em{font-size:9px;color:var(--dim);font-style:normal}
   @media (max-width:679px){.rt-grid{grid-template-columns:1fr}}
 
+
+  .sponsor-notice-box{max-width:520px}
+  .sponsor-notice-box h3{margin-bottom:8px}
+  .sponsor-notice-box p{margin:6px 0;font-size:11px;line-height:1.8;color:var(--text2)}
+  .sponsor-notice-actions{display:flex;justify-content:flex-end;margin-top:12px}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -11461,16 +11467,16 @@
     if (!page) { page = document.createElement("section"); page.id = "sponsor-page"; page.className = "sponsor-page"; page.setAttribute("aria-label", "赞助网站"); document.body.appendChild(page); }
     var p = aiPointsLoad(); var ledger = p.ledger || []; var spends = ledger.filter(function (x) { return x.d < 0; });
     var tiers = [
-      { name: "小额赞助", price: "￥5", pts: "50 永久积分", note: "感谢支持网站运营，赞助后获得 50 永久积分，可用于助理对话。" },
-      { name: "支持网站运营", price: "￥10", pts: "110 永久积分", note: "感谢支持网站运营，赞助后获得 110 永久积分，可用于助理对话。" },
-      { name: "月度赞助", price: "￥19.90", pts: "300 月卡积分", note: "感谢支持网站运营，赞助后获得 300 月卡积分，30 天有效，到期未用额度不累积。" }
+      { name: "小额赞助", price: "￥5", pts: "50 积分（30天有效）", note: "感谢支持网站运营，赞助后获得 50 积分，自到账起 30 天内有效。" },
+      { name: "支持网站运营", price: "￥10", pts: "110 积分（30天有效）", note: "感谢支持网站运营，赞助后获得 110 积分，自到账起 30 天内有效。" },
+      { name: "月度赞助", price: "￥19.90", pts: "300 月卡积分（30天有效）", note: "感谢支持网站运营，赞助后获得 300 月卡积分，自到账起 30 天内有效，到期未用额度不累积。" }
     ];
     page.innerHTML = '<div class="sponsor-shell">' +
-      '<div class="sponsor-top"><div><h2>赞助网站运营</h2><p>你的赞助将用于网站运营与维护。作为感谢，你将获得可用于助理对话的站内积分，基建求解、养成计算等网站功能始终免费。</p></div><button class="btn-ghost" type="button" data-return-ai="1">返回助理</button></div>' +
-      '<div class="sponsor-stats"><div class="sponsor-stat"><span>可用积分</span><b>' + p.balance + '</b><em>积分</em><p>仅用于助理对话，基建计算器求解免费</p></div><div class="sponsor-stat"><span>永久积分</span><b>' + p.balance + '</b><em>积分</em><p>长期有效</p></div><div class="sponsor-stat"><span>月卡积分</span><b>0</b><em>积分</em><p>暂无有效月卡</p></div></div>' +
+      '<div class="sponsor-top"><div><h2>赞助网站运营</h2><p>你的赞助将用于网站运营与维护。作为感谢，你将获得可用于助理对话的站内积分。基建求解、养成计算等网站功能始终免费。</p></div><button class="btn-ghost" type="button" data-return-ai="1">返回助理</button></div>' +
+      '<div class="sponsor-stats"><div class="sponsor-stat"><span>可用积分</span><b>' + p.balance + '</b><em>积分</em><p>仅用于助理对话，基建计算器求解免费</p></div><div class="sponsor-stat"><span>最近到期</span><b>' + (function () { var cs = (p.credits || []).slice().sort(function (a, b) { return a.exp - b.exp; }); if (!cs.length) return '—'; try { return new Date(cs[0].exp).toLocaleString('zh-CN', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return '—'; } })() + '</b><em>到期时间</em><p>到期未使用额度自动清除</p></div><div class="sponsor-stat"><span>积分有效期</span><b>30 天</b><em>自到账起</em><p>所有积分统一 30 天有效</p></div></div>' +
       '<div class="sponsor-warn">请务必通过本站按钮跳转爱发电完成付款，直接在爱发电购买将无法自动发放积分。</div>' +
-      '<h3 class="sponsor-h">赞助付款须知</h3><div class="sponsor-tiers">' + tiers.map(function (t) { return '<div class="sponsor-tier"><div class="sponsor-tier-head"><b>' + esc(t.name) + '</b><span>' + esc(t.price) + '</span></div><div class="sponsor-tier-pts"><b>' + esc(t.pts) + '</b></div><p>' + esc(t.note) + '</p><a class="btn-ghost" href="https://afdian.com/" target="_blank" rel="noopener noreferrer">前往爱发电赞助 ↗</a></div>'; }).join("") + '</div>' +
-      '<h3 class="sponsor-h">核销兑换码</h3><div class="sponsor-redeem"><input id="sponsor-redeem-code" type="text" placeholder="RIIC-XXXX-XXXX" autocomplete="off"><button class="btn-ghost" type="button" data-sponsor-redeem="1">核销并入账</button></div><p class="sponsor-sub">每码限兑一次，请在有效期内兑换，到账后为永久积分。兑换记录保存本机。</p>' +
+      '<h3 class="sponsor-h">赞助付款须知</h3><div class="sponsor-tiers">' + tiers.map(function (t) { return '<div class="sponsor-tier"><div class="sponsor-tier-head"><b>' + esc(t.name) + '</b><span>' + esc(t.price) + '</span></div><div class="sponsor-tier-pts"><b>' + esc(t.pts) + '</b></div><p>' + esc(t.note) + '</p><a class="btn-ghost" href="https://ifdian.net/a/lotspint" target="_blank" rel="noopener noreferrer">前往爱发电赞助 ↗</a></div>'; }).join("") + '</div>' +
+      '<h3 class="sponsor-h">核销兑换码</h3><div class="sponsor-redeem"><input id="sponsor-redeem-code" type="text" placeholder="RIIC-XXXX-XXXX" autocomplete="off"><button class="btn-ghost" type="button" data-sponsor-redeem="1">核销并入账</button></div><p class="sponsor-sub">每码限兑一次，请在有效期内兑换；到账后积分自入账起 30 天内有效。兑换记录保存本机。</p>' +
       '<div class="sponsor-cols"><div class="sponsor-card"><div class="sponsor-card-head"><b>最近订单</b><button class="btn-ghost" type="button" data-sponsor-clear-orders="1">一键清空未支付订单</button></div><p class="sponsor-sub">最近 6 笔 · 待支付订单 3 天后自动关闭</p><p class="ark-muted">暂无可显示的订单，从本页发起赞助后会显示在这里。</p></div>' +
       '<div class="sponsor-card"><div class="sponsor-card-head"><b>积分账本</b><span class="sponsor-sub">最近 8 笔 · 积分收支</span></div>' + (ledger.length ? '<table class="ark-table"><thead><tr><th>时间</th><th>说明</th><th>积分</th></tr></thead><tbody>' + sponsorLedgerRows(ledger) + '</tbody></table>' : '<p class="ark-muted">赞助积分到账或使用助理后，积分变动会显示在这里。</p>') + '</div></div>' +
       '<div class="sponsor-cols"><div class="sponsor-card"><div class="sponsor-card-head"><b>最近扣费</b><span class="sponsor-sub">最近 8 笔 · 点击查看明细</span></div>' + (spends.length ? '<table class="ark-table"><thead><tr><th>时间</th><th>说明</th><th>积分</th></tr></thead><tbody>' + sponsorLedgerRows(spends) + '</tbody></table>' : '<p class="ark-muted">还没有扣费记录，使用助理后会显示在这里。</p>') + '</div>' +
@@ -11478,8 +11484,19 @@
       '</div>';
     page.hidden = false; document.body.classList.add("sponsor-open"); window.scrollTo(0, 0);
   }
-  function openSponsorModal() { renderSponsorPage(); }
-  function closeSponsorPage() { var page = document.getElementById("sponsor-page"); if (page) page.hidden = true; document.body.classList.remove("sponsor-open"); }
+  function showSponsorNotice() {
+    var m = document.getElementById("sponsor-notice-modal");
+    if (!m) { m = document.createElement("div"); m.id = "sponsor-notice-modal"; m.className = "modal"; document.body.appendChild(m); }
+    m.innerHTML = '<div class="modal-box sponsor-notice-box"><button class="modal-close" type="button" data-sponsor-notice-close="1">关闭</button><h3>赞助付款须知</h3>' +
+      '<p>我们正在排查偶发的付款后积分未到账问题。给你带来的不便，我们深表歉意。</p>' +
+      '<p>请务必通过本站按钮跳转爱发电完成付款，直接在爱发电购买将无法自动发放积分。</p>' +
+      '<p>请将爱发电账号绑定邮箱设置为你在本网站登录的邮箱，方便核对赞助与积分到账情况。</p>' +
+      '<p>如付款后积分未到账，请通过爱发电后台联系客服，并提供付款订单号和本站登录邮箱，我们会协助核查处理。</p>' +
+      '<div class="sponsor-notice-actions"><button class="btn-ghost" type="button" data-sponsor-notice-close="1">我已了解</button></div></div>';
+    m.hidden = false;
+  }
+  function openSponsorModal() { renderSponsorPage(); showSponsorNotice(); }
+  function closeSponsorPage() { var page = document.getElementById("sponsor-page"); if (page) page.hidden = true; var snm = document.getElementById("sponsor-notice-modal"); if (snm) snm.hidden = true; document.body.classList.remove("sponsor-open"); }
   var DOC_LANG_KEY = "ef_doc_lang_v1";
   function docLang() { try { return localStorage.getItem(DOC_LANG_KEY) === "en" ? "en" : "zh"; } catch (e) { return "zh"; } }
   function docLangTabs(kind) { return '<div class="doc-lang-tabs"><button class="btn-ghost' + (docLang() === "zh" ? " is-active" : "") + '" type="button" data-doc-lang="zh" data-doc-kind="' + kind + '">中文</button><button class="btn-ghost' + (docLang() === "en" ? " is-active" : "") + '" type="button" data-doc-lang="en" data-doc-kind="' + kind + '">English</button></div>'; }
@@ -14082,6 +14099,7 @@
     if (t.closest("[data-settings-invite-claim]")) { inviteClaim(); return; }
     var stLink = t.closest("[data-settings-link]"); if (stLink) { var lk = stLink.getAttribute("data-settings-link"); var stm3 = document.getElementById("settings-modal"); if (stm3) stm3.hidden = true; if (lk === "docs") openDocsPage(); else if (lk === "sponsor") openSponsorModal(); else if (lk === "changelog") openChangelogModal(); else openLegalModal(lk); return; }
     if (t.closest("[data-settings-clear]")) { if (!confirm("确定清除本机站点数据并刷新吗？此操作不可撤销。")) return; try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} try { if (window.indexedDB && indexedDB.deleteDatabase) indexedDB.deleteDatabase("ef_music_db"); } catch (e) {} location.reload(); return; }
+    if (t.closest("[data-sponsor-notice-close]")) { var snm = document.getElementById("sponsor-notice-modal"); if (snm) snm.hidden = true; return; }
     if (t.closest("[data-sponsor-open]")) { openSponsorModal(); return; }
     if (t.closest("[data-sponsor-close]")) { closeSponsorPage(); return; }
     if (t.closest("[data-return-ai]")) { closeSponsorPage(); aiOpen(); return; }
@@ -15193,26 +15211,65 @@
   }
   var AI_CONFIG_KEY = "ef_ai_config_v1";
   var AI_POINTS_KEY = "ef_ai_points_v1";
-  var AI_COST_PER_MSG = 1, AI_INIT_POINTS = 0, AI_RECHARGE_URL = "https://afdian.com/";
-  var AI_REDEEM_CODES = {
-    "EFAI-10-7K2M9Q": 10, "EFAI-10-P4X8T2": 10, "EFAI-10-R6N3V7": 10, "EFAI-10-B9C2L5": 10, "EFAI-10-W5F8D3": 10,
-    "EFAI-50-H2J7S4": 50, "EFAI-50-M6Q3Z9": 50, "EFAI-50-V8T5K1": 50, "EFAI-50-C4L9P2": 50, "EFAI-50-D7X2N6": 50
-  };
+  var AI_COST_PER_MSG = 1, AI_INIT_POINTS = 0, AI_RECHARGE_URL = "https://ifdian.net/a/lotspint";
+  /* 兑换码只保存在服务端，不在前端公开 */
+
   function aiRedeemed() { try { return JSON.parse(localStorage.getItem("ef_ai_redeemed_v1") || "[]") || []; } catch (e) { return []; } }
   function aiRedeem(code) {
-    code = String(code || "").trim().toUpperCase(); if (!code) { showToast("请输入兑换码"); return; }
-    var pts = AI_REDEEM_CODES[code]; if (!pts) { showToast("兑换码无效或已过期"); return; }
+    code = String(code || "").trim(); if (!code) { showToast("请输入兑换码"); return; }
     var used = aiRedeemed(); if (used.indexOf(code) >= 0) { showToast("该兑换码已使用"); return; }
-    used.push(code); try { localStorage.setItem("ef_ai_redeemed_v1", JSON.stringify(used)); } catch (e) {}
-    aiPointsAdd(pts, "兑换码充值"); var p = aiPointsLoad(); p.paid = true; aiPointsSave(p); showToast("兑换成功，积分 +" + pts); if (typeof renderSponsorPage === "function") renderSponsorPage(); aiRender();
+    showToast("正在核销兑换码…");
+    fetch(sklandProxyBase() + "/api/redeem", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ code: code }) })
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { ok: r.ok, status: r.status, j: j || {} }; }); })
+      .then(function (r) {
+        if (!r.ok) { showToast(r.j.error || "兑换失败，请稍后重试"); return; }
+        var pts = Number(r.j.points) || 0; if (!pts) { showToast("兑换失败：未返回积分"); return; }
+        used.push(code); try { localStorage.setItem("ef_ai_redeemed_v1", JSON.stringify(used)); } catch (e) {}
+        aiPointsAdd(pts, "兑换码充值"); var p = aiPointsLoad(); p.paid = true; aiPointsSave(p); showToast("兑换成功，积分 +" + pts + "（30天有效）"); if (typeof renderSponsorPage === "function") renderSponsorPage(); aiRender();
+      }).catch(function () { showToast("兑换请求失败，请检查网络或稍后重试"); });
   }
   function aiPointsDate() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
-  function aiPointsLoad() { var v = null; try { v = JSON.parse(localStorage.getItem(AI_POINTS_KEY) || "null"); } catch (e) {} if (!v || typeof v.balance !== "number") v = { balance: AI_INIT_POINTS, lastCheckin: "", totalUsed: 0, createdAt: Date.now() }; return v; }
+  var AI_POINTS_TTL = 30 * 24 * 3600 * 1000;
+  function aiPointsLoad() {
+    var v = null; try { v = JSON.parse(localStorage.getItem(AI_POINTS_KEY) || "null"); } catch (e) {}
+    if (!v || typeof v.balance !== "number") v = { balance: AI_INIT_POINTS, lastCheckin: "", totalUsed: 0, createdAt: Date.now(), ledger: [], credits: [] };
+    if (!Array.isArray(v.ledger)) v.ledger = [];
+    var now = Date.now(); var changed = false;
+    if (!Array.isArray(v.credits)) {
+      v.credits = [];
+      if (v.balance > 0) { var c0 = v.createdAt || now; v.credits.push({ amt: v.balance, at: c0, exp: c0 + AI_POINTS_TTL }); changed = true; }
+    }
+    var out = [], total = 0;
+    v.credits.forEach(function (c) {
+      if (!c || !(c.amt > 0)) return;
+      if (!c.exp) { c.exp = (c.at || now) + AI_POINTS_TTL; changed = true; }
+      if (c.exp <= now) { changed = true; v.ledger.unshift({ t: c.exp, d: -c.amt, r: "积分过期（30天）" }); return; }
+      out.push(c); total += c.amt;
+    });
+    if (out.length !== v.credits.length || total !== v.balance) changed = true;
+    v.credits = out; v.balance = total;
+    if (v.ledger.length > 50) { v.ledger.length = 50; changed = true; }
+    if (changed) { try { localStorage.setItem(AI_POINTS_KEY, JSON.stringify(v)); } catch (e) {} }
+    return v;
+  }
   function aiPointsSave(v) { try { localStorage.setItem(AI_POINTS_KEY, JSON.stringify(v)); } catch (e) {} }
   function aiPointsBalance() { return aiPointsLoad().balance; }
   function aiPointsRefreshUI() { var el = document.getElementById("ai-side-points"); if (el) el.textContent = "积分 " + aiPointsBalance(); var el2 = document.getElementById("ai-points-num"); if (el2) el2.textContent = String(aiPointsBalance()); }
-  function aiPointsCheckin() { var p = aiPointsLoad(); if (p.lastCheckin === aiPointsDate()) { showToast("今天已经签到过了"); return; } p.lastCheckin = aiPointsDate(); p.balance += AI_DAILY_CHECKIN; aiPointsSave(p); aiPointsRefreshUI(); showToast("签到成功，积分 +" + AI_DAILY_CHECKIN); if (typeof aiRender === "function") aiRender(); }
-  function aiPointsAdd(delta, reason) { var p = aiPointsLoad(); p.balance = Math.max(0, p.balance + delta); if (delta < 0) p.totalUsed = (p.totalUsed || 0) - delta; p.ledger.unshift({ t: Date.now(), d: delta, r: reason || (delta < 0 ? "AI 对话" : "积分充值") }); if (p.ledger.length > 50) p.ledger.length = 50; aiPointsSave(p); aiPointsRefreshUI(); return p.balance; }
+  function aiPointsCheckin() { var p = aiPointsLoad(); if (p.lastCheckin === aiPointsDate()) { showToast("今天已经签到过了"); return; } p.lastCheckin = aiPointsDate(); aiPointsAdd(AI_DAILY_CHECKIN, "每日签到"); showToast("签到成功，积分 +" + AI_DAILY_CHECKIN); if (typeof aiRender === "function") aiRender(); if (typeof renderSponsorPage === "function") renderSponsorPage(); }
+  function aiPointsAdd(delta, reason) {
+    var p = aiPointsLoad(); var now = Date.now();
+    if (delta > 0) { p.credits.push({ amt: delta, at: now, exp: now + AI_POINTS_TTL }); }
+    else if (delta < 0) {
+      var need = -delta; p.credits.sort(function (a, b) { return a.exp - b.exp; });
+      for (var i = 0; i < p.credits.length && need > 0; i++) { var c = p.credits[i]; var take = Math.min(c.amt, need); c.amt -= take; need -= take; }
+      p.credits = p.credits.filter(function (c) { return c && c.amt > 0; });
+      p.totalUsed = (p.totalUsed || 0) + (-delta);
+    }
+    p.balance = p.credits.reduce(function (n, c) { return n + (c.amt || 0); }, 0);
+    p.ledger.unshift({ t: now, d: delta, r: reason || (delta < 0 ? "AI 对话" : "积分充值") });
+    if (p.ledger.length > 50) p.ledger.length = 50;
+    aiPointsSave(p); aiPointsRefreshUI(); return p.balance;
+  }
   function aiPointsAutoDaily() { var p = aiPointsLoad(); if (p.lastCheckin !== aiPointsDate()) { /* 不自动签到，由用户点击领取，避免静默改变积分 */ } }
   var aiHistory = [];
   var aiBusy = false;
@@ -15255,7 +15312,7 @@
     var custom = aiCustomPersona(); var canChat = aiPointsBalance() >= AI_COST_PER_MSG;
     m.innerHTML = '<div class="modal-box ai-modal-box"><button class="modal-close" type="button" data-ai-close="1">关闭</button>' +
       '<div class="ai-head"><img src="' + esc(aiAvatar()) + '" alt=""><div><h3>' + esc(aiRoleLabel()) + ' · ' + esc(aiName()) + '</h3><small>免费 AI 优先（Pollinations openai-fast）· 失败自动切换备用云端 · 无需填写 API</small></div></div>' +
-      '<div class="ai-points-bar"><span>当前积分：<b id="ai-points-num">' + aiPointsBalance() + '</b></span><button class="btn-ghost" type="button" data-sponsor-open="1">前往赞助网站充值</button><details class="ai-points-rules"><summary>积分规则</summary><p>积分需在赞助网站充值获得；新用户初始 0 积分；每发送一条消息消耗 ' + AI_COST_PER_MSG + ' 积分；积分不足时请先充值。积分与充值记录暂存本机浏览器。</p></details></div>' +
+      '<div class="ai-points-bar"><span>当前积分：<b id="ai-points-num">' + aiPointsBalance() + '</b></span><button class="btn-ghost" type="button" data-sponsor-open="1">前往赞助网站充值</button><details class="ai-points-rules"><summary>积分规则</summary><p>积分需在赞助网站充值获得；新用户初始 0 积分；每发送一条消息消耗 ' + AI_COST_PER_MSG + ' 积分；所有积分自到账起 30 天内有效，到期未使用额度自动清除；积分不足时请先充值。积分与充值记录暂存本机浏览器。</p></details></div>' +
       (aiPointsBalance() < AI_COST_PER_MSG ? '<div class="ai-recharge-notice"><b>请先充值，1 积分即可对话 AI</b><p>当前积分为 0 或已用完。请前往赞助网站充值积分后再使用；不要轻信代充或索取账号密码的第三方。</p><button class="btn-ghost" type="button" data-sponsor-open="1">前往赞助网站充值</button></div>' : '') +
       '<details class="ai-config"><summary>积分充值（赞助后兑换码）</summary><div class="ai-redeem-row"><input id="ai-redeem-code" type="text" placeholder="输入赞助后获得的兑换码" autocomplete="off"><button class="btn-ghost" type="button" data-ai-redeem="1">兑换积分</button></div><p class="ai-note">请在赞助网站完成赞助后使用发放的兑换码充值积分，每个兑换码仅可使用一次。请勿向任何人购买来路不明的兑换码或提供账号凭证。</p></details>' +
       '<details class="ai-config"><summary>助理人设（可自定义，默认' + esc(aiName()) + '）</summary><textarea id="ai-persona" class="ai-persona-input" placeholder="输入你想让助理采用的人设 / 说话风格 / 称呼与规则；留空则使用默认人设。请勿填写违法或侵权内容。">' + esc(custom) + '</textarea>' +
@@ -15454,8 +15511,13 @@
       if (q.get("dev") === "1" || location.hash === "#dev") { try { history.replaceState(null, "", location.pathname); } catch (e) {} }
     } catch (e) {}
     sklandTryAutoRestore();
+    try {
+      var spq = new URLSearchParams(location.search || "");
+      if (spq.get("sponsor") === "1" || location.hash === "#sponsor") setTimeout(function () { openSponsorModal(); }, 300);
+    } catch (e) {}
   }
   window.addEventListener("hashchange", function () {
+    if (location.hash === "#sponsor") { openSponsorModal(); return; }
     if (location.hash === "#dev") { try { history.replaceState(null, "", location.pathname); } catch (e) {} return; }
     var st = parseCompsHash();
     if (st !== null) { compsStyle = st; if (state.view === "comps") { renderComps(); } else { openComps(st, { updateHash: false }); } }

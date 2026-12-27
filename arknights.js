@@ -57,129 +57,103 @@
   }
   function calcRoomForOp(o, roomLabel) { return (o.base || []).some(function (b) { return b.room === roomLabel; }); }
   var CALC_SCORE_CACHE = null, CALC_SCORE_FOR = null;
-  function calcSkillPct(text) {
-    var m = String(text || "").match(/\+(\d+(?:\.\d+)?)%/g);
-    if (!m) return 0;
-    var max = 0; m.forEach(function (x) { var v = parseFloat(x.replace(/[+%]/g, "")); if (isFinite(v) && v > max) max = v; });
-    return max;
+  function arkEliteOf(name) {
+    if (A.arkOps && A.arkOps.length) {
+      for (var i = 0; i < A.arkOps.length; i++) if (A.arkOps[i] && A.arkOps[i].name === name && A.arkOps[i].elite !== undefined && A.arkOps[i].elite !== null) return Number(A.arkOps[i].elite) || 0;
+    }
+    return 2; // 未同步练度时按已精二评估；同步森空岛后按真实精英化等级过滤
+  }
+  function arkUnlockReq(u) {
+    var t = String(u || ""); var m = t.match(/精英\s*([12])/); if (m) return Number(m[1]);
+    if (/精[二2]/.test(t)) return 2; if (/精[一1]/.test(t)) return 1;
+    return 0;
+  }
+  function arkSkillPcts(d) {
+    var out = [], re = /\+(\d+(?:\.\d+)?)%/g, m;
+    while ((m = re.exec(d))) out.push(parseFloat(m[1]));
+    return out;
   }
   function calcOpScores() {
-    if (CALC_SCORE_CACHE && CALC_SCORE_FOR === D.operators) return CALC_SCORE_CACHE;
+    if (CALC_SCORE_CACHE && CALC_SCORE_FOR === D.operators && CALC_SCORE_CACHE._ops === A.arkOps) return CALC_SCORE_CACHE;
     var map = {};
     OPS.forEach(function (o) {
       var sc = { mfg_record: 0, mfg_gold: 0, mfg_shard: 0, trade: 0, power: 0, control: 0, meeting: 0, training: 0, recycle: 0, dorm: 0, office: 0, workshop: 0 };
-      var any = {};
+      var elite = arkEliteOf(o.name);
       (o.base || []).forEach(function (b) {
-        var room = String(b.room || ""), text = String((b.name || "") + " " + (b.desc || ""));
-        var pct = calcSkillPct(text);
-        if (pct <= 0) return;
+        if (arkUnlockReq(b.unlock) > elite) return;
+        var room = String(b.room || ""), d = String(b.desc || "");
+        var vals = arkSkillPcts(d); var pct = vals.length ? Math.max.apply(null, vals) : 0;
         if (room === "制造站") {
-          var specific = false;
-          if (/作战记录/.test(text)) { sc.mfg_record = Math.max(sc.mfg_record, pct); specific = true; }
-          if (/贵金属|金属工艺|再生能源/.test(text)) { sc.mfg_gold = Math.max(sc.mfg_gold, pct); specific = true; }
-          if (/源石类|源石工艺|地质学/.test(text)) { sc.mfg_shard = Math.max(sc.mfg_shard, pct); specific = true; }
-          if (!specific && /生产力/.test(text)) { sc.mfg_record = Math.max(sc.mfg_record, pct); sc.mfg_gold = Math.max(sc.mfg_gold, pct); sc.mfg_shard = Math.max(sc.mfg_shard, pct); }
-        } else if (room === "贸易站" && /订单获取效率/.test(text)) sc.trade = Math.max(sc.trade, pct);
-        else if (room === "发电站") sc.power = Math.max(sc.power, pct);
-        else if (room === "控制中枢") sc.control = Math.max(sc.control, pct);
-        else if (room === "会客室") sc.meeting = Math.max(sc.meeting, pct);
-        else if (room === "训练室") sc.training = Math.max(sc.training, pct);
-        else if (room === "回收站") sc.recycle = Math.max(sc.recycle, pct);
-        else if (room === "宿舍") sc.dorm = Math.max(sc.dorm, pct);
-        else if (room === "办公室") sc.office = Math.max(sc.office, pct);
-        else if (room === "加工站") sc.workshop = Math.max(sc.workshop, pct);
+          if (!/(生产力|生产效率|效率提升)/.test(d) && !/制造/.test(d)) return;
+          var rec = /作战记录/.test(d), gold = /贵金属|赤金|金属工艺/.test(d), shard = /源石/.test(d);
+          if (rec) sc.mfg_record = Math.max(sc.mfg_record, pct || 0.5);
+          if (gold) sc.mfg_gold = Math.max(sc.mfg_gold, pct || 0.5);
+          if (shard) sc.mfg_shard = Math.max(sc.mfg_shard, pct || 0.5);
+          if (!rec && !gold && !shard && /生产力/.test(d)) { sc.mfg_record = Math.max(sc.mfg_record, pct || 0.5); sc.mfg_gold = Math.max(sc.mfg_gold, pct || 0.5); sc.mfg_shard = Math.max(sc.mfg_shard, pct || 0.5); }
+          return;
+        }
+        if (room === "贸易站") { if (/订单获取效率|获取效率/.test(d)) sc.trade = Math.max(sc.trade, pct || 0.5); return; }
+        if (room === "发电站") { if (/无人机充能|充能速度/.test(d)) sc.power = Math.max(sc.power, pct || 0.5); return; }
+        if (room === "控制中枢") { sc.control = Math.max(sc.control, pct || 0.5); return; }
+        if (room === "会客室") { if (/线索|搜集/.test(d) || pct) sc.meeting = Math.max(sc.meeting, pct || 0.5); return; }
+        if (room === "训练室") { if (/训练速度|专精/.test(d) || pct) sc.training = Math.max(sc.training, pct || 0.5); return; }
+        if (room === "回收站") { sc.recycle = Math.max(sc.recycle, pct || 0.5); return; }
+        if (room === "宿舍") { if (/心情|恢复/.test(d) || pct) sc.dorm = Math.max(sc.dorm, pct || 0.5); return; }
+        if (room === "办公室") { if (/联络速度|人脉/.test(d) || pct) sc.office = Math.max(sc.office, pct || 0.5); return; }
+        if (room === "加工站") { sc.workshop = Math.max(sc.workshop, pct || 0.5); return; }
       });
       map[o.name] = sc;
     });
-    CALC_SCORE_CACHE = map; CALC_SCORE_FOR = D.operators; return map;
+    map._ops = A.arkOps; CALC_SCORE_CACHE = map; CALC_SCORE_FOR = D.operators; return map;
   }
   function calcRecommend() {
-    var m = calcEnsureRooms(); var used = {}; var scores = calcOpScores(); var box = boxSet(); var hasBox = boxOps().length > 0;
-    var allOps = OPS.slice();
+    var m = calcEnsureRooms(); var used = {}; var scores = calcOpScores();
+    var boxList = boxOps(); var hasBox = boxList.length > 0;
+    var useAll = !hasBox || A.riicUseAll;
+    var poolAll = useAll ? OPS.slice() : boxList;
     function roomKey(group) { return group === "mfg" ? "制造站" : group === "trade" ? "贸易站" : group === "power" ? "发电站" : group === "control" ? "控制中枢" : group === "meeting" ? "会客室" : group === "training" ? "训练室" : group === "recycle" ? "回收站" : group === "dorm" ? "宿舍" : group === "office" ? "办公室" : group === "workshop" ? "加工站" : ""; }
-    function hasRoom(o, room) { return (o.base || []).some(function (b) { return b.room === room; }); }
+    function hasRoom(o, room) { return (o.base || []).some(function (b) { return b.room === room && arkUnlockReq(b.unlock) <= arkEliteOf(o.name); }); }
     function candPool(room, key) {
-      var list = allOps.filter(function (o) { return !used[o.name] && hasRoom(o, room); });
-      list.sort(function (a, b) {
+      return poolAll.filter(function (o) { return !used[o.name] && hasRoom(o, room); }).sort(function (a, b) {
         var sa = (scores[a.name] && scores[a.name][key]) || 0, sb = (scores[b.name] && scores[b.name][key]) || 0;
-        if (sb !== sa) return sb - sa;
-        var ba = box[a.name] ? 0 : 1, bb = box[b.name] ? 0 : 1; if (ba !== bb) return ba - bb;
-        return (b.rarity - a.rarity) || (b.base.length - a.base.length);
+        if (sb !== sa) return sb - sa; return (b.rarity - a.rarity) || (b.base.length - a.base.length);
       });
-      return list;
     }
-    function takeBest(room, key, preferBox) {
-      var pool = candPool(room, key);
-      if (!pool.length) return null;
-      if (preferBox && hasBox) { var b = pool.filter(function (o) { return box[o.name]; }); if (b.length) pool = b; }
-      return pool[0];
-    }
+    function takeBest(room, key) { var p = candPool(room, key); return p.length ? p[0] : null; }
     var rooms = calcRoomList();
-    // 1) 制造站：先决定每个站产物，再取该产物得分最高的干员（Box 优先，Box 不足用全干员）
-    var mfgRooms = rooms.filter(function (r) { return r.group === "mfg"; });
+    // 1) 制造站：按 Box 内干员已解锁技能与产物匹配，Box 不足时留空
     var mfgProds = [["作战记录", "mfg_record"], ["赤金", "mfg_gold"], ["源石碎片", "mfg_shard"]];
-    mfgRooms.forEach(function (r) {
+    rooms.filter(function (r) { return r.group === "mfg"; }).forEach(function (r) {
       var def = ROOM_DEFS[r.group]; var arr = m[r.key] || []; while (arr.length < def.slots) arr.push("");
       var bestProd = null, bestNames = null, bestScore = -1;
       mfgProds.forEach(function (pr) {
-        var tmpUsed = {}; var names = []; var total = 0;
+        var tmp = {}, names = [], total = 0;
         for (var i = 0; i < def.slots; i++) {
-          var pool = allOps.filter(function (o) { return !used[o.name] && !tmpUsed[o.name] && hasRoom(o, "制造站"); });
-          var sb = [], so = [];
-          pool.forEach(function (o) { (((box[o.name] && hasBox) ? sb : so)).push(o); });
-          function sortBy(p) { p.sort(function (a, b) { var sa = (scores[a.name] && scores[a.name][pr[1]]) || 0, sb2 = (scores[b.name] && scores[b.name][pr[1]]) || 0; if (sb2 !== sa) return sb2 - sa; return (b.rarity - a.rarity) || (b.base.length - a.base.length); }); return p; }
-          var pick = sortBy(sb)[0] || sortBy(so)[0] || null;
-          if (!pick) break;
-          var sv = (scores[pick.name] && scores[pick.name][pr[1]]) || 0;
-          if (sv <= 0 && pr[0] !== "作战记录") continue;
-          tmpUsed[pick.name] = 1; names.push(pick.name); total += sv;
+          var pool = poolAll.filter(function (o) { return !used[o.name] && !tmp[o.name] && hasRoom(o, "制造站"); });
+          pool.sort(function (a, b) { var sa = (scores[a.name] && scores[a.name][pr[1]]) || 0, sb = (scores[b.name] && scores[b.name][pr[1]]) || 0; return sb - sa || (b.rarity - a.rarity); });
+          var pick = pool[0]; if (!pick) break;
+          var sv = (scores[pick.name] && scores[pick.name][pr[1]]) || 0; if (sv <= 0) break;
+          tmp[pick.name] = 1; names.push(pick.name); total += sv;
         }
-        if (names.length > bestScore) { bestScore = total + names.length * 0.001; bestProd = pr; bestNames = names; }
-        else if (names.length === 0 && !bestProd) { bestProd = pr; bestNames = []; }
+        if (names.length && (total > bestScore || (bestScore < 0))) { bestScore = total; bestProd = pr; bestNames = names; }
       });
-      if (bestProd) {
-        var names = bestNames || [];
-        for (var i = 0; i < def.slots; i++) {
-          var nm = names[i]; if (!nm) {
-            var pool2 = allOps.filter(function (o) { return !used[o.name] && hasRoom(o, "制造站"); });
-            pool2.sort(function (a, b) { var ba = box[a.name] ? 0 : 1, bb = box[b.name] ? 0 : 1; if (ba !== bb) return ba - bb; return (b.rarity - a.rarity); });
-            nm = pool2[0] ? pool2[0].name : "";
-          }
-          arr[i] = nm; if (nm) used[nm] = 1;
-        }
+      if (bestProd && bestNames && bestNames.length) {
+        for (var i = 0; i < def.slots; i++) { var nm = bestNames[i] || ""; arr[i] = nm; if (nm) used[nm] = 1; }
       }
       m[r.key] = arr;
     });
     // 2) 贸易站
     rooms.filter(function (r) { return r.group === "trade"; }).forEach(function (r) {
       var def = ROOM_DEFS[r.group]; var arr = m[r.key] || []; while (arr.length < def.slots) arr.push("");
-      for (var i = 0; i < def.slots; i++) {
-        var pick = takeBest("贸易站", "trade", true);
-        if (!pick) { var anyB = allOps.filter(function (o) { return !used[o.name]; }).sort(function (a, b) { var ba = box[a.name] ? 0 : 1, bb = box[b.name] ? 0 : 1; if (ba !== bb) return ba - bb; return b.rarity - a.rarity; })[0]; pick = anyB || null; }
-        arr[i] = pick ? pick.name : ""; if (pick) used[pick.name] = 1;
-      }
+      for (var i = 0; i < def.slots; i++) { var pick = takeBest("贸易站", "trade"); arr[i] = pick ? pick.name : ""; if (pick) used[pick.name] = 1; }
       m[r.key] = arr;
     });
-    // 3) 其他房间：优先对应房间技能，其次补位
+    // 3) 其他房间
     rooms.forEach(function (r) {
       if (r.group === "mfg" || r.group === "trade") return;
       var def = ROOM_DEFS[r.group]; var arr = m[r.key] || []; while (arr.length < def.slots) arr.push("");
       var room = roomKey(r.group), key = r.group;
-      for (var i = 0; i < def.slots; i++) {
-        var pick = takeBest(room, key, true);
-        if (!pick) { var anyB2 = allOps.filter(function (o) { return !used[o.name]; }).sort(function (a, b) { var ba = box[a.name] ? 0 : 1, bb = box[b.name] ? 0 : 1; if (ba !== bb) return ba - bb; return b.rarity - a.rarity; })[0]; pick = anyB2 || null; }
-        arr[i] = pick ? pick.name : ""; if (pick) used[pick.name] = 1;
-      }
-      m[r.key] = arr;
-    });
-    // 4) 仍有空位时，用剩余干员兜底填满（优先 Box）
-    rooms.forEach(function (r) {
-      var def = ROOM_DEFS[r.group]; var arr = m[r.key] || []; while (arr.length < def.slots) arr.push("");
-      for (var i = 0; i < def.slots; i++) {
-        if (arr[i]) continue;
-        var rest = allOps.filter(function (o) { return !used[o.name]; }).sort(function (a, b) { var ba = box[a.name] ? 0 : 1, bb = box[b.name] ? 0 : 1; if (ba !== bb) return ba - bb; return (b.rarity - a.rarity) || (b.base.length - a.base.length); });
-        if (rest[0]) { arr[i] = rest[0].name; used[rest[0].name] = 1; }
-      }
+      for (var i = 0; i < def.slots; i++) { var pick = takeBest(room, key); arr[i] = pick ? pick.name : ""; if (pick) used[pick.name] = 1; }
       m[r.key] = arr;
     });
     A.calcRooms = m; save("ark_calc_rooms_v1", m); return true;
@@ -473,7 +447,7 @@
       '<details class="bp-adv" id="riic-config-panel"><summary>配置 Box 与布局（Box ' + boxN + ' / ' + OPS.length + ' 名）</summary>' +
         boxEditor(120) + '<div class="ark-toolbar"><label>布局<select data-ark-select="layout">' + Object.keys(LAYOUTS).map(function (k) { return '<option value="' + k + '"' + (k === A.layout ? " selected" : "") + '>' + k + '（制造' + LAYOUTS[k].mfg + '/贸易' + LAYOUTS[k].trade + '/发电' + LAYOUTS[k].power + '）</option>'; }).join("") + '</select></label>' +
         '<label>制造站等级<select data-ark-select="level:mfg">' + [1,2,3].map(function (n) { return '<option value="' + n + '"' + (Number(A.levels.mfg) === n ? " selected" : "") + '>' + n + ' 级</option>'; }).join("") + '</select></label><label>贸易站等级<select data-ark-select="level:trade">' + [1,2,3].map(function (n) { return '<option value="' + n + '"' + (Number(A.levels.trade) === n ? " selected" : "") + '>' + n + ' 级</option>'; }).join("") + '</select></label><label>发电站等级<select data-ark-select="level:power">' + [1,2,3].map(function (n) { return '<option value="' + n + '"' + (Number(A.levels.power) === n ? " selected" : "") + '>' + n + ' 级</option>'; }).join("") + '</select></label></div></details>' +
-      '<p class="ark-note">结果为规则预设参考：本地 Box 优先，缺员自动用全干员补位；点击干员头像/名字可手动更换，清空后重新点自动排班。</p>';
+      '<p class="ark-note">自动排班只使用 Box 内干员，并按森空岛同步的精英化等级 / 解锁条件与已收录基建技能数值评分；Box 干员不足时对应岗位留空，不会用未拥有干员补位。未同步练度时按已精二评估；点击干员可手动更换。</p>';
   };
   R.manual = function () {
     var rooms = roomNeeds(); var m = A.manual.rooms || {};

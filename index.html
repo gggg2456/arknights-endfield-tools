@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="description" content="明日方舟 × 终末地 工具站：配队、基建排班、蓝图、地图、材料收益、插图册与官方语音。">
+<meta name="description" content="明日方舟 × 终末地双游戏工具站：配队、基建排班、蓝图、据点升级、养成规划、公招、基建技能、关卡、剧情地图、插图册、皮肤与卫戍协议。">
 <title>明日方舟 × 终末地 · 工具站</title>
 <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="images/favicon.png">
@@ -55,7 +55,11 @@
   .skip:focus{left:12px;top:12px}
 
   /* ---------- header ---------- */
-  .site-head{max-width:1200px;margin:0 auto;padding:44px 24px 26px;border-bottom:1px solid var(--line)}
+  .site-head{max-width:1200px;margin:0 auto;padding:44px 24px 26px;border-bottom:1px solid var(--line);text-align:center}
+  .site-head .brand{justify-content:center}
+  .site-head .lede{margin-left:auto;margin-right:0;margin-left:auto}
+  .site-head .lede{margin:10px auto 0}
+  .site-head .meta{justify-content:center}
   .brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
   .ver{display:inline-block;background:var(--accent);color:#0C0D0F;font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.06em;padding:3px 8px}
   .brand-en{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
@@ -1399,7 +1403,7 @@
   body[data-game="arknights"] .admin-sidebar{background:linear-gradient(180deg,var(--panel),var(--bg));border-right:2px solid var(--accent)}
   body[data-game="arknights"] .side-brand{border-bottom:2px solid var(--accent);padding-bottom:9px}
   body[data-game="arknights"] .brand-mark{filter:drop-shadow(0 0 7px rgba(255,106,26,.5))}
-  body[data-game="arknights"] .site-head h1{font-weight:700;border-left:4px solid var(--accent);padding-left:10px}
+  body[data-game="arknights"] .site-head h1{font-weight:700;border-left:0;padding-left:0}
   body[data-game="arknights"] .ark-head,body[data-game="arknights"] .riic-head{position:relative;border-bottom:1px solid var(--line);padding-bottom:9px}
   body[data-game="arknights"] .ark-head h2::before,body[data-game="arknights"] .riic-head h2::before{content:"";display:inline-block;width:8px;height:20px;background:var(--accent);margin-right:8px;vertical-align:-2px;clip-path:polygon(25% 0,100% 0,75% 100%,0 100%)}
   body[data-game="arknights"] .nav-item.is-active{border-left:3px solid var(--accent);background:rgba(255,106,26,.12);color:var(--accent)}
@@ -1556,7 +1560,7 @@
   .portal-game-main b{font-size:18px}
   .portal-game-main span{font-size:11px;color:var(--muted);line-height:1.65}
   .portal-game-main i{font:11px var(--mono);color:var(--accent);font-style:normal;margin-top:4px}
-  .portal-login-note{max-width:900px;margin:0 auto;border:1px solid var(--line);background:var(--panel2);padding:10px 12px;font:11px var(--mono);color:var(--text2);line-height:1.7}
+  .portal-login-note{max-width:900px;margin:0 auto;border:1px solid var(--line);background:var(--panel2);padding:10px 12px;font:11px var(--mono);color:var(--text2);line-height:1.7;text-align:center}
   .portal-login-note b{color:var(--text)}
   @media (max-width:679px){.portal-games{grid-template-columns:1fr}.portal-hero{padding-top:8px}.portal-game-card{padding:14px}}
 
@@ -2156,10 +2160,10 @@
 <header class="site-head">
   <div class="brand">
     <span class="ver">社区</span>
-    <span class="brand-en">Arknights · Endfield</span>
+    <span class="brand-en">Endfield</span>
   </div>
-  <h1>明日方舟 × 终末地 · 工具站</h1>
-  <p class="lede">明日方舟与明日方舟：终末地的工具合集：配队、基建排班、蓝图、地图、材料与官方内容。</p>
+  <h1>明日方舟：终末地 · 工具站</h1>
+  <p class="lede">终末地工具合集：配队、帝江号自动排班、基建蓝图、据点升级、角色技能、百科全书、地图、战争回响与音乐。</p>
   <div class="meta">
     <span id="meta-count">读取数据中…</span>
     <i class="sep" aria-hidden="true"></i>
@@ -11033,8 +11037,8 @@
     if (head) {
       var v = head.querySelector(".ver"); if (v) v.textContent = "ARK";
       var be = head.querySelector(".brand-en"); if (be) be.textContent = "Arknights";
-      var h1 = head.querySelector("h1"); if (h1) h1.textContent = "明日方舟 · 工具手册";
-      var lede = head.querySelector(".lede"); if (lede) lede.textContent = "明日方舟独立页面：基建排班、计算器、养成、公招、技能 Wiki 与本地数据工具。";
+      var h1 = head.querySelector("h1"); if (h1) h1.textContent = "明日方舟 · 工具站";
+      var lede = head.querySelector(".lede"); if (lede) lede.textContent = "明日方舟工具合集：基建排班、养成规划、公招、角色技能、基建技能、关卡、泰拉纪年剧情地图、插图册、皮肤、材料收益与卫戍协议。";
     }
     var mc = document.getElementById("meta-count"); if (mc) mc.textContent = "明日方舟工具";
     var mu = document.getElementById("meta-updated"); if (mu) mu.textContent = "本地数据";
@@ -11051,9 +11055,9 @@
     var S = ENDFIELD_SHELL; var head = document.querySelector(".site-head");
     if (head && S) {
       var v = head.querySelector(".ver"); if (v) v.textContent = S.ver;
-      var be = head.querySelector(".brand-en"); if (be) be.textContent = S.brandEn;
-      var h1 = head.querySelector("h1"); if (h1) h1.textContent = S.h1;
-      var lede = head.querySelector(".lede"); if (lede) lede.textContent = S.lede;
+      var be = head.querySelector(".brand-en"); if (be) be.textContent = "Endfield";
+      var h1 = head.querySelector("h1"); if (h1) h1.textContent = "明日方舟：终末地 · 工具站";
+      var lede = head.querySelector(".lede"); if (lede) lede.textContent = "终末地工具合集：配队、帝江号自动排班、基建蓝图、据点升级、角色技能、百科全书、地图、战争回响与音乐。";
     }
     if (S) {
       var mc = document.getElementById("meta-count"); if (mc) mc.textContent = S.metaCount;
@@ -13363,12 +13367,19 @@
   function updatePortalAuth() { var el = document.getElementById("portal-auth-slot"); if (el) el.innerHTML = portalAuthHTML(); }
   function renderPortal() {
     document.body.classList.add("portal-home");
+    try {
+      var ph = document.querySelector(".site-head"); if (ph) {
+        var pbe = ph.querySelector(".brand-en"); if (pbe) pbe.textContent = "Arknights · Endfield";
+        var ph1 = ph.querySelector("h1"); if (ph1) ph1.textContent = "明日方舟 × 终末地 · 工具站";
+        var pl = ph.querySelector(".lede"); if (pl) pl.textContent = "明日方舟与明日方舟：终末地的工具合集：配队、基建排班、基建蓝图、据点升级、养成规划、公招、角色技能、基建技能、关卡、剧情地图、插图册、皮肤、材料收益、百科全书、战争回响与卫戍协议。";
+      }
+    } catch (e) {}
     bgmRefreshUI();
     var root = document.getElementById("portal-root"); if (!root) return;
-    root.innerHTML = '<div class="portal-hero"><span class="portal-kicker">ARKNIGHTS · ENDFIELD TOOLBOX</span><h1>明日方舟 × 明日方舟：终末地</h1><p>工具合集：终末地配队、基建排班、蓝图库、地图、据点升级、角色语音与战争回响；明日方舟基建排班、养成计算、公招、技能 Wiki、材料收益、插图册与趣味数据。</p></div><div id="portal-auth-slot">' + portalAuthHTML() + '</div>' +
+    root.innerHTML = '<div class="portal-hero"><span class="portal-kicker">ARKNIGHTS · ENDFIELD TOOLBOX</span><h1>明日方舟 × 明日方舟：终末地</h1><p>明日方舟 × 终末地双游戏工具站：终末地配队、帝江号自动排班、基建蓝图、据点升级、角色技能、百科全书、地图与战争回响；明日方舟基建计算、养成规划、公招、基建技能、关卡、剧情地图、插图册、皮肤、材料收益与卫戍协议。</p></div><div id="portal-auth-slot">' + portalAuthHTML() + '</div>' +
       '<div class="portal-games">' +
-        '<button class="portal-game-card is-ef" type="button" data-portal-game="endfield"><span class="portal-game-ico"><img src="images/game-endfield.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ENDFIELD</em><b>明日方舟：终末地</b><span>配队 / 基建排班（帝江号）/ 蓝图库 / 滑索摆放 / 地图 / 趣味数据（战争回响）</span><i>进入终末地 →</i></span></button>' +
-        '<button class="portal-game-card is-ak" type="button" data-portal-game="arknights"><span class="portal-game-ico"><img src="images/game-arknights.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ARKNIGHTS</em><b>明日方舟</b><span>基建排班 / 账号体检 / 养成计算 / 专精规划 / 公招计算 / 技能 Wiki / 材料收益 / 趣味数据（卫戍协议）</span><i>进入明日方舟 →</i></span></button>' +
+        '<button class="portal-game-card is-ef" type="button" data-portal-game="endfield"><span class="portal-game-ico"><img src="images/game-endfield.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ENDFIELD</em><b>明日方舟：终末地</b><span>配队 / 帝江号自动排班 / 基建蓝图 / 据点升级 / 角色技能 / 百科全书 / 地图 / 战争回响</span><i>进入终末地 →</i></span></button>' +
+        '<button class="portal-game-card is-ak" type="button" data-portal-game="arknights"><span class="portal-game-ico"><img src="images/game-arknights.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ARKNIGHTS</em><b>明日方舟</b><span>基建排班 / 养成规划 / 公招 / 角色技能 / 关卡 / 泰拉纪年剧情地图 / 插图册 / 皮肤 / 材料收益 / 卫戍协议</span><i>进入明日方舟 →</i></span></button>' +
       '</div>' +
       '<div class="portal-login-note"><b>账户说明：</b>支持「分开登录」：明日方舟与终末地各用不同森空岛账号，互不覆盖；也支持「结合共用」：两个游戏共用同一账号。可在侧栏账户区或登录弹窗里随时切换。</div>' +
       '<div class="portal-greet-lang" id="portal-greet-lang"></div>';

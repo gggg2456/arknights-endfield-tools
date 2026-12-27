@@ -190,9 +190,15 @@ async function garrisonPayload(rem, body) {
   let careerData = careerRaw.data || {};
   if (typeof careerData.content === "string") { const decoded = decodeB64Json(careerData.content); if (decoded) careerData = decoded; }
   const career = careerData.career || careerData;
-  const histRaw = await skSignedGet(rem, "/api/v1/game/garrison/guide/history-log", { uid, seasonId });
-  if (histRaw.code !== 0) throw new Error("history " + (histRaw.message || histRaw.code));
-  const records = ((histRaw.data || {}).records || []).filter(function (r) { return r && String(r.activityId || seasonId) === seasonId; });
+  const history = (careerData && careerData.history && typeof careerData.history === "object") ? careerData.history : {};
+  let records = Array.isArray(history.records) ? history.records.slice() : [];
+  if (!records.length) {
+    try {
+      const histRaw = await skSignedGet(rem, "/api/v1/game/garrison/guide/history-log", { uid, seasonId });
+      if (histRaw && histRaw.code === 0) records = ((histRaw.data || {}).records || []).slice();
+    } catch (e) {}
+  }
+  records = records.filter(function (r) { return r && (!r.activityId || String(r.activityId) === seasonId); });
   return { ok: true, uid, name, roles, seasonId, career, records };
 }
 function endfieldRolesFromBinding(binding) {
@@ -219,13 +225,29 @@ async function endfieldWarPayload(rem, body) {
   if (body.roleId) role = roles.find(function (r) { return r.roleId === String(body.roleId) && (!body.serverId || r.serverId === String(body.serverId)); });
   if (!role) role = roles.find(function (r) { return r.isDefault; }) || roles[0];
   const userId = String(rem.userId || body.userId || "");
-  if (!userId) throw new Error("NO_USER_ID");
-  const q = { roleId: role.roleId, serverId: role.serverId, userId };
-  if (body.seasonId) q.seasonId = String(body.seasonId);
-  const raw = await skSignedGet(rem, "/api/v1/game/endfield/card/war-echoes", q);
-  if (raw.code !== 0) throw new Error("war-echoes " + (raw.message || raw.code));
-  const warEchoes = (raw.data || {}).warEchoes || (raw.data || {});
-  return { ok: true, role, roles, userId, warEchoes };
+  try {
+    const client = createClient({ timeout: 30000 });
+    const items = [{ key: STORAGE_CREDENTIAL_KEY, value: rem.cred }, { key: STORAGE_OAUTH_TOKEN_KEY, value: rem.token }, { key: STORAGE_DID_KEY, value: rem.did || "" }];
+    if (rem.userId) items.push({ key: STORAGE_USER_ID_KEY, value: rem.userId });
+    await client.storage.setItems(items);
+    const payload = await core.fetchPayload(client, { roleId: role.roleId, serverId: role.serverId, name: (role && role.name) || "", isDefault: true });
+    const warEchoes = (payload && payload.fields && payload.fields.warEchoes) || (payload && payload.warEchoes) || {};
+    return { ok: true, role, roles, userId, warEchoes };
+  } catch (e) {
+    // 回退旧独立接口
+    if (userId) {
+      try {
+        const q = { roleId: role.roleId, serverId: role.serverId, userId };
+        if (body.seasonId) q.seasonId = String(body.seasonId);
+        const raw = await skSignedGet(rem, "/api/v1/game/endfield/card/war-echoes", q);
+        if (raw.code === 0) {
+          const warEchoes = (raw.data || {}).warEchoes || (raw.data || {});
+          return { ok: true, role, roles, userId, warEchoes };
+        }
+      } catch (e2) {}
+    }
+    throw e;
+  }
 }
 async function handleQr(request, url, path, origin) {
   if (request.method === "OPTIONS") {

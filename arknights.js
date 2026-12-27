@@ -12,7 +12,7 @@
     view: "home", box: [], layout: "423",
     levels: { mfg: 3, trade: 3, power: 3, control: 5 },
     schedule: null, manual: { rooms: {} }, plan: [], stock: {}, chat: "", krooster: "", gacha: null,
-    calcRooms: null, calcSlot: null, pickQ: "", calcCleared: false, arkOps: null, arkOpsLoading: false, arkOpsTried: false,
+    calcRooms: null, calcSlot: null, pickQ: "", calcCleared: false, arkOps: null, arkOpsLoading: false, arkOpsTried: false, arkOpsError: "", riicUseAll: false,
     matTab: "stage", matItem: "30012", galleryGroup: "all", galleryType: "all", galleryLiveTried: false, galleryLiveMsg: "", galleryQ: "", galleryLimit: 48, galleryOpen: null, packStore: null, packStoreLoading: false, packStoreTried: false, packScope: "active", packQ: "", matCostOp: "", matCostKind: "精二", matCostStar: "all", matQ: "", shopPrice: "", shopQty: "1",
     masteryTarget: "", masteryBonus: 0, masteryProf: "all", masteryRar: "all", encyQ: "", encyLevel: "all", encyLimit: 60, stageGroup: "all", storyId: "", storyMode: "text", storyLine: 0, storyTyped: "", riicView: "grid", riicSearch: "", funTab: "chars", funQ: "", funProf: "all", funBondType: "all", funTier: "all", funStratType: "general", funPersonal: null, funPersonalLoading: false, funPersonalError: "", funPersonalTried: false, funUid: "", funPersonalName: "", actStore: (ECON.activityStore || []), actStoreUpdated: "", actStoreLoading: false, actStoreFetched: false,
     pull: { jade: 0, originite: 0, single: 0, ten: 0, weekly: 0, weeks: 0, pity: 0 }
@@ -423,8 +423,19 @@
   }
   R.riic = function () {
     var br0 = window.__SKLAND_BRIDGE__; var logged0 = !!(br0 && br0.loggedIn && br0.loggedIn());
-    if (logged0 && !A.arkOps && !A.arkOpsLoading) fetchArkOps();
+    var hasTok0 = !!(br0 && br0.rememberToken && br0.rememberToken());
+    if (logged0 && hasTok0 && !A.arkOps && !A.arkOpsLoading && !A.arkOpsError) fetchArkOps();
+    if (logged0 && hasTok0 && A.arkOpsLoading && !A.arkOps) {
+      return '<div class="ark-head"><h2>配置 Box 与布局</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card">正在从森空岛读取你的 Box（干员列表）…</div>';
+    }
+    if (logged0 && hasTok0 && !A.arkOps && A.arkOpsError) {
+      return '<div class="ark-head"><h2>配置 Box 与布局</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card"><b>读取森空岛 Box 失败</b><p class="ark-note">' + esc(A.arkOpsError) + '；为避免用错误的名单瞎排班，已暂停自动排班。</p><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">重新读取森空岛 Box</button><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button></div></div>';
+    }
     var L = LAYOUTS[A.layout] || LAYOUTS["423"];
+    var boxN0 = boxOps().length;
+    if (!boxN0 && !A.riicUseAll) {
+      return '<div class="ark-head"><h2>配置 Box 与布局</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card"><b>尚未读取到 Box</b><p class="ark-note">自动排班必须先有干员 Box，否则会使用全干员名单导致“瞎排班”。请先完成森空岛同步，或手动勾选 / 导入 MAA Box；也可以明确选择使用全干员示例排班。</p><div class="ark-toolbar">' + (logged0 ? '<button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">读取森空岛 Box</button><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button>' : '<button class="btn-ghost" type="button" data-ark-login>账号登录 / 森空岛同步</button>') + '<button class="btn-ghost" type="button" data-ark-act="riic-use-all">使用全干员示例排班（非真实 Box）</button></div><details class="bp-adv"><summary>手动勾选 / 导入 Box（MAA JSON）</summary>' + boxEditor(120) + '</details></div>';
+    }
     var m = calcEnsureRooms(); var rooms = calcRoomList();
     var anyAssigned = rooms.some(function (r) { return (m[r.key] || []).some(Boolean); });
     if (!anyAssigned) { calcRecommend(); m = calcEnsureRooms(); rooms = calcRoomList(); }
@@ -520,10 +531,11 @@
       return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "读取失败"); return j; });
     }).then(function (j) {
       var ops = (j && j.summary && Array.isArray(j.summary.operators)) ? j.summary.operators : [];
-      if (ops.length) { A.arkOps = ops; save("ark_ops_v1", ops); var synNames = ops.map(function (o) { return o && o.name; }).filter(function (n) { return n && BY[n]; }); if (synNames.length) { A.box = synNames; save("ark_box_v1", A.box); } }
+      A.arkOpsError = "";
+      if (ops.length) { A.arkOps = ops; save("ark_ops_v1", ops); var synNames = ops.map(function (o) { return o && o.name; }).filter(function (n) { return n && BY[n]; }); if (synNames.length) { A.box = synNames; save("ark_box_v1", A.box); A.riicUseAll = false; } else { A.arkOpsError = "森空岛返回的干员没有匹配到本地干员数据"; } }
       A.arkOpsLoading = false;
       if (["cost", "riic", "manual", "grow", "check", "mastery"].indexOf(A.view) >= 0) render(A.view);
-    }).catch(function () { A.arkOpsLoading = false; if (["cost", "riic", "manual", "grow", "check", "mastery"].indexOf(A.view) >= 0) render(A.view); });
+    }).catch(function (e) { A.arkOpsLoading = false; A.arkOpsError = (e && e.message) || "读取森空岛 Box 失败"; if (["cost", "riic", "manual", "grow", "check", "mastery"].indexOf(A.view) >= 0) render(A.view); });
   }
   R.cost = function () {
     var br = window.__SKLAND_BRIDGE__;
@@ -1819,6 +1831,8 @@
     if (a === "pull-calc") { render("pull"); return; }
     if (a === "box-clear") { A.box = []; save("ark_box_v1", A.box); if (A.view === "riic" || A.view === "calc") { A.calcRooms = {}; A.calcCleared = false; calcRecommend(); } render(A.view); return; }
     if (a === "box-export") { try { var blob = new Blob([JSON.stringify({ game: "arknights", owned: A.box }, null, 2)], { type: "application/json" }); var dl = document.createElement("a"); dl.href = URL.createObjectURL(blob); dl.download = "arknights-box.json"; document.body.appendChild(dl); dl.click(); dl.remove(); } catch (e) {} return; }
+    if (a === "riic-refresh-box") { A.arkOpsTried = false; A.arkOpsError = ""; A.arkOpsLoading = false; fetchArkOps(); render("riic"); return; }
+    if (a === "riic-use-all") { A.riicUseAll = true; calcRecommend(); render("riic"); return; }
     if (a === "riic-generate" || a === "riic-auto") { A.calcCleared = false; calcRecommend(); render(A.view); return; }
     if (a === "riic-config-toggle") { var cp = document.getElementById("riic-config-panel"); if (cp) { cp.open = !cp.open; cp.scrollIntoView({ block: "nearest" }); } return; }
     if (a === "riic-clear") { A.calcRooms = {}; A.calcCleared = false; A.calcSlot = null; calcRecommend(); render(A.view); return; }

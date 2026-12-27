@@ -148,6 +148,13 @@ function normalizeDetail(details) {
     if (/cred|token|secret|cookie|auth/i.test(k)) continue;
     if (v !== null && typeof v !== "object") fields[k] = fields[k] ?? v;
   }
+  const pickObj = (k) => { if (detail && detail[k] && typeof detail[k] === "object" && !/cred|token|secret|cookie|auth/i.test(k)) fields[k] = detail[k]; };
+  ["dailyMission", "bpSystem", "weeklyMission", "weekMission", "weekly", "weeklyTask", "credit", "creditInfo", "alert", "alertRotation", "rotation", "echo", "echoes", "echoHunt", "activity", "attendance"].forEach(pickObj);
+  const dm0 = detail && detail.dailyMission && typeof detail.dailyMission === "object" ? detail.dailyMission : null;
+  if (dm0) { if (dm0.dailyActivation !== undefined) fields.dailyActivation = Number(dm0.dailyActivation); if (dm0.maxDailyActivation !== undefined) fields.maxDailyActivation = Number(dm0.maxDailyActivation); }
+  const bp0 = detail && detail.bpSystem && typeof detail.bpSystem === "object" ? detail.bpSystem : null;
+  if (bp0) { if (bp0.curLevel !== undefined) fields.bpLevel = Number(bp0.curLevel); if (bp0.maxLevel !== undefined) fields.bpMax = Number(bp0.maxLevel); }
+  if (detail && detail.currentTs !== undefined) fields.currentTs = detail.currentTs;
   const account = {
     nickname: base.name || base.nickname || undefined,
     uid: base.roleId ? String(base.roleId) : undefined,
@@ -166,6 +173,12 @@ function normalizeDetail(details) {
     if (dg.curStamina !== undefined) fields.sanity = Number(dg.curStamina);
     if (dg.maxStamina !== undefined) fields.sanityMax = Number(dg.maxStamina);
     if (dg.maxTs !== undefined) { const ts = Number(dg.maxTs); if (isFinite(ts) && ts > 0) fields.recoverTime = new Date(ts * 1000).toISOString(); }
+  }
+  if (domain0) {
+    if (domain0.level !== undefined) fields.domainLevel = domain0.level;
+    if (Array.isArray(domain0.settlements)) fields.settlements = domain0.settlements;
+    if (Array.isArray(domain0.quickaccess)) fields.quickaccess = domain0.quickaccess.map(function (x) { return { name: x && x.name, link: x && x.link }; });
+    if (domain0.dungeon) fields.domainDungeon = domain0.dungeon;
   }
   const roomList = [];
   if (Array.isArray(detail.spaceShip?.rooms)) roomList.push(...detail.spaceShip.rooms);

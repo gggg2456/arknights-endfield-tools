@@ -400,9 +400,12 @@ async function handleQr(request, url, path, origin) {
       return json(200, { ok: true, game: "arknights", summary: {
         name: st.name || role.name || "", level: st.level, ap: { current: ap.current, max: ap.max, completeRecoveryTime: ap.completeRecoveryTime, lastApAddTime: ap.lastApAddTime },
         charsCount: Array.isArray(info.chars) ? info.chars.length : null,
-        building: { control: roomsOf(b.control ? [b.control] : [])[0] || null, powers: roomsOf(b.powers), manufactures: roomsOf(b.manufactures), tradings: roomsOf(b.tradings), dormitories: roomsOf(b.dormitories), hire: b.hire ? { level: b.hire.level, state: b.hire.state } : null, meeting: b.meeting ? { level: b.meeting.level } : null, labor: b.labor || null, tiredChars: Array.isArray(b.tiredChars) ? b.tiredChars.length : null, furniture: b.furniture || null },
+        building: { control: roomsOf(b.control ? [b.control] : [])[0] || null, powers: roomsOf(b.powers), manufactures: roomsOf(b.manufactures), tradings: roomsOf(b.tradings), dormitories: roomsOf(b.dormitories), hire: b.hire ? { level: b.hire.level, state: b.hire.state, refreshCount: b.hire.refreshCount, completeWorkTime: b.hire.completeWorkTime } : null, training: b.training ? { level: b.training.level, state: b.training.state, remainSecs: b.training.remainSecs, remainPoint: b.training.remainPoint, trainee: b.training.trainee ? { name: b.training.trainee.name || "", targetSkill: b.training.trainee.targetSkill } : null, trainer: b.training.trainer ? { name: b.training.trainer.name || "" } : null } : null, meeting: b.meeting ? { level: b.meeting.level } : null, labor: b.labor || null, tiredChars: Array.isArray(b.tiredChars) ? b.tiredChars.length : null, furniture: b.furniture || null },
         operators: (Array.isArray(info.chars) ? info.chars : []).map(function (c) { var ci = (info.charInfoMap || {})[c.charId] || {}; return { charId: c.charId, name: ci.name || c.charId || "", rarity: Number(ci.rarity || 0) + 1, level: c.level, elite: c.evolvePhase, mainSkillLvl: c.mainSkillLvl, skills: (c.skills || []).map(function (sk) { return { id: sk.id, sp: sk.specializeLevel }; }), equip: (c.equip || []).map(function (eq) { return { id: eq.id, level: eq.level }; }) }; }).filter(function (o) { return o.name; }),
-        routines: info.routine || null, campaign: info.campaign ? { reward: info.campaign.reward || null } : null
+        routines: info.routine || null, recruit: Array.isArray(info.recruit) ? info.recruit.map(function (r) { return { startTs: r.startTs, finishTs: r.finishTs, state: r.state }; }) : [],
+        campaign: info.campaign ? { reward: info.campaign.reward || null } : null,
+        tower: info.tower ? { reward: info.tower.reward || null } : null,
+        currentTs: info.currentTs || null
       } }, origin);
     } catch (e) { return json(502, { error: "获取明日方舟森空岛信息失败，请稍后重试" }, origin); }
   }

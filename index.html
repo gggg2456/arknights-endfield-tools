@@ -2026,6 +2026,54 @@
   .stage-map{width:100%;height:auto;display:block;aspect-ratio:16/9;object-fit:cover;background:var(--panel2)}
   .skin-card{content-visibility:auto;contain-intrinsic-size:170px 240px}
 
+
+  .story-embed{position:relative;width:100%;height:calc(100vh - 200px);min-height:620px;border:1px solid var(--line);background:#0b0d10;overflow:hidden}
+  .story-embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+  .story-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--panel);color:var(--dim);font:11px var(--mono);z-index:1;pointer-events:none}
+  @media (max-width:679px){.story-embed{height:calc(100vh - 230px);min-height:540px}}
+
+
+  .portal-auth-card{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);background:var(--panel);padding:12px 14px;margin:12px 0 4px}
+  .portal-auth-card.is-in{border-color:rgba(123,224,143,.45)}
+  .portal-auth-main{display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1}
+  .portal-auth-kicker{font:9px var(--mono);letter-spacing:.12em;color:var(--accent)}
+  .portal-auth-main b{font-size:13px}
+  .portal-auth-main p{margin:0;font-size:10px;color:var(--dim);line-height:1.6}
+  .portal-auth-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .site-auth-msg{margin:6px 0 0;padding:6px 8px;border:1px solid rgba(255,110,110,.45);background:rgba(255,110,110,.08);font-size:10px}
+
+
+  .outpost-photo-wrap{width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--line);background:var(--panel2);margin-bottom:8px}
+  .outpost-photo{width:100%;height:100%;object-fit:cover;display:block}
+  .outpost-goods-all h4,.outpost-assign h4{margin:8px 0 5px;font-size:12px;color:var(--accent)}
+  .outpost-tier{margin:5px 0}
+  .outpost-tier-label{font:9px var(--mono);color:var(--dim);margin-bottom:3px}
+  .outpost-goods{display:flex;flex-wrap:wrap;gap:6px}
+  .outpost-good{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel2);padding:3px 6px 3px 3px}
+  .outpost-good img{width:28px;height:28px;object-fit:contain;background:var(--panel);border:1px solid var(--line)}
+  .outpost-good b{font-size:10px;font-weight:500}
+  .outpost-ops{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0}
+  .outpost-op{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel2);padding:3px 7px 3px 3px}
+  .outpost-op img{width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--panel)}
+  .outpost-op b{font-size:10px}
+  .outpost-op em{font:8px var(--mono);color:var(--dim);font-style:normal;display:block}
+  .outpost-props{display:grid;gap:4px;margin-top:5px}
+  .outpost-prop{border:1px solid var(--line);padding:5px 7px;background:var(--panel2);display:flex;flex-direction:column;gap:2px}
+  .outpost-prop b{font-size:10px;color:var(--accent)}
+  .outpost-prop span{font:9px var(--mono);color:var(--text2)}
+  .outpost-prop em{font-size:9px;color:var(--dim);font-style:normal}
+
+
+  .rt-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 6px}
+  .rt-head h3{margin:0;font-size:15px}
+  .rt-en{font:9px var(--mono);color:var(--dim);letter-spacing:.14em;margin-left:6px}
+  .rt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+  .rt-card{border:1px solid var(--line);background:var(--panel);padding:10px 12px;display:flex;flex-direction:column;gap:3px;min-height:74px}
+  .rt-label{font-size:11px;color:var(--accent);font-weight:600}
+  .rt-card b{font:600 20px var(--mono);letter-spacing:.01em}
+  .rt-card em{font-size:9px;color:var(--dim);font-style:normal}
+  @media (max-width:679px){.rt-grid{grid-template-columns:1fr}}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -9787,6 +9835,7 @@
 
 <script src="vendor/qrcode.js" defer></script>
 
+<script src="outpost-data.js?v=20261227a"></script>
 <script src="home-banner-data.js?v=20261226e"></script>
 <script>
 (function () {
@@ -10715,20 +10764,48 @@
   }
   function homeSklandHTML() {
     if (!sklandState.account) {
-      return '<div class="skland-panel"><div class="ark-card">请先登录账户</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">账号登录 / 森空岛同步</button></div></div>';
+      return '<div class="skland-panel"><div class="ark-card">请先登录森空岛并同步账号，登录后这里会显示实时数据。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步（扫码 / 凭证）</button></div></div>';
     }
     var a = sklandState.account || {}; var f = sklandState.fields || {};
-    var cur = sklandPick(f, ["sanity", "currentSanity", "sanityCurrent", "current_sanity", "ap", "currentAp"]);
-    var max = sklandPick(f, ["sanityMax", "maxSanity", "sanityLimit", "sanity_max", "maxAp", "apMax"]);
-    var rec = sklandPick(f, ["recoverTime", "recoveryTime", "sanityRecoverTime", "nextRecover", "recoverCountdown", "sanityRecover"]);
-    var fac = sklandPick(f, ["facilitySummary", "baseLevel", "baseInfo"]);
-    var missing = (cur === null && max === null) && fac === null;
-    var rows = '<div><span>账号：</span>' + esc(sklandShow(a.nickname)) + '（UID ' + esc(sklandShow(a.uid)) + ' · ' + esc(sklandShow(a.server)) + '）</div>' +
-      '<div><span>当前理智 / 上限：</span>' + (cur === null && max === null ? '待补（请点刷新或重新同步森空岛）' : esc(sklandShow(cur)) + ' / ' + esc(sklandShow(max))) + '</div>' +
-      (rec !== null ? '<div><span>理智恢复时间：</span>' + esc(String(rec)) + '</div>' : '') +
-      '<div><span>基建信息：</span>' + (fac !== null ? esc(String(fac)) : '待补（请点刷新或重新同步森空岛）') + '</div>';
-    if (missing && !sklandHomeRefreshTried) { sklandHomeRefreshTried = true; setTimeout(function () { sklandRefreshHomeInfo(); }, 0); }
-    return '<div class="skland-panel"><div class="skland-kv">' + rows + '</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-refresh="1">刷新森空岛信息</button><button class="btn-ghost" type="button" data-skland-action="start">重新同步森空岛</button></div></div>';
+    function deepFind(obj, keys, depth) {
+      if (!obj || typeof obj !== "object" || depth > 4) return undefined;
+      for (var i = 0; i < keys.length; i++) if (obj[keys[i]] !== undefined && obj[keys[i]] !== null && obj[keys[i]] !== "") return obj[keys[i]];
+      for (var k in obj) { if (!Object.prototype.hasOwnProperty.call(obj, k)) continue; var v = obj[k]; if (v && typeof v === "object") { var r = deepFind(v, keys, depth + 1); if (r !== undefined) return r; } }
+      return undefined;
+    }
+    function pair(cur, max) { return (cur === undefined || max === undefined) ? "待补" : (String(cur) + " / " + String(max)); }
+    function leftMs(ts) { var n = Number(ts); if (!isFinite(n) || n <= 0) return ""; if (n < 1e12) n *= 1000; var ms = n - Date.now(); if (ms <= 0) return "即将刷新"; var m = Math.floor(ms / 60000); var d = Math.floor(m / 1440); m %= 1440; var h = Math.floor(m / 60); m %= 60; if (d > 0) return d + "天" + (h ? h + "小时" : "") + ""; return (h ? h + "小时" : "") + m + "分钟"; }
+    var sanity = sklandPick(f, ["sanity", "curStamina", "currentSanity"]);
+    var sanityMax = sklandPick(f, ["sanityMax", "maxStamina", "maxSanity"]);
+    var recT = deepFind(f, ["recoverTime", "maxTs", "completeRecoveryTime"]);
+    var recTxt = ""; if (recT) { var rtMs = /^\d{4}-\d{2}-\d{2}T/.test(String(recT)) ? new Date(recT).getTime() : Number(recT) * (Number(recT) < 1e12 ? 1000 : 1); recTxt = leftMs(rtMs); }
+    var daily = deepFind(f, ["dailyActivation", "dailyActive", "activity"]);
+    var dailyMax = deepFind(f, ["maxDailyActivation", "maxDailyActive", "activityMax"]);
+    var weekly = deepFind(f, ["weeklyMission", "weekMission", "weeklyTask", "weekly"]);
+    var weeklyCur = (weekly && typeof weekly === "object") ? (weekly.current || weekly.done || weekly.value) : undefined;
+    var weeklyMax = (weekly && typeof weekly === "object") ? (weekly.total || weekly.max || weekly.limit) : undefined;
+    var bpLv = deepFind(f, ["bpLevel", "curLevel", "passLevel"]);
+    var bpMax = deepFind(f, ["bpMax", "maxLevel", "passMax"]);
+    var alertTxt = deepFind(f, ["alertClaimed", "rotationClaimed", "alertToday", "alertDone"]);
+    var credit = deepFind(f, ["credit", "creditValue", "credits"]);
+    var creditMax = deepFind(f, ["creditMax", "maxCredit", "creditLimit"]);
+    var creditNext = deepFind(f, ["creditNextTs", "creditOverflowTs", "creditResetTs", "creditOverflow"]);
+    var echo = deepFind(f, ["echoHunt", "echoScore", "echoValue", "echoPoint"]);
+    var echoMax = deepFind(f, ["echoHuntMax", "echoMax", "echoLimit"]);
+    function card(label, val, sub) { return '<div class="rt-card"><span class="rt-label">' + esc(label) + '</span><b>' + esc(val == null || val === "" ? "待补" : String(val)) + '</b><em>' + esc(sub || "") + '</em></div>'; }
+    var cards = [
+      card("理智", pair(sanity, sanityMax), (sanity != null && sanityMax != null && Number(sanity) >= Number(sanityMax)) ? "理智已满" : (recTxt ? recTxt + "后全部恢复" : "恢复时间待补")),
+      card("活跃度", pair(daily, dailyMax), "每日活跃"),
+      card("每周事务", pair(weeklyCur, weeklyMax), "每周任务进度"),
+      card("通行证", pair(bpLv, bpMax), "通行证等级"),
+      card("警觉轮换 I", alertTxt === undefined ? "待补" : (alertTxt === true || alertTxt === 1 ? "今日已领取" : String(alertTxt)), "今日轮换"),
+      card("信用", pair(credit, creditMax), creditNext ? "清空溢出信用剩余：" + leftMs(creditNext) : "信用上限"),
+      card("蚀像寻遗", pair(echo, echoMax), "本周进度")
+    ];
+    if (Array.isArray(a.charactersTotal)) { /* noop */ }
+    return '<div class="rt-head"><div><h3>实时数据</h3><span class="rt-en">TIMING DATA</span></div></div>' +
+      '<p class="ark-note">首页展示前 6 组数据，数据同步有一定延迟；账号：' + esc(a.nickname || a.name || "—") + '</p>' +
+      '<div class="rt-grid">' + cards.join("") + '</div>';
   }
   function liveEventsFor(game) {
     var all = (window.__LIVE_EVENTS__ && window.__LIVE_EVENTS__[game]) || [];
@@ -11476,7 +11553,7 @@
       state.view = "home";
       document.body.dataset.game = "arknights";
       document.body.classList.remove("portal-home");
-      sklandRestoreProfile();
+      sklandRestoreProfile(); sklandTryAutoRestore();
       applyArknightsShell();
       renderSidebarAccount();
       if (window.__ARK_APP__) window.__ARK_APP__.show(); else ensureArkLoaded(function () { if (currentGame === "arknights" && window.__ARK_APP__) window.__ARK_APP__.show(); });
@@ -11490,7 +11567,7 @@
       currentGame = "endfield";
       document.body.dataset.game = "endfield";
       document.body.classList.remove("portal-home");
-      sklandRestoreProfile();
+      sklandRestoreProfile(); sklandTryAutoRestore();
       if (window.__ARK_APP__) window.__ARK_APP__.hide();
       restoreEndfieldShell();
       var a2 = document.getElementById("view-arknights"); if (a2) { a2.hidden = true; a2.classList.remove("is-active"); }
@@ -12262,6 +12339,7 @@
   }
   function sklandShow(v) { return (v === undefined || v === null || v === "") ? "未知" : String(v); }
   function renderSidebarAccount() {
+    updatePortalAuth();
     var el = document.getElementById("sidebar-account");
     if (!el) return;
     var mode = sklandAccountMode();
@@ -12270,7 +12348,7 @@
       if (sklandState.account) {
         el.innerHTML = '<div class="sa-state">已同步（明日方舟 · ' + (mode === "shared" ? "共用" : "独立") + '账号）</div><button class="side-account-btn" type="button" data-skland-action="start">森空岛已同步 · 无需重复同步</button>' + modeBtn;
       } else {
-        el.innerHTML = '<div class="sa-state">未登录</div><button class="side-account-btn" type="button" data-skland-action="start">账号登录 / 森空岛同步</button>' + modeBtn;
+        el.innerHTML = '<div class="sa-state">' + (mode === "separate" ? '无账户，请登录' : '未登录') + '</div><button class="side-account-btn" type="button" data-skland-action="start">账号登录 / 森空岛同步</button>' + modeBtn;
       }
       el.insertAdjacentHTML("afterbegin", siteAccountBarHTML());
       return;
@@ -12281,17 +12359,25 @@
     if (synced) {
       el.innerHTML = '<div class="sa-state">已同步（终末地 · ' + (mode === "shared" ? "共用" : "独立") + '账号）</div><button class="side-account-btn" type="button" data-skland-action="start">森空岛已同步 · 已拥有 ' + count + ' / 36</button>' + modeBtn;
     } else {
-      el.innerHTML = '<div class="sa-state">未登录</div><button class="side-account-btn" type="button" data-skland-action="start">账号登录 / 森空岛同步</button>' + modeBtn;
+      el.innerHTML = '<div class="sa-state">' + (mode === "separate" ? '无账户，请登录' : '未登录') + '</div><button class="side-account-btn" type="button" data-skland-action="start">账号登录 / 森空岛同步</button>' + modeBtn;
     }
     el.insertAdjacentHTML("afterbegin", siteAccountBarHTML());
   }
   var SITE_ACCOUNT_ENABLED = true; // 暂关闭站内账号/访客登录（Netlify 额度耗尽），恢复时改为 true
   var SITE_SESSION_KEY = "ef_site_session_v1";
+  var SITE_SESSION_TTL = 30 * 24 * 3600 * 1000;
   var siteAuthPending = null;
-  function siteSession() { try { return JSON.parse(localStorage.getItem(SITE_SESSION_KEY) || "null"); } catch (e) { return null; } }
+  function siteSession() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SITE_SESSION_KEY) || "null"); if (!s || !s.token || !s.account) return null;
+      if (!s.exp) s.exp = (s.at || 0) + SITE_SESSION_TTL;
+      if (s.exp <= Date.now()) { localStorage.removeItem(SITE_SESSION_KEY); return null; }
+      return s;
+    } catch (e) { return null; }
+  }
   function siteLoggedIn() { var s = siteSession(); return !!(s && s.token && s.account && s.account.email); }
   function siteCurrentAccount() { var s = siteSession(); return s && s.account ? s.account : null; }
-  function siteSaveSession(token, account) { try { localStorage.setItem(SITE_SESSION_KEY, JSON.stringify({ token: token, account: account, at: Date.now() })); } catch (e) {} }
+  function siteSaveSession(token, account) { try { var now = Date.now(); localStorage.setItem(SITE_SESSION_KEY, JSON.stringify({ token: token, account: account, at: now, exp: now + SITE_SESSION_TTL })); } catch (e) {} }
   function siteClearSession() { try { localStorage.removeItem(SITE_SESSION_KEY); } catch (e) {} }
   function siteApi(path, opts) {
     opts = opts || {}; var s = siteSession(); var payload = Object.assign({}, opts.body || {}, (s && s.token ? { token: s.token } : {}));
@@ -12320,9 +12406,14 @@
     aiPointsAdd(amt, "邀请好友奖励"); var p = aiPointsLoad(); p.paid = true; aiPointsSave(p); showToast("已领取邀请奖励积分 +" + amt); if (typeof aiRender === "function") aiRender(); openSettingsModal();
   }
   function inviteRefreshUI() { var el = document.getElementById("settings-invite-code"); if (el) el.value = inviteMyCode(); var v = inviteState(); var n = document.getElementById("settings-invite-reward"); if (n) n.textContent = String(v.rewards[v.myCode] || 0); }
+  function siteAuthError(msg) {
+    var el = document.getElementById("site-auth-msg");
+    if (el) { el.textContent = msg || ""; el.hidden = !msg; }
+    if (msg) showToast(msg);
+  }
   function openSiteAuth(mode) {
     if (!SITE_ACCOUNT_ENABLED) { return; }
-    if (mode === "logout") { var s0 = siteSession(); siteApi("/api/auth/logout", { method: "POST", body: {} }).catch(function () {}); siteClearSession(); renderSidebarAccount(); applyGuestGate(); showToast("已退出站内账号"); return; }
+    if (mode === "logout") { var s0 = siteSession(); siteApi("/api/auth/logout", { method: "POST", body: {} }).catch(function () {}); siteClearSession(); renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("已退出站内账号"); return; }
     var m = document.getElementById("site-auth-modal"); if (!m) { m = document.createElement("div"); m.id = "site-auth-modal"; m.className = "modal"; document.body.appendChild(m); }
     var tab = mode === "login" ? "login" : "register"; var pending = siteAuthPending;
     var urlInvite = ""; try { urlInvite = new URLSearchParams(location.search || "").get("invite") || ""; } catch (e) {}
@@ -12334,9 +12425,9 @@
       body = '<div class="site-auth-form"><label>邮箱<input id="site-auth-email" type="email" placeholder="name@example.com" autocomplete="email"></label><label>密码<input id="site-auth-pw" type="password" placeholder="密码" autocomplete="current-password"></label><button class="btn-ghost" type="button" data-site-auth-submit="login">登录</button></div>';
     }
     m.innerHTML = '<div class="modal-box site-auth-box"><button class="modal-close" type="button" data-site-auth-close="1">关闭</button><h3>站内账号</h3><p class="plan-note">站内账号用于访问控制：注册需验证真实邮箱；登录后才能同步森空岛并查看完整内容。森空岛授权仍需另行扫码或导入凭证。</p>' +
-      '<div class="story-tabs"><button class="btn-ghost' + (tab === "register" ? " is-active" : "") + '" type="button" data-site-auth-tab="register">注册</button><button class="btn-ghost' + (tab === "login" ? " is-active" : "") + '" type="button" data-site-auth-tab="login">登录</button></div>' + body +
+      '<div class="story-tabs"><button class="btn-ghost' + (tab === "register" ? " is-active" : "") + '" type="button" data-site-auth-tab="register">注册</button><button class="btn-ghost' + (tab === "login" ? " is-active" : "") + '" type="button" data-site-auth-tab="login">登录</button></div>' + body + '<p id="site-auth-msg" class="ark-err site-auth-msg" hidden></p>' +
       '<label class="site-auth-agree"><input id="site-auth-agree" type="checkbox"> 我已阅读并同意 <button type="button" class="legal-link" data-legal-open="terms">《服务条款》</button> 和 <button type="button" class="legal-link" data-legal-open="privacy">《隐私政策》</button></label>' +
-      '<p class="ark-note">不同意服务条款和隐私政策将无法注册和登录。邮箱验证码由 Resend 邮件服务发送，10 分钟后失效。</p></div>';
+      '<p class="ark-note">不同意服务条款和隐私政策将无法注册和登录。邮箱验证码由 Brevo / Resend 邮件服务发送，10 分钟后失效。</p></div>';
     m.hidden = false; var invInp = document.getElementById("site-auth-invite"); if (invInp && !invInp.value) invInp.value = urlInvite;
   }
   function submitSiteAuth(mode) {
@@ -12345,35 +12436,38 @@
     if (mode === "register-request" || mode === "register-resend") {
       var email = ((em && em.value) || "").trim().toLowerCase(); var nick = ((nk && nk.value) || "").trim(); var pwd = (pw && pw.value) || ""; var invEl = document.getElementById("site-auth-invite"); var invCode = (invEl && invEl.value) || "";
       if (mode === "register-resend" && siteAuthPending) { email = siteAuthPending.email; nick = siteAuthPending.nick; pwd = siteAuthPending.pw; }
-      if (!nick) { showToast("请填写昵称"); return; }
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showToast("请输入有效邮箱"); return; }
-      if (pwd.length < 6) { showToast("密码至少 6 位"); return; }
-      if (!agreeEl || !agreeEl.checked) { showToast("请先勾选同意《服务条款》和《隐私政策》"); return; }
+      if (!nick) { siteAuthError("请填写昵称"); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { siteAuthError("请输入有效邮箱"); return; }
+      if (pwd.length < 6) { siteAuthError("密码至少 6 位"); return; }
+      if (!agreeEl || !agreeEl.checked) { siteAuthError("请先勾选同意《服务条款》和《隐私政策》"); return; }
+      siteAuthError("");
       showToast("正在发送验证码…");
       siteApi("/api/auth/register/request", { method: "POST", body: { email: email, nick: nick, password: pwd } }).then(function (r) {
-        if (!r.ok) { showToast(r.j.error || "发送失败，请稍后重试"); return; }
+        if (!r.ok) { var em = r.j.error || "发送失败，请稍后重试"; if (r.j.code === "EMAIL_SEND_FAILED") em = "验证码邮件发送失败，请稍后重试或检查邮箱/发件配置"; siteAuthError(em); return; }
         siteAuthPending = { email: email, nick: nick, pw: pwd, invite: invCode }; openSiteAuth("register"); showToast("验证码已发送，请查收邮箱");
-      }).catch(function () { showToast("请求失败：请检查网络或后端服务"); });
+      }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
       return;
     }
     if (mode === "register-verify") {
-      var code = ((cd && cd.value) || "").trim(); if (!siteAuthPending || !/^\d{6}$/.test(code)) { showToast("请输入 6 位邮箱验证码"); return; }
+      var code = ((cd && cd.value) || "").trim(); if (!siteAuthPending || !/^\d{6}$/.test(code)) { siteAuthError("请输入 6 位邮箱验证码"); return; }
+      siteAuthError("");
       showToast("正在验证…");
       siteApi("/api/auth/register/verify", { method: "POST", body: { email: siteAuthPending.email, code: code } }).then(function (r) {
-        if (!r.ok) { showToast(r.j.error || "验证失败"); return; }
+        if (!r.ok) { siteAuthError(r.j.error || "验证失败，请检查验证码后重试"); return; }
         var invOk = false; try { invOk = inviteApply(siteAuthPending.invite, r.j.account.email); } catch (e) {}
-        siteSaveSession(r.j.token, r.j.account); siteAuthPending = null; var m = document.getElementById("site-auth-modal"); if (m) m.hidden = true; renderSidebarAccount(); applyGuestGate(); showToast("邮箱验证成功，已登录：" + (r.j.account.nick || r.j.account.email) + (invOk ? "；邀请码有效，邀请人获得 " + INVITE_REWARD + " 积分奖励" : ""));
-      }).catch(function () { showToast("请求失败：请检查网络或后端服务"); });
+        siteSaveSession(r.j.token, r.j.account); siteAuthPending = null; var m = document.getElementById("site-auth-modal"); if (m) m.hidden = true; renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("邮箱验证成功，已登录：" + (r.j.account.nick || r.j.account.email) + (invOk ? "；邀请码有效，邀请人获得 " + INVITE_REWARD + " 积分奖励" : ""));
+      }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
       return;
     }
     if (mode === "login") {
       var eml = ((em && em.value) || "").trim().toLowerCase(), pwl = (pw && pw.value) || "";
-      if (!eml || !pwl) { showToast("请输入邮箱和密码"); return; }
+      if (!eml || !pwl) { siteAuthError("请输入邮箱和密码"); return; }
+      siteAuthError("");
       showToast("正在登录…");
       siteApi("/api/auth/login", { method: "POST", body: { email: eml, password: pwl } }).then(function (r) {
-        if (!r.ok) { showToast(r.j.error || "登录失败"); return; }
-        siteSaveSession(r.j.token, r.j.account); var m = document.getElementById("site-auth-modal"); if (m) m.hidden = true; renderSidebarAccount(); applyGuestGate(); showToast("已登录：" + (r.j.account.nick || r.j.account.email));
-      }).catch(function () { showToast("请求失败：请检查网络或后端服务"); });
+        if (!r.ok) { siteAuthError(r.j.error || "登录失败，请检查邮箱或密码"); var modal = document.getElementById("site-auth-modal"); if (modal) modal.hidden = false; return; }
+        siteSaveSession(r.j.token, r.j.account); var m = document.getElementById("site-auth-modal"); if (m) m.hidden = true; renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("已登录：" + (r.j.account.nick || r.j.account.email));
+      }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
       return;
     }
   }
@@ -12815,8 +12909,9 @@
     else if (state.view === "inventory") renderInventory();
     else if (state.view === "riic") renderRiic();
     else if (state.view === "riic-report") renderRiicReport();
+    else if (state.view === "gacha") renderGacha();
     updateBoxBars(); renderSidebarAccount();
-    if (currentGame === "arknights" && window.__ARK_APP__) { window.__ARK_APP__.render(); renderSidebarAccount(); }
+    if (currentGame === "arknights" && window.__ARK_APP__) { try { if (window.__ARK_APP__.state) { window.__ARK_APP__.state.funPersonalTried = false; window.__ARK_APP__.state.funPersonalError = ""; window.__ARK_APP__.state.funPersonal = null; } } catch (e) {} window.__ARK_APP__.render(); renderSidebarAccount(); }
     showToast(arkMode ? "明日方舟森空岛账号已登录（独立保存，不影响终末地账号）" : "森空岛同步完成：干员 " + cm.files.length + "、武器 " + wm.names.length);
   }
   function sklandComplete(sid) {
@@ -13049,36 +13144,82 @@
     }
     return '<svg class="outpost-ico" viewBox="0 0 48 48" aria-hidden="true"><title>' + esc(name) + '</title>' + inner + '</svg>';
   }
-  function outpostFastPick(level, region) {
-    var wl = region === "武陵";
-    if (level === 1) return wl ? [["低容武陵电池", "低阶电池 · 低容 · 高成本产线"], ["赤铜零件", "赤铜加工件 · 中成本"]] : [["低容谷地电池", "低阶电池 · 低容 · 高成本产线"]];
-    if (level === 2) return wl ? [["中容武陵电池", "中阶电池 · 中容 · 成本高"], ["赫铜零件", "赫铜加工件 · 成本高"]] : [["中容谷地电池", "中阶电池 · 中容 · 成本高"]];
-    if (level === 3) return wl ? [["高容武陵电池", "高阶电池 · 高容 · 成本最高"], ["重息壤", "高纯息壤 · 顶级产线 · 成本最高"]] : [["高容谷地电池", "高阶电池 · 高容 · 成本最高"]];
-    return [];
+  function outpostCleanWiki(x) { return String(x || "").replace(/\{\{Color\|([^|}]+)\|[^}]*\}\}/g, "$1").replace(/\{\{[^}]*\}\}/g, "").replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, "$2").replace(/\[\[([^\]]+)\]\]/g, "$1").replace(/<[^>]+>/g, "").trim(); }
+  function outpostData() { return window.__OUTPOST_DATA__ || null; }
+  var OUTPOST_TERM_CN = { "Rhodes Island": "罗德岛", "Endfield Industries": "终末地工业", "Hongshan Academy of Sciences (HAS)": "宏山科学院", "Hongshan Academy of Sciences": "宏山科学院", "Cabal of Tranquility": "寂语修会", "United Workers' Syndicates of Talos II": "塔罗斯II联合工人联合会", "United Workers' Syndicates of Talos-II": "塔罗斯II联合工人联合会", "Creative": "创造", "Charity": "慈善", "Nature": "自然", "Technology": "科技", "Culture": "文化", "Originium Arts": "源石技艺", "Agility": "敏捷", "Team Management": "团队管理", "Epiphany": "灵感", "Situational Analysis": "形势分析", "Combat Technique": "战斗技巧", "Constitution": "体质" };
+  var OUTPOST_PROP_CN = { "Improvisation Expert": "即兴专家", "Mastery of Pen and Blade": "文武双全", "Engineering Control": "工程管控", "Xiranite Scripting": "息壤术式", "Rapid Currents": "湍流迅行", "Turn Scrap to Treasure": "变废为宝", "SAR Response": "搜救响应", "Humanistic Spirit": "人文精神", "Active Defense": "主动防御", "Nature's Overwatch": "自然守望", "Arts Proficiency": "技艺精通", "Infrastructure Technology": "基建技术", "People-Centric Construction": "以人为本建设", "Strategic Position": "战略位置", "Skilled Diplomat": "外交能手", "Industrial Inspiration": "工业灵感", "Sample Gathering": "样本采集", "Survival Knowledge": "生存知识" };
+  function outpostTermCN(x) { x = String(x || "").trim(); return OUTPOST_TERM_CN[x] || x; }
+  function outpostEligible(op) {
+    var D = outpostData(); if (!D || !op || !op.props) return [];
+    var out = [];
+    (D.characters || []).forEach(function (c) {
+      var reasons = [];
+      function add(label, hay) { if (hay && reasons.indexOf(label) < 0) reasons.push(label); }
+      op.props.forEach(function (p) {
+        if (p.faction) { String(p.faction).split(/;|\//).map(function (x) { return x.trim().toLowerCase(); }).forEach(function (f) { if (f && c.faction && f === String(c.faction).toLowerCase()) add("阵营：" + outpostTermCN(c.faction), true); }); }
+        if (p.hobby) { String(p.hobby).split(/;|\//).map(function (x) { return x.trim().toLowerCase(); }).forEach(function (h) { if (h && (c.hobby || []).some(function (x) { return String(x).toLowerCase() === h; })) add("爱好：" + outpostTermCN(p.hobby), true); }); }
+        if (p.expertise) { String(p.expertise).split(/;|\//).map(function (x) { return x.trim().toLowerCase(); }).forEach(function (e) { if (e && (c.exp || []).some(function (x) { return String(x).toLowerCase() === e; })) add("专长：" + outpostTermCN(p.expertise), true); }); }
+      });
+      if (reasons.length) out.push({ name: c.name, avatar: c.avatar || "", reasons: reasons });
+    });
+    return out;
+  }
+  function outpostGoodsHTML(op) {
+    var D = outpostData(); if (!D || !op.tiers) return '';
+    var html = '';
+    op.tiers.forEach(function (arr, idx) {
+      if (!arr || !arr.length) return;
+      html += '<div class="outpost-tier"><div class="outpost-tier-label">据点 ' + (idx + 1) + ' 级可兑换</div><div class="outpost-goods">' + arr.map(function (en) {
+        var it = (D.items || {})[en] || {}; var cn = it.cn || en; var icon = it.icon || '';
+        return '<span class="outpost-good" title="' + esc(en) + '">' + (icon ? '<img loading="lazy" src="' + esc(icon) + '" alt="' + esc(cn) + '" onerror="this.style.display=\'none\'">' : '') + '<b>' + esc(cn) + '</b></span>';
+      }).join("") + '</div></div>';
+    });
+    return html;
+  }
+  function outpostOperatorHTML(op) {
+    var D = outpostData(); var elig = outpostEligible(op);
+    var props = (op.props || []).map(function (p) {
+      var crit = [];
+      if (p.faction) crit.push("阵营：" + String(p.faction).split(/;|\//).map(function (x) { return outpostTermCN(outpostCleanWiki(x)); }).join(" / "));
+      if (p.hobby) crit.push("爱好：" + outpostTermCN(outpostCleanWiki(p.hobby)));
+      if (p.expertise) crit.push("专长：" + outpostTermCN(outpostCleanWiki(p.expertise)));
+      return '<div class="outpost-prop"><b>' + esc(OUTPOST_PROP_CN[p.name] || p.name || "") + '</b><span>' + esc(crit.join(" · ")) + '</span><em>每获得 1 点据点发展值 / 调度券，有 20% 概率额外 +1</em></div>';
+    }).join("");
+    var ops = elig.length
+      ? '<div class="outpost-ops">' + elig.map(function (x) { return '<span class="outpost-op" title="' + esc(x.reasons.join("；")) + '">' + (x.avatar ? '<img loading="lazy" src="' + esc(x.avatar) + '" alt="" onerror="this.style.display=\'none\'">' : '') + '<b>' + esc(x.name) + '</b><em>' + esc(x.reasons[0]) + '</em></span>'; }).join("") + '</div><p class="ark-note">以上干员满足任一据点加成条件，派驻后可使贸易获得的据点发展值 / 调度券有 20% 概率额外 +1；具体以游戏内为准。</p>'
+      : '<p class="ark-note">未在当前本地干员库中找到满足条件的干员，请按上方条件选择。</p>';
+    return '<div class="outpost-assign"><h4>最适合派驻的干员</h4>' + (ops || '') + '<div class="outpost-props">' + props + '</div></div>';
   }
   function renderOutpostView() {
     var root = document.getElementById("outpost-root"); if (!root) return;
     var lv = outpostLevel || "all", sid = outpostSettlement || "all";
+    var D = outpostData();
+    if (!D) { root.innerHTML = '<div class="ark-head"><h2>据点升级</h2><span class="arch-en">OUTPOST TRADING</span></div><div class="ark-card">正在加载据点资源数据…</div>'; var sc = document.createElement("script"); sc.src = "outpost-data.js?v=20261227a"; sc.onload = function () { renderOutpostView(); }; document.body.appendChild(sc); return; }
+    var byId = {}; (D.outposts || []).forEach(function (o) { byId[o.id] = o; });
     var settlements = OUTPOST_SETTLEMENTS.filter(function (c) { return sid === "all" || c.id === sid; });
     var cards = [];
     settlements.forEach(function (st) {
+      var wiki = byId[st.id] || {};
       st.levels.forEach(function (L) {
         if (L.level >= 4 || !L.levelUpExp) return;
         if (lv !== "all" && String(L.level) !== String(lv)) return;
-        var picks = outpostFastPick(L.level, st.region);
-        var rows = picks.map(function (x, i) { return '<tr' + (i === 0 ? ' class="outpost-best-row"' : '') + '><td><span class="outpost-item">' + outpostIconSVG(x[0]) + '<b>' + esc(x[0]) + '</b></span> ' + (i === 0 ? '<span class="outpost-fast">最快</span>' : '') + '</td><td>' + esc(x[1]) + '</td></tr>'; }).join("");
-        cards.push('<div class="outpost-card"><div class="outpost-head"><div><span class="outpost-lv">' + esc(st.region) + ' · ' + esc(st.name) + '</span><h3>' + L.level + ' 级 → ' + (L.level + 1) + ' 级</h3><span class="outpost-type">升级所需据点经验：' + L.levelUpExp.toLocaleString("en-US") + '</span></div><div class="outpost-pick">升级最快且成本高：<b>' + (picks[0] ? outpostIconSVG(picks[0][0]) + esc(picks[0][0]) : "—") + '</b><em>' + esc(picks[0] ? picks[0][1] : "") + '</em></div></div>' +
-          '<div class="ark-table-wrap"><table class="ark-table"><thead><tr><th>推荐兑换货物</th><th>发展值 / 成本</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-          '<p class="ark-note">当前版本订单由游戏内动态刷新；这里只列当前版本实际存在的可交易高阶材料（四号谷地：谷地电池系；武陵：武陵电池 / 赤铜零件 / 赫铜零件 / 重息壤），高阶货物升级更快但产线成本更高，具体订单数量以游戏内为准。</p></div>');
+        var pros = String(wiki.prosperity || "").split(";").map(function (x) { return x.trim(); });
+        var prod = String(wiki.production || "").split(";").map(function (x) { return x.trim(); });
+        var cap = String(wiki.capacity || "").split(";").map(function (x) { return x.trim(); });
+        cards.push('<article class="outpost-card"><div class="outpost-photo-wrap">' + (wiki.image ? '<img class="outpost-photo" loading="lazy" src="' + esc(wiki.image) + '" alt="' + esc(st.name) + '" onerror="this.parentNode.style.display=\'none\'">' : '') + '</div>' +
+          '<div class="outpost-head"><div><span class="outpost-lv">' + esc(st.region) + ' · ' + esc(st.name) + '</span><h3>' + L.level + ' 级 → ' + (L.level + 1) + ' 级</h3><span class="outpost-type">升级所需据点发展值：' + L.levelUpExp.toLocaleString("en-US") + '</span><span class="outpost-type">每小时调度券：' + esc(prod[L.level] || "—") + ' · 容量：' + esc(cap[L.level] || "—") + '</span></div></div>' +
+          '<div class="outpost-goods-all"><h4>全部资源交换</h4>' + outpostGoodsHTML(wiki) + '</div>' +
+          outpostOperatorHTML(wiki) +
+          '<p class="ark-note">数据来源：endfield.wiki.gg 据点 / 物品 / 干员资料；资源图片为游戏图标本地镜像。</p></article>');
       });
     });
     var settleBtns = '<button class="btn-ghost' + (sid === "all" ? " is-active" : "") + '" type="button" data-outpost-settle="all">全部据点（6）</button>' + OUTPOST_SETTLEMENTS.map(function (c) { return '<button class="btn-ghost' + (sid === c.id ? " is-active" : "") + '" type="button" data-outpost-settle="' + esc(c.id) + '">' + esc(c.name) + '</button>'; }).join("");
     root.innerHTML = '<div class="ark-head"><h2>据点升级</h2><span class="arch-en">OUTPOST TRADING</span></div>' +
-      '<p class="plan-note">当前版本共 <b>6 个据点</b>：四号谷地 3 个（难民暂居处 / 基建前站 / 灾后恢复前哨），武陵 3 个（联合科考基地 / 心脏修缮站 / 盈天台建设站）。每个据点分 1→2、2→3、3→4 级，升级所需经验来自最新游戏表；兑换推荐只列当前版本实际存在的高阶材料：四号谷地优先谷地电池，武陵优先武陵电池 / 赤铜·赫铜零件 / 重息壤。</p>' +
+      '<p class="plan-note">当前版本共 <b>6 个据点</b>：四号谷地 3 个（难民暂居处 / 基建前站 / 灾后恢复前哨），武陵 3 个（联合科考基地 / 心脏修缮站 / 盈天台建设站）。每个据点分 1→2、2→3、3→4 级；下方列出全部可交换资源、真实物品图标、据点图片与最适合派驻的干员。</p>' +
       '<div class="ark-toolbar"><span class="ark-muted">据点</span>' + settleBtns + '</div>' +
-      '<div class="ark-toolbar"><span class="ark-muted">等级</span><button class="btn-ghost' + (lv === "all" ? " is-active" : "") + '" type="button" data-outpost-lv="all">全部</button><button class="btn-ghost' + (lv === "1" ? " is-active" : "") + '" type="button" data-outpost-lv="1">1→2 级</button><button class="btn-ghost' + (lv === "2" ? " is-active" : "") + '" type="button" data-outpost-lv="2">2→3 级</button><button class="btn-ghost' + (lv === "3" ? " is-active" : "") + '" type="button" data-outpost-lv="3">3→4 级</button></div>' +
+      '<div class="ark-toolbar"><span class="ark-muted">等级</span><button class="btn-ghost' + (lv === "all" ? " is-active" : "") + '" type="button" data-outpost-lv="all">全部</button><button class="btn-ghost' + (lv === "1" ? " is-active" : "") + '" type="button" data-outpost-lv="1">1→2</button><button class="btn-ghost' + (lv === "2" ? " is-active" : "") + '" type="button" data-outpost-lv="2">2→3</button><button class="btn-ghost' + (lv === "3" ? " is-active" : "") + '" type="button" data-outpost-lv="3">3→4</button></div>' +
       '<div class="outpost-grid">' + (cards.length ? cards.join("") : '<div class="ark-card">当前筛选没有可升级的据点（4 级为满级）。</div>') + '</div>' +
-      '<p class="ark-note">据点名称与升级经验来自最新游戏数据；订单具体物品/数量由游戏内刷新，本页给出各等级最快且高成本的兑换方向。数据仅本地维护，以游戏内实际为准。说明：四号谷地每级只列 1 个最快推荐（低/中/高容谷地电池），武陵每级列 2 个；图标为本地内嵌 SVG，不依赖网络图片。</p>';
+      '<p class="ark-note">数据来源：endfield.wiki.gg（Outpost / Item / Operator infobox），资源图标与据点图片已本地缓存；据点加成与干员条件以游戏内实际为准。</p>';
   }
   document.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
@@ -13117,8 +13258,9 @@
   }
   document.addEventListener("click", function (e) {
     var nt = e.target; if (!nt || !nt.closest) return;
-    if (!nt.closest("#ai-modal") && nt.closest(".nav-item, .game-btn, [data-nav], [data-ark-view], [data-home-go], #docs-entry, [data-sponsor-open], [data-changelog-open], [data-settings-open], [data-onboarding-open], [data-outpost-settle], [data-outpost-lv]")) {
-      var aim = document.getElementById("ai-modal"); if (aim && !aim.hidden) aim.hidden = true;
+    if (!nt.closest("#ai-modal, #feedback-modal") && nt.closest(".nav-item, .game-btn, [data-nav], [data-ark-view], [data-home-go], #docs-entry, [data-sponsor-open], [data-changelog-open], [data-settings-open], [data-onboarding-open], [data-outpost-settle], [data-outpost-lv], [data-portal-game], [data-side-target]")) {
+      ["ai-modal", "feedback-modal"].forEach(function (mid) { var mm = document.getElementById(mid); if (mm && !mm.hidden) mm.hidden = true; });
+      var fbm = document.getElementById("feedback-modal"); if (fbm) fbm.innerHTML = "";
     }
   }, true);
   document.addEventListener("click", function (e) {
@@ -13154,11 +13296,18 @@
       '<div class="ark-toolbar"><input type="search" data-charskill-q placeholder="搜索干员 / 技能机制 / 标签…" value="' + esc(charSkillQ || "") + '"><span class="ark-muted">共 ' + list.length + ' 名干员</span></div>' +
       '<div class="charskill-grid">' + (cards || '<div class="ark-card">没有匹配的干员</div>') + '</div>';
   }
+  function portalAuthHTML() {
+    if (!SITE_ACCOUNT_ENABLED) return "";
+    var acc = siteCurrentAccount();
+    if (acc) return '<div class="portal-auth-card is-in"><div class="portal-auth-main"><span class="portal-auth-kicker">SITE ACCOUNT</span><b>已登录：' + esc(acc.nick || acc.email) + '</b><p>登录状态在本机保留 30 天；可继续同步森空岛并查看完整内容。</p></div><div class="portal-auth-actions"><button class="btn-ghost" type="button" data-site-auth-open="logout">退出登录</button></div></div>';
+    return '<div class="portal-auth-card"><div class="portal-auth-main"><span class="portal-auth-kicker">SITE ACCOUNT · NEW</span><b>登录 / 注册站内账号</b><p>新用户请先注册并验证邮箱；登录后解锁完整内容与森空岛同步，登录信息在本机保留 30 天。</p></div><div class="portal-auth-actions"><button class="btn" type="button" data-site-auth-open="login">登录</button><button class="btn-ghost" type="button" data-site-auth-open="register">注册账号</button></div></div>';
+  }
+  function updatePortalAuth() { var el = document.getElementById("portal-auth-slot"); if (el) el.innerHTML = portalAuthHTML(); }
   function renderPortal() {
     document.body.classList.add("portal-home");
     bgmRefreshUI();
     var root = document.getElementById("portal-root"); if (!root) return;
-    root.innerHTML = '<div class="portal-hero"><span class="portal-kicker">ARKNIGHTS · ENDFIELD TOOLBOX</span><h1>明日方舟 × 明日方舟：终末地</h1><p>工具合集：终末地配队、基建排班、蓝图库、地图、据点升级、角色语音与战争回响；明日方舟基建排班、养成计算、公招、技能 Wiki、材料收益、插图册与趣味数据。</p></div>' +
+    root.innerHTML = '<div class="portal-hero"><span class="portal-kicker">ARKNIGHTS · ENDFIELD TOOLBOX</span><h1>明日方舟 × 明日方舟：终末地</h1><p>工具合集：终末地配队、基建排班、蓝图库、地图、据点升级、角色语音与战争回响；明日方舟基建排班、养成计算、公招、技能 Wiki、材料收益、插图册与趣味数据。</p></div><div id="portal-auth-slot">' + portalAuthHTML() + '</div>' +
       '<div class="portal-games">' +
         '<button class="portal-game-card is-ef" type="button" data-portal-game="endfield"><span class="portal-game-ico"><img src="images/game-endfield.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ENDFIELD</em><b>明日方舟：终末地</b><span>配队 / 基建排班（帝江号）/ 蓝图库 / 滑索摆放 / 地图 / 趣味数据（战争回响）</span><i>进入终末地 →</i></span></button>' +
         '<button class="portal-game-card is-ak" type="button" data-portal-game="arknights"><span class="portal-game-ico"><img src="images/game-arknights.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ARKNIGHTS</em><b>明日方舟</b><span>基建排班 / 账号体检 / 养成计算 / 专精规划 / 公招计算 / 技能 Wiki / 材料收益 / 趣味数据（卫戍协议）</span><i>进入明日方舟 →</i></span></button>' +
@@ -13203,11 +13352,19 @@
     var head = '<div class="inv-head"><h2>抽卡分析</h2><span class="arch-en">GACHA ANALYSIS</span></div><p class="plan-note">数据来自森空岛同步：统计六星数、出率、各卡池分布与当前保底进度；不上传抽卡记录。</p>';
     var logged = !!sklandState.account && !!sklandRememberToken();
     if (!sklandState.account) {
-      root.innerHTML = head + '<div class="ark-card">请先登录账户</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">账号登录 / 森空岛同步</button></div>';
+      var siteIn = !SITE_ACCOUNT_ENABLED || siteLoggedIn();
+      if (SITE_ACCOUNT_ENABLED && !siteLoggedIn()) {
+        root.innerHTML = head + '<div class="ark-card">请先登录站内账号，再完成森空岛同步后查看抽卡记录。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-site-auth-open="login">登录站内账号</button><button class="btn-ghost" type="button" data-site-auth-open="register">注册账号</button></div>';
+      } else if (sklandRememberToken()) {
+        root.innerHTML = head + '<div class="ark-card">正在恢复森空岛登录信息…</div>';
+        sklandTryAutoRestore();
+      } else {
+        root.innerHTML = head + '<div class="ark-card">站内账号已登录，但尚未完成森空岛同步。抽卡分析需要读取森空岛账号的抽卡记录。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步（扫码 / 凭证）</button></div>';
+      }
       return;
     }
     if (!logged) {
-      root.innerHTML = head + '<div class="ark-card">请先登录账户（请重新同步一次森空岛，以启用自动抽卡记录）</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">重新同步森空岛</button></div>';
+      root.innerHTML = head + '<div class="ark-card">森空岛授权已过期，请重新同步森空岛后再查看抽卡记录。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">重新同步森空岛</button></div>';
       return;
     }
     root.innerHTML = head + '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-gacha-refresh>刷新抽卡数据</button><span class="ark-muted">账号：' + esc(sklandState.account.nickname || "") + '</span></div><div id="gacha-body" class="ark-card">正在从森空岛读取抽卡记录…</div>';
@@ -13230,7 +13387,7 @@
       el.innerHTML = gachaSummaryHTML(s);
     }).catch(function (e) {
       var msg = (e && e.message) || "读取失败";
-      var el = document.getElementById("gacha-body"); if (el) el.textContent = /登录|令牌|LOGIN/.test(msg) ? "请先登录账户" : msg;
+      var el = document.getElementById("gacha-body"); if (el) el.textContent = /登录|令牌|LOGIN/.test(msg) ? "森空岛授权已过期，请重新同步森空岛" : msg;
       if (typeof window.__ARK_SET_GACHA_ERROR__ === "function" && game === "arknights") window.__ARK_SET_GACHA_ERROR__(msg);
     });
   }
@@ -13971,6 +14128,12 @@
           var curTok = sklandRememberToken(); if (curTok) { localStorage.setItem(currentGame === "arknights" ? SKLAND_REMEMBER_KEY : "ef_remember_session_ark", curTok); }
           var curProf = localStorage.getItem(sklandProfileKey()); if (curProf) localStorage.setItem(currentGame === "arknights" ? "ef_saved_profile" : "ef_saved_profile_ark", curProf);
         } catch (e) {}
+      } else {
+        try {
+          var otherProfKey = currentGame === "arknights" ? "ef_saved_profile" : "ef_saved_profile_ark";
+          var otherTokKey = currentGame === "arknights" ? SKLAND_REMEMBER_KEY : "ef_remember_session_ark";
+          localStorage.removeItem(otherProfKey); localStorage.removeItem(otherTokKey);
+        } catch (e) {}
       }
       renderSidebarAccount();
       var modalOpen = document.getElementById("skland-modal"); if (modalOpen && !modalOpen.hidden) openSklandModal();
@@ -14572,6 +14735,7 @@
   function renderRiic() {
     var view = document.getElementById("view-riic");
     if (!view) return;
+    if (sklandState.account && !ownedFiles.length && !riic2Busy && sklandRememberToken()) { setTimeout(function () { sklandTryAutoRestore(); }, 0); }
     var o = riic2LoadOptions();
     var roster = riic2Names();
     var own = riic2OwnedNames();

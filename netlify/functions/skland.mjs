@@ -483,12 +483,35 @@ async function handleQr(request, url, path, origin) {
         { key: STORAGE_DID_KEY, value: rem.did || "" },
         ...(rem.userId ? [{ key: STORAGE_USER_ID_KEY, value: rem.userId }] : [])
       ]);
+      const game = String(body.game || "").toLowerCase();
       let payload = null;
-      try { payload = await core.fetchPayload(client); } catch (e) {
+      if (game === "arknights") {
+        let roles = [];
         try {
-          await client.refresh();
-          payload = await core.fetchPayload(client);
-        } catch (e2) { return json(502, { error: "自动恢复登录失败，请重新同步", code: "REMEMBER_FAILED" }, origin); }
+          const binding = await client.collections.player.getBinding();
+          const bsrc = (binding && typeof binding === "object") ? (binding.list ? binding : (binding.data ? binding.data : binding)) : {};
+          roles = arkRolesFromBinding(bsrc);
+        } catch (e) { roles = []; }
+        if (!roles.length) {
+          try { await client.refresh(); } catch (e2) {}
+          try {
+            const binding2 = await client.collections.player.getBinding();
+            const bsrc2 = (binding2 && typeof binding2 === "object") ? (binding2.list ? binding2 : (binding2.data ? binding2.data : binding2)) : {};
+            roles = arkRolesFromBinding(bsrc2);
+          } catch (e3) { roles = []; }
+        }
+        if (!roles.length) return json(404, { error: "该森空岛账号未绑定明日方舟角色", code: "NO_ARK_ROLE" }, origin);
+        const role = roles.find(function (r) { return r.isDefault; }) || roles[0];
+        let nm = role.name || "";
+        try { const info = await client.collections.player.getInfo({ uid: role.uid }); if (info && info.status && info.status.name) nm = info.status.name; } catch (e) {}
+        payload = { account: { nickname: nm, uid: role.uid, server: role.channel || "" }, arknightsRoles: roles, fields: {}, characters: [], weapons: [], operatorDetails: [] };
+      } else {
+        try { payload = await core.fetchPayload(client); } catch (e) {
+          try {
+            await client.refresh();
+            payload = await core.fetchPayload(client);
+          } catch (e2) { return json(502, { error: "自动恢复登录失败，请重新同步", code: "REMEMBER_FAILED" }, origin); }
+        }
       }
       const cred = await client.storage.getItem(STORAGE_CREDENTIAL_KEY) || rem.cred;
       const newToken = await client.storage.getItem(STORAGE_OAUTH_TOKEN_KEY) || rem.token;

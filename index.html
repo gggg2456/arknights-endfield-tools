@@ -9876,7 +9876,7 @@
     var tok = sklandRememberToken();
     if (!tok || !sklandConfigured()) return;
     sklandNewFlowSid();
-    sklandApi("/session/restore", { method: "POST", body: { token: tok } }).then(function (d) {
+    sklandApi("/session/restore", { method: "POST", body: { token: tok, game: currentGame } }).then(function (d) {
       if (d && d.rememberToken) sklandSaveRemember(d.rememberToken);
       sklandApplySyncData(d || {}, (d && d.sessionId) || "");
     }).catch(function (e) {
@@ -10781,7 +10781,7 @@
     if (!tok || !sklandState.account) { showToast("尚未完成森空岛同步，请先扫码或导入凭证"); openSklandModal(); return; }
     sklandRefreshBusy = true;
     sklandNewFlowSid();
-    sklandApi("/session/restore", { method: "POST", body: { token: tok } }).then(function (d) {
+    sklandApi("/session/restore", { method: "POST", body: { token: tok, game: currentGame } }).then(function (d) {
       sklandRefreshBusy = false;
       if (d && d.rememberToken) sklandSaveRemember(d.rememberToken);
       sklandApplySyncData(d || {}, (d && d.sessionId) || sklandState.sessionId || "");

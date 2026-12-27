@@ -33,6 +33,14 @@
     if (A.arkOps && A.arkOps.length && !A.box.length) { var synNames = A.arkOps.map(function (o) { return o && o.name; }).filter(function (n) { return n && BY[n]; }); if (synNames.length) A.box = synNames; }
     try { var sv = JSON.parse(localStorage.getItem("ark_schedule_v1") || "null"); if (sv && sv.layout === A.layout && Array.isArray(sv.schedule)) A.schedule = sv.schedule; } catch (e) {}
     try { var ac = JSON.parse(localStorage.getItem("ark_activity_store_v1") || "null"); if (ac && Array.isArray(ac.d) && ac.d.length) { A.actStore = ac.d; A.actStoreUpdated = ac.t || ""; } } catch (e) {}
+    try {
+      var host = location.hostname || "";
+      if ((host === "127.0.0.1" || host === "localhost" || host === "::1") && !A.box.length) {
+        var allNames = OPS.map(function (o) { return o.name; }).filter(Boolean);
+        A.box = allNames; A.arkOps = OPS.map(function (o) { return { name: o.name, elite: 2 }; }); A.riicUseAll = false;
+        save("ark_box_v1", A.box); save("ark_ops_v1", A.arkOps);
+      }
+    } catch (e) {}
   }
   var ROOM_DEFS = { control: { name: "控制中枢", room: "控制中枢", slots: 5 }, trade: { name: "贸易站", room: "贸易站", slots: 3 }, mfg: { name: "制造站", room: "制造站", slots: 3 }, power: { name: "发电站", room: "发电站", slots: 1 }, meeting: { name: "会客室", room: "会客室", slots: 2 }, training: { name: "训练室", room: "训练室", slots: 2 }, recycle: { name: "回收站", room: "回收站", slots: 2 }, dorm: { name: "宿舍", room: "宿舍", slots: 5 }, office: { name: "办公室", room: "办公室", slots: 1 }, workshop: { name: "加工站", room: "加工站", slots: 1 } };
   function calcRoomList() {
@@ -266,7 +274,7 @@
     for (var i = 1; i <= L.trade; i++) add("trading", "trade", "trade" + i);
     return { Fiammetta: { enable: false, order: "pre", target: "" }, drones: { enable: true, index: 1, order: "pre", room: "manufacture", rule: "all" }, duration: duration, name: name, rooms: out };
   }
-  function buildMaaExport() {
+  function buildMaaShifts() {
     var n = Number(A.shifts) || 1; if (n < 1 || n > 3) n = 1;
     var origBox = A.box.slice(); var origRooms = A.calcRooms ? JSON.parse(JSON.stringify(A.calcRooms)) : null;
     var origStored = null; try { origStored = localStorage.getItem("ark_calc_rooms_v1"); } catch (e) {}
@@ -296,6 +304,10 @@
     try { if (origStored == null) localStorage.removeItem("ark_calc_rooms_v1"); else localStorage.setItem("ark_calc_rooms_v1", origStored); } catch (e) {}
     // 产能最高的排前面
     shifts.sort(function (a, b) { return b.prod - a.prod; });
+    return { n: n, shifts: shifts };
+  }
+  function buildMaaExport() {
+    var res = buildMaaShifts(); var n = res.n, shifts = res.shifts;
     var durs = n === 1 ? [720] : (n === 2 ? [720, 720] : [720, 360, 360]);
     var plans = shifts.map(function (sh, i) {
       return buildOneMaaPlan(sh.rooms, "Shift " + (i + 1) + " · 产能 " + sh.prod, durs[i] || 360);
@@ -517,9 +529,22 @@
       '<div class="ark-riic-tabs"><button class="btn-ghost' + (A.riicView === "grid" ? " is-active" : "") + '" type="button" data-ark-riic-view="grid">图流布局</button><button class="btn-ghost' + (A.riicView === "list" ? " is-active" : "") + '" type="button" data-ark-riic-view="list">列表式布局</button></div>' +
       (A.shifts > 1 ? (function () {
         try {
-          var plans = buildMaaExport().plans; var keyMap = { control: "控制中枢", dormitory: "宿舍", hire: "办公室", manufacture: "制造站", meeting: "会客室", power: "发电站", processing: "加工站", recycle: "回收站", trading: "贸易站" };
+          var res = buildMaaShifts(); var shifts = res.shifts;
+          function shiftRoomsHTML(m) {
+            return '<div class="riic-layout-canvas riic-shift-canvas" data-view="grid">' + calcRoomList().map(function (r) {
+              var def = ROOM_DEFS[r.group]; var arr = (m[r.key] || []).slice(); while (arr.length < def.slots) arr.push("");
+              var names = arr.filter(Boolean);
+              var body = '<div class="riic-base-slots">' + arr.map(function (n) {
+                if (!n) return '<span class="riic-base-slot riic-empty-slot"><span class="riic-wait">占</span></span>';
+                var o = BY[n];
+                return '<span class="riic-base-slot is-filled" data-ark-op-tip="' + esc(n) + '">' + (o ? '<img src="' + esc(o.avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(n) + '</span></span>';
+              }).join("") + '</div>';
+              var prod = names.length ? riicProdHTML(r.group, names) : '';
+              return '<article class="riic-base-room riic-room-' + esc(r.group) + '"><div class="riic-base-room-head"><b>' + esc(calcRoomName(r)) + '</b><span>' + names.length + '/' + def.slots + '</span></div>' + prod + body + '</article>';
+            }).join("") + '</div>';
+          }
           return '<details class="bp-adv" id="riic-shift-preview" open><summary>多班排班预览（' + A.shifts + ' 班，按产能从高到低；导出后 MAA 按 Shift 1→2→3 执行）</summary>' +
-            plans.map(function (p) { return '<details class="fun-card"><summary><span class="fun-card-main"><b>' + esc(p.name) + '</b><em>点击展开各班房间安排</em></span></summary><div class="fun-card-body"><div class="fun-kv-grid">' + Object.keys(keyMap).map(function (k) { var rooms = p.rooms[k] || []; return rooms.map(function (rm, i) { var ops = (rm.operators || []); return '<span class="fun-kv"><em>' + esc(keyMap[k] + (rooms.length > 1 ? " " + (i + 1) : "")) + '</em><b>' + esc(ops.join("、") || (rm.skip ? "跳过" : "空")) + (rm.product ? " · " + esc(rm.product) : "") + '</b></span>'; }).join(""); }).join("") + '</div></div></details>'; }).join("") + '</details>';
+            shifts.map(function (sh, i) { return '<details class="fun-card"><summary><span class="fun-card-main"><b>Shift ' + (i + 1) + ' · 产能 ' + sh.prod + '</b><em>点击展开各班房间安排</em></span></summary><div class="fun-card-body">' + shiftRoomsHTML(sh.rooms) + '</div></details>'; }).join("") + '</details>';
         } catch (e) { return ""; }
       })() : '') +
       (activeRoom ? calcPickerHTML(activeRoom) : '') +

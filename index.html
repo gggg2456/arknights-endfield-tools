@@ -12532,6 +12532,23 @@
       try { renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); } catch (e) {}
     }).catch(function () {});
   }
+  function siteLocalAllOwned() {
+    try {
+      var host = location.hostname || "";
+      if (!(host === "127.0.0.1" || host === "localhost" || host === "::1")) return;
+      if (!state || !state.data) return;
+      if (!ownedFiles.length) {
+        var files = (state.data.characters || []).map(function (c) { return c && c.file; }).filter(Boolean);
+        if (files.length) { ownedFiles = files; saveOwned(); }
+      }
+      if (!ownedWeapons.length) {
+        var wm = state.data.weapons || {};
+        var names = Object.keys(wm).map(function (k) { return wm[k] && wm[k].name; }).filter(Boolean);
+        if (!names.length && Array.isArray(state.data.weapons)) names = state.data.weapons.map(function (w) { return w && w.name; }).filter(Boolean);
+        if (names.length) { ownedWeapons = names; saveOwnedWeapons(); }
+      }
+    } catch (e) {}
+  }
   function siteSession() {
     try {
       var s = JSON.parse(localStorage.getItem(SITE_SESSION_KEY) || "null"); if (!s || !s.token || !s.account) return null;
@@ -15808,6 +15825,7 @@
     } catch (e) {}
     sklandTryAutoRestore();
     siteLocalAutoLogin();
+    siteLocalAllOwned();
     try { var bgmc = document.getElementById("bgm-ctl"); if (bgmc && bgmc.parentNode !== document.body) document.body.appendChild(bgmc); } catch (e) {}
     try {
       var spq = new URLSearchParams(location.search || "");

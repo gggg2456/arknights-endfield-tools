@@ -11,7 +11,7 @@ const store = getStore({ name: "skland", consistency: "strong" });
 const TTL = 10 * 60 * 1000;
 const REMEMBER_TTL = 30 * 24 * 3600 * 1000;
 const core = createSklandCore({ statelessQr: true, onSession: async (s) => ({ rememberToken: await makeRemember(s) }) });
-const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget", "/api/skland/gacha", "/api/skland/ark-info", "/api/skland/ark-token"];
+const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget", "/api/skland/gacha", "/api/skland/ark-info", "/api/skland/ark-token", "/api/skland/ark-garrison", "/api/skland/endfield-war-echoes"];
 const REMEMBER_RE = /^[0-9a-f-]{20,60}$/i;
 async function makeRemember(s) {
   if (!s || !s.cred || !s.token) return "";

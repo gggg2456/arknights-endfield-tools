@@ -1599,8 +1599,11 @@
   .bgm-import-btn:hover,.bgm-ctl button:hover{border-color:var(--accent)}
   body.portal-home{padding-left:0!important}
   body.portal-home #admin-sidebar{display:none!important}
+  body.portal-home .ai-fab{display:none!important}
   body.portal-home #nav-toggle,body.portal-home #nav-overlay{display:none!important}
-  @media (max-width:679px){.bgm-ctl{left:8px;bottom:8px;width:calc(100vw - 16px);max-width:244px;gap:3px}.bgm-ctl select{max-width:none;font-size:9px}.bgm-ctl button,.bgm-import-btn{font-size:9px;padding:3px 5px}}
+  @media (max-width:679px){.bgm-ctl{left:8px;bottom:8px;width:auto;max-width:calc(100vw - 90px);gap:3px}.bgm-ctl select{max-width:none;font-size:9px}.bgm-ctl button,.bgm-import-btn{font-size:9px;padding:3px 5px}
+    body.nav-open .bgm-ctl{display:none!important}
+    .admin-sidebar{padding-bottom:96px!important}}
 
 
   .greet-box{position:fixed;right:16px;bottom:16px;z-index:240;display:flex;gap:12px;align-items:flex-start;max-width:min(420px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--accent);box-shadow:0 10px 34px rgba(0,0,0,.45);padding:14px;animation:greetIn .28s ease both}
@@ -12987,6 +12990,7 @@
     else if (state.view === "riic") renderRiic();
     else if (state.view === "riic-report") renderRiicReport();
     else if (state.view === "gacha") renderGacha();
+    efWar.tried = false; efWar.error = ""; efWar.data = null;
     updateBoxBars(); renderSidebarAccount();
     if (currentGame === "arknights" && window.__ARK_APP__) { try { if (window.__ARK_APP__.state) { window.__ARK_APP__.state.funPersonalTried = false; window.__ARK_APP__.state.funPersonalError = ""; window.__ARK_APP__.state.funPersonal = null; window.__ARK_APP__.state.arkOps = null; window.__ARK_APP__.state.arkOpsTried = false; } } catch (e) {} window.__ARK_APP__.render(); renderSidebarAccount(); }
     showToast(arkMode ? "明日方舟森空岛账号已登录（独立保存，不影响终末地账号）" : "森空岛同步完成：干员 " + cm.files.length + "、武器 " + wm.names.length);
@@ -13041,12 +13045,23 @@
     if (n === 9) return "S";
     if (n >= 7) return "A"; if (n >= 5) return "B"; if (n >= 3) return "C"; if (n >= 1) return "D"; return "--";
   }
+  function efWarApplyCached() {
+    var w = sklandState && sklandState.fields && sklandState.fields.warEchoes;
+    if (w && typeof w === "object" && Array.isArray(w.seasons) && w.seasons.length) {
+      efWar.data = { warEchoes: w, role: { roleId: (sklandState.account && sklandState.account.uid) || "", name: (sklandState.account && sklandState.account.nickname) || "" } };
+      efWar.error = ""; efWar.loading = false; efWar.tried = true;
+      if (!efWar.seasonId) { var act = (w.activity && w.activity.seasonId) || (w.seasons.find(function (s) { return s.active; }) || w.seasons[0] || {}).id || ""; efWar.seasonId = String(act || ""); }
+      return true;
+    }
+    return false;
+  }
   function fetchEndfieldWar() {
     if (efWar.loading) return;
     var br = window.__SKLAND_BRIDGE__;
     if (!br || !br.loggedIn || !br.loggedIn() || !br.rememberToken || !br.rememberToken()) {
       efWar.error = "登录并同步森空岛后，可查看你的战争回响赛季与轮换战绩。"; efWar.tried = true; if (state.view === "fun") renderEndfieldFun(); return;
     }
+    if (efWarApplyCached()) { if (state.view === "fun") renderEndfieldFun(); return; }
     efWar.loading = true; efWar.error = ""; efWar.tried = true; if (state.view === "fun") renderEndfieldFun();
     var body = { token: br.rememberToken() };
     if (efWar.roleId) { body.roleId = efWar.roleId; }
@@ -13063,7 +13078,9 @@
       }
       if (state.view === "fun") renderEndfieldFun();
     }).catch(function (e) {
-      efWar.loading = false; efWar.error = "读取战争回响数据失败：" + ((e && e.message) || e); if (state.view === "fun") renderEndfieldFun();
+      efWar.loading = false;
+      if (!efWarApplyCached()) { efWar.error = "读取战争回响数据失败：" + ((e && e.message) || e); }
+      if (state.view === "fun") renderEndfieldFun();
     });
   }
   function efWarHTML() {

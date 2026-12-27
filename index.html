@@ -1487,17 +1487,9 @@
   @media (max-width:679px){.pack-grid{grid-template-columns:1fr}.pack-img{height:150px}}
 
 
-  .update-banner{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:230;display:flex;align-items:center;gap:8px;max-width:min(94vw,900px);width:max-content;background:var(--panel);border:1px solid var(--accent);box-shadow:0 8px 28px rgba(0,0,0,.35);padding:6px 10px;border-radius:4px;overflow:hidden}
-  .update-banner .ub-badge{flex:0 0 auto;background:var(--accent);color:#0C0D0F;font:700 10px var(--mono);padding:2px 6px;letter-spacing:.08em}
-  .update-banner .ub-track{position:relative;overflow:hidden;width:min(56vw,520px);height:18px;flex:0 1 auto}
-  .update-banner .ub-msg{position:absolute;white-space:nowrap;font:11px var(--mono);color:var(--text);line-height:18px;animation:ubScroll 16s linear infinite}
   @keyframes ubScroll{0%{transform:translateX(100%)}100%{transform:translateX(-100%)}}
-  .update-banner .ub-go{flex:0 0 auto;background:var(--accent);border:1px solid var(--accent);color:#0C0D0F;font:700 11px var(--mono);padding:3px 8px;cursor:pointer}
-  .update-banner .ub-close{flex:0 0 auto;background:none;border:0;color:var(--dim);font:14px var(--mono);cursor:pointer;padding:0 2px;line-height:1}
-  html[data-theme="light"] .update-banner .ub-go,html[data-theme="light"] .update-banner .ub-badge{color:#fff}
   .update-btn.has-update{animation:ubPulse 1.2s ease-in-out infinite}
   @keyframes ubPulse{0%,100%{box-shadow:0 0 0 0 rgba(232,255,89,.4)}50%{box-shadow:0 0 0 5px rgba(232,255,89,0)}}
-  @media (max-width:679px){.update-banner{top:6px;max-width:96vw;width:96vw;padding:5px 6px;gap:5px}.update-banner .ub-track{width:auto;flex:1 1 auto}.update-banner .ub-msg{font-size:10px}}
 
 
   .map-source-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
@@ -2202,7 +2194,6 @@
     <div class="greet-actions"><button class="btn-ghost" type="button" data-greet-speak>🔊 再听一次</button><button class="btn-ghost" type="button" data-greet-close>知道了</button></div>
   </div>
 </div>
-<div id="update-banner" class="update-banner" role="status" hidden><span class="ub-badge">动态播报</span><div class="ub-track"><span id="update-msg" class="ub-msg"></span></div><button id="update-now" class="ub-go" type="button">立即更新</button><button id="update-dismiss" class="ub-close" type="button" aria-label="关闭播报">×</button></div>
 
 <button id="nav-toggle" class="nav-toggle" type="button" aria-expanded="false" aria-controls="admin-sidebar">☰ 导航</button>
 <div id="nav-overlay" class="nav-overlay"></div>

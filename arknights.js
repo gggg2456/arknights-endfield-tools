@@ -338,7 +338,7 @@
       '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-view="stages">查看全部关卡 →</button><button class="btn-ghost" type="button" data-ark-view="skins">查看皮肤专区 →</button></div></div>';
     var head = '<div class="ark-head"><h2>明日方舟 · 首页</h2><span class="arch-en">ARKNIGHTS HOME</span></div><p class="plan-note">森空岛同步账号的理智信息与基建信息（来自 player.getInfo）；下方为常用模块入口。</p>';
     var carousel = '<div id="ark-carousel" class="fx-carousel ark-carousel" aria-label="明日方舟模块透视轮播"><div class="fx-carousel-bg"></div><div class="fx-carousel-stage"></div><div class="fx-carousel-tabs"></div><div class="fx-carousel-nav"><button type="button" data-ark-carousel="prev">‹</button><button type="button" data-ark-carousel="next">›</button></div></div>';
-    var info = logged ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="ark-home-refresh">刷新森空岛信息</button></div><div id="ark-home-info" class="ark-card">正在从森空岛读取理智与基建信息…</div>' : '<div class="ark-card">请先登录账户</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>账号登录 / 森空岛同步</button></div>';
+    var info = logged ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="ark-home-refresh">刷新森空岛信息</button></div><div id="ark-home-info" class="ark-card">正在从森空岛读取理智与基建信息…</div>' : '<div class="ark-card">请先登录账户</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>森空岛同步</button></div>';
     var mods = '<h3 class="home-sec">常用模块</h3><div class="home-quick">' + [["riic", "基建排班"], ["cost", "养成计算"], ["check", "账号体检"], ["recruit", "公招计算"], ["wiki", "基建技能"]].map(function (x) { return '<button class="home-quick-card" type="button" data-ark-view="' + x[0] + '"><b>' + x[1] + '</b><span>点击进入</span></button>'; }).join("") + '</div>';
     if (logged) setTimeout(loadArkHomeInfo, 0);
     var live = (window.__LIVE_WIDGET__ && window.__LIVE_WIDGET__.html) ? window.__LIVE_WIDGET__.html("arknights") : "";
@@ -493,7 +493,7 @@
     var L = LAYOUTS[A.layout] || LAYOUTS["423"];
     var boxN0 = boxOps().length;
     if (!boxN0 && !A.riicUseAll) {
-      return '<div class="ark-head"><h2>基建排班</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card"><b>尚未读取到 Box</b><p class="ark-note">自动排班必须先有干员 Box，否则会使用全干员名单导致“瞎排班”。请先完成森空岛同步，或手动勾选 / 导入 MAA Box；也可以明确选择使用全干员示例排班。</p><div class="ark-toolbar">' + (logged0 ? '<button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">读取森空岛 Box</button><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button>' : '<button class="btn-ghost" type="button" data-ark-login>账号登录 / 森空岛同步</button>') + '<button class="btn-ghost" type="button" data-ark-act="riic-use-all">使用全干员示例排班（非真实 Box）</button></div><details class="bp-adv"><summary>手动勾选 / 导入 Box（MAA JSON）</summary>' + boxEditor(120) + '</details></div>';
+      return '<div class="ark-head"><h2>基建排班</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="ark-card"><b>尚未读取到 Box</b><p class="ark-note">自动排班必须先有干员 Box，否则会使用全干员名单导致“瞎排班”。请先完成森空岛同步，或手动勾选 / 导入 MAA Box；也可以明确选择使用全干员示例排班。</p><div class="ark-toolbar">' + (logged0 ? '<button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">读取森空岛 Box</button><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button>' : '<button class="btn-ghost" type="button" data-ark-login>森空岛同步</button>') + '<button class="btn-ghost" type="button" data-ark-act="riic-use-all">使用全干员示例排班（非真实 Box）</button></div><details class="bp-adv"><summary>手动勾选 / 导入 Box（MAA JSON）</summary>' + boxEditor(120) + '</details></div>';
     }
     var m = calcEnsureRooms(); var rooms = calcRoomList();
     var anyAssigned = rooms.some(function (r) { return (m[r.key] || []).some(Boolean); });
@@ -1818,7 +1818,7 @@
       }).join("") + '</div>';
     }
     return '<div class="ark-head"><h2>趣味数据</h2><span class="arch-en">森空岛 · 卫戍协议</span></div>' +
-      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-wei-bgm="1">♪ 卫戍协议音乐</button><span class="ark-muted">独立音乐，不加入主音乐盒；播放时其他音乐暂停</span></div>' +
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-share-card="fun-ark">分享一图流</button><button class="btn-ghost" type="button" data-ark-wei-bgm="1">♪ 卫戍协议音乐</button><span class="ark-muted">独立音乐，不加入主音乐盒；播放时其他音乐暂停</span></div>' +
       '<div class="ark-mastery-summary"><div class="ark-card"><span>收录内容</span><b>卫戍协议完整资料</b><em>干员 / 道具 / 策略 / 盟约</em></div><div class="ark-card"><span>赛季 / 版本</span><b>' + funSafe(season.name || "当前赛季") + '</b><em>' + funSafe(vi.phaseName || "当前阶段") + '</em></div><div class="ark-card"><span>干员</span><b>' + F.chars.length + '</b><em>道具 ' + F.items.length + ' · 策略 ' + F.strategies.length + ' · 盟约 ' + F.bonds.length + '</em></div></div>' + funChartsHTML(F) +
       funPersonalHTML(F) +
       '<div class="ark-riic-tabs fun-tabs">' + tabs.map(function (t) { return '<button class="btn-ghost' + (tab === t[0] ? " is-active" : "") + '" type="button" data-ark-fun-tab="' + t[0] + '">' + t[1] + '（' + t[2] + '）</button>'; }).join("") + '</div>' +
@@ -1830,20 +1830,18 @@
     var acc = br && br.account ? br.account() : null;
     var body = logged
       ? '<div class="ark-card"><b>森空岛已同步</b><p class="ark-note">当前账号：' + esc((acc && (acc.nickname || acc.name)) || "已同步") + '。可在侧边栏 / 首页刷新森空岛信息、抽卡记录与基建数据。</p><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="ark-home-refresh">刷新森空岛信息</button><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button></div></div>'
-      : '<div class="ark-card"><b>尚未同步森空岛</b><p class="ark-note">同步后可读取账号基础信息、干员与武器 Box、基建设施、抽卡记录等数据；也可继续使用本地 Box / 文件导入。本站不会要求鹰角账号密码或短信验证码。</p><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>账号登录 / 森空岛同步</button></div></div>';
+      : '<div class="ark-card"><b>尚未同步森空岛</b><p class="ark-note">同步后可读取账号基础信息、干员与武器 Box、基建设施、抽卡记录等数据；也可继续使用本地 Box / 文件导入。本站不会要求鹰角账号密码或短信验证码。</p><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>森空岛同步</button></div></div>';
     return '<div class="ark-head"><h2>森空岛同步</h2><span class="arch-en">SKLAND SYNC</span></div><p class="plan-note">森空岛扫码或凭证授权入口：凭证仅用于同步和展示你的游戏数据，请勿通过聊天、Issue 或公开渠道发送。</p>' + body;
   };
   R.gacha = function () {
     var br = window.__SKLAND_BRIDGE__; var logged = !!(br && br.loggedIn());
     var head = '<div class="ark-head"><h2>抽卡分析</h2><span class="arch-en">GACHA ANALYSIS</span></div><p class="plan-note">数据来自森空岛同步：统计六星数、出率、各卡池分布与当前保底进度；未登录时只显示登录提示。</p>';
     if (!logged) {
-      var siteIn = (window.__EF_SITE_ACCOUNT_ENABLED__ === false) || (typeof window.__EF_SITE_LOGGED_IN__ === "function" && window.__EF_SITE_LOGGED_IN__());
-      if (!siteIn) return head + '<div class="ark-card">请先登录站内账号，再完成森空岛同步后查看抽卡分析。</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>登录站内账号</button></div>';
-      return head + '<div class="ark-card">尚未完成森空岛同步：站内账号登录不等于森空岛授权，请扫码或导入凭证。</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>森空岛同步（扫码 / 凭证）</button></div>';
+      return head + '<div class="ark-card">尚未完成森空岛同步：抽卡分析需要读取你的真实抽卡记录。</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>森空岛同步（扫码 / 凭证）</button></div>';
     }
     if (!(br.rememberToken && br.rememberToken())) return head + '<div class="ark-card">森空岛授权已过期，请重新同步森空岛后再查看抽卡记录。</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button></div>';
     setTimeout(loadArkGacha, 0);
-    return head + '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-share="明日方舟抽卡分析">分享抽卡分析</button><button class="btn-ghost" type="button" data-ark-act="gacha-refresh">刷新抽卡数据</button></div><div id="ark-gacha-result" class="ark-card">正在从森空岛读取抽卡记录…</div>';
+    return head + '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-share-card="gacha">分享一图流</button><button class="btn-ghost" type="button" data-ark-act="gacha-refresh">刷新抽卡数据</button></div><div id="ark-gacha-result" class="ark-card">正在从森空岛读取抽卡记录…</div>';
   };
   var ARK_SLIDES = [["riic", "基建排班"], ["check", "账号体检"], ["mastery", "专精规划"], ["cost", "养成计算"], ["recruit", "公招计算"], ["wiki", "基建技能"]];
   var arkCarIdx = 0, arkCarTimer = null;

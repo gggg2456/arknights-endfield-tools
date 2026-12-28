@@ -2238,6 +2238,12 @@
   .grow-skill em{font:9px var(--mono);color:var(--dim);font-style:normal}
   .portal-share{display:flex;justify-content:center;gap:8px;margin:10px 0 0}
 
+
+  .share-card-box{max-width:min(92vw,560px);max-height:92vh;overflow:auto}
+  .share-card-preview{background:#07080a;border:1px solid var(--line);padding:8px;margin:8px 0;text-align:center}
+  .share-card-preview img{max-width:100%;height:auto;display:block;margin:0 auto}
+  .share-card-preview img:not([src]){min-height:320px}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -12572,7 +12578,7 @@
       if (sklandState.account) {
         el.innerHTML = '<div class="sa-state">已同步（明日方舟 · ' + (mode === "shared" ? "共用" : "独立") + '账号）</div><button class="side-account-btn" type="button" data-skland-action="start">森空岛已同步 · 无需重复同步</button>' + modeBtn;
       } else {
-        el.innerHTML = '<div class="sa-state">' + (mode === "separate" ? '无账户，请登录' : '未登录') + '</div><button class="side-account-btn" type="button" data-skland-action="start">账号登录 / 森空岛同步</button>' + modeBtn;
+        el.innerHTML = '<div class="sa-state">' + (mode === "separate" ? '无账户，请登录' : '未登录') + '</div><button class="side-account-btn" type="button" data-skland-action="start">森空岛同步</button>' + modeBtn;
       }
       el.insertAdjacentHTML("afterbegin", siteAccountBarHTML());
       return;
@@ -12583,7 +12589,7 @@
     if (synced) {
       el.innerHTML = '<div class="sa-state">已同步（终末地 · ' + (mode === "shared" ? "共用" : "独立") + '账号）</div><button class="side-account-btn" type="button" data-skland-action="start">森空岛已同步 · 已拥有 ' + count + ' / 36</button>' + modeBtn;
     } else {
-      el.innerHTML = '<div class="sa-state">' + (mode === "separate" ? '无账户，请登录' : '未登录') + '</div><button class="side-account-btn" type="button" data-skland-action="start">账号登录 / 森空岛同步</button>' + modeBtn;
+      el.innerHTML = '<div class="sa-state">' + (mode === "separate" ? '无账户，请登录' : '未登录') + '</div><button class="side-account-btn" type="button" data-skland-action="start">森空岛同步</button>' + modeBtn;
     }
     el.insertAdjacentHTML("afterbegin", siteAccountBarHTML());
   }
@@ -12766,7 +12772,7 @@
       v.classList.remove("guest-lock");
       if (logged || v.hidden || id === "portal" || id === "home" || id === "ark-home") continue;
       v.classList.add("guest-lock");
-      var g = document.createElement("div"); g.className = "guest-gate"; g.innerHTML = '<b>访客仅可查看部分内容</b><p>注册并登录站内账号后，查看完整内容并解锁森空岛同步</p><button class="btn-ghost" type="button" data-site-auth-open="register">注册 / 登录</button>';
+      var g = document.createElement("div"); g.className = "guest-gate"; g.innerHTML = '<b>森空岛同步 / 站内账号</b><p>可直接扫码同步森空岛查看干员、抽卡与趣味数据；站内账号用于 AI 积分和赞助记录。</p><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步</button><button class="btn-ghost" type="button" data-site-auth-open="login">登录</button><button class="btn-ghost" type="button" data-site-auth-open="register">注册</button></div>';
       v.appendChild(g);
     }
   }
@@ -13647,6 +13653,84 @@
       navigator.share({ title: title, text: "明日方舟 × 终末地工具站", url: url }).catch(function () { if (!textareaCopy()) showToast("复制失败，请手动复制地址栏链接"); });
     } else if (!textareaCopy()) showToast("复制失败，请手动复制地址栏链接");
   }
+  function shareUrl() { return "https://resilient-kangaroo-7e467d.netlify.app/"; }
+  function shareQrUrl(u) { return "https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=" + encodeURIComponent(u); }
+  function shareLoadImage(url) {
+    return new Promise(function (resolve) { var img = new Image(); img.crossOrigin = "anonymous"; var t = setTimeout(function () { resolve(null); }, 6000); img.onload = function () { clearTimeout(t); resolve(img); }; img.onerror = function () { clearTimeout(t); resolve(null); }; img.src = url; });
+  }
+  function shareBuildCanvas(card) {
+    var W = 1080, H = 1400;
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
+    var bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#12151b"); bg.addColorStop(1, "#08090c"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#c8f560"; c.fillRect(0, 0, W, 14);
+    c.fillStyle = "#c8f560"; c.font = "700 26px Consolas, monospace"; c.fillText(card.kicker || "ARKNIGHTS · ENDFIELD TOOLBOX", 72, 92);
+    c.fillStyle = "#f2f5ea"; c.font = "800 62px 'Microsoft YaHei', 'PingFang SC', sans-serif"; c.fillText(card.title || "工具站", 72, 178);
+    c.fillStyle = "#aab2a0"; c.font = "24px 'Microsoft YaHei', 'PingFang SC', sans-serif"; c.fillText(card.subtitle || "", 72, 226);
+    var y = 286;
+    if (card.stats && card.stats.length) {
+      var cols = Math.min(3, card.stats.length);
+      var bw = (W - 144 - (cols - 1) * 22) / cols, bh = 120;
+      card.stats.forEach(function (st, i) {
+        var col = i % cols, row = Math.floor(i / cols); var x = 72 + col * (bw + 22), yy = y + row * (bh + 18);
+        c.fillStyle = "#171b22"; c.fillRect(x, yy, bw, bh); c.strokeStyle = "#333b45"; c.strokeRect(x + .5, yy + .5, bw - 1, bh - 1);
+        c.fillStyle = "#9aa391"; c.font = "20px 'Microsoft YaHei', sans-serif"; c.fillText(String(st[0]), x + 18, yy + 34);
+        c.fillStyle = "#c8f560"; c.font = "700 42px Consolas, monospace"; var val = String(st[1] == null ? "—" : st[1]); if (c.measureText(val).width > bw - 30) c.font = "700 30px Consolas, monospace"; c.fillText(val, x + 18, yy + 90);
+      });
+      y += Math.ceil(card.stats.length / cols) * (bh + 18) + 10;
+    }
+    c.font = "25px 'Microsoft YaHei', 'PingFang SC', sans-serif";
+    (card.lines || []).slice(0, 14).forEach(function (ln) {
+      if (y > H - 330) return;
+      c.fillStyle = "#4d5660"; c.fillRect(72, y - 18, 4, 24); c.fillStyle = "#dfe4d8"; var txt = String(ln);
+      if (c.measureText(txt).width > W - 430) { while (txt.length > 4 && c.measureText(txt + "…").width > W - 430) txt = txt.slice(0, -1); txt += "…"; }
+      c.fillText(txt, 90, y); y += 38;
+    });
+    c.fillStyle = "#252b33"; c.fillRect(72, H - 300, W - 144, 1);
+    c.fillStyle = "#aab2a0"; c.font = "22px 'Microsoft YaHei', sans-serif"; c.fillText("扫码或打开链接查看完整数据", 72, H - 210); c.fillStyle = "#c8f560"; c.font = "700 26px Consolas, monospace"; c.fillText(card.url || shareUrl(), 72, H - 164);
+    c.fillStyle = "#7c8576"; c.font = "18px 'Microsoft YaHei', sans-serif"; c.fillText("数据来自森空岛 / 本地工具站 · 仅展示真实同步数据", 72, H - 110);
+    return shareLoadImage(shareQrUrl(card.url || shareUrl())).then(function (qrimg) {
+      if (qrimg) c.drawImage(qrimg, W - 320, H - 360, 240, 240); else { c.strokeStyle = "#c8f560"; c.strokeRect(W - 320, H - 360, 240, 240); c.fillStyle = "#c8f560"; c.font = "18px sans-serif"; c.fillText("二维码", W - 250, H - 225); }
+      return cv.toDataURL("image/png");
+    });
+  }
+  function openShareCardModal(card) {
+    var m = document.getElementById("share-card-modal");
+    if (!m) { m = document.createElement("div"); m.id = "share-card-modal"; m.className = "modal"; m.innerHTML = '<div class="modal-box share-card-box"><button class="modal-close" type="button" data-share-card-close="1">关闭</button><h3>一图流分享</h3><p class="ark-note">截图或下载图片，分享卡片包含站点链接和二维码。</p><div class="share-card-preview"><img id="share-card-img" alt="分享图"></div><div class="ark-toolbar"><a id="share-card-download" class="btn-ghost" download="share-card.png">下载图片</a><button class="btn-ghost" type="button" data-ef-share="分享">复制链接</button></div></div>'; document.body.appendChild(m); }
+    m.hidden = false; var img = document.getElementById("share-card-img"); if (img) { img.removeAttribute("src"); img.alt = "正在生成分享图…"; }
+    shareBuildCanvas(card).then(function (url) { if (img) { img.src = url; img.alt = "分享图"; } var dl = document.getElementById("share-card-download"); if (dl) { dl.href = url; dl.setAttribute("download", "toolbox-share-" + Date.now() + ".png"); } }).catch(function () { showToast("生成分享图失败"); });
+  }
+  function openShareCard(kind) {
+    if (kind === "gacha") {
+      var d = GACHA_UIS.data; if (!d || !d.summary || !d.summary.total) { showToast("暂无抽卡数据，先同步森空岛后再分享"); return; }
+      var s = d.summary, p = d.profile || {};
+      var poolNames = Object.keys(s.pools || {}).sort(function (a, b) { return s.pools[b] - s.pools[a]; }).slice(0, 4).map(function (k) { return k + "（" + s.pools[k] + " 抽 / 六星 " + (s.sixPools && s.sixPools[k] || 0) + "）"; });
+      var recent = (s.history || []).filter(function (r) { return Number(r.rarity) >= 6; }).slice(0, 5).map(function (r) { return "★6 " + r.name + (r.isNew ? " · New" : "") + (r.gap ? " · " + r.gap + " 抽" : ""); });
+      openShareCardModal({ kicker: (GACHA_UIS.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + " · GACHA ANALYSIS", title: "抽卡分析一图流", subtitle: (p.name || "") + (p.uid ? " · UID " + p.uid : "") + (p.server ? " · " + p.server : ""), stats: [["总抽取", s.total], ["六星数量", s.six], ["六星出率", (s.rate == null ? 0 : s.rate) + "%"], ["平均出货", s.avg == null ? "—" : s.avg], ["当前保底", s.pity], ["五星数量", s.five]], lines: poolNames.concat(recent), url: shareUrl() });
+      return;
+    }
+    if (kind === "fun-endfield") {
+      var w = efWar && efWar.data && efWar.data.warEchoes; if (!w) { try { w = sklandState.fields && sklandState.fields.warEchoes; } catch (e) {} }
+      if (!w || !Array.isArray(w.seasons) || !w.seasons.length) { showToast("暂无战争回响数据，先同步森空岛后再分享"); return; }
+      var seasons = w.seasons; var season = seasons.find(function (x) { return String(x.id) === String(efWar.seasonId); }) || seasons.find(function (x) { return x.active; }) || seasons[seasons.length - 1];
+      var weeks = (season && season.weeks) || []; var week = weeks.find(function (x) { return String(x.id) === String(efWar.weekId); }) || weeks[0] || {};
+      var groups = (week.dungeonGroups || []).slice(0, 6).map(function (g) { var pass = (g.normalDungeon && g.normalDungeon.isPass) || (g.hardDungeon && g.hardDungeon.isPass) || (g.cruelDungeon && g.cruelDungeon.isPass); return (g.name || "关卡") + " · 星级 " + (g.star == null ? "—" : g.star) + (pass ? " · 已通关" : ""); });
+      openShareCardModal({ kicker: "ENDFIELD · WAR ECHOES", title: "战争回响一图流", subtitle: thisSeason(season, week), stats: [["赛季评级", efWarRating(season.stars, season.allPlusTasks)], ["轮换评级", efWarRating(week.stars, week.allPlusTasks)], ["赛季数", seasons.length], ["轮换数", weeks.length]], lines: groups, url: shareUrl() });
+      return;
+    }
+    if (kind === "fun-ark") {
+      var A = window.__ARK_APP__ && window.__ARK_APP__.state; var F = window.__ARK_FUN__ || {}; var p = A && A.funPersonal;
+      if (p && p.records) {
+        var recs = p.records || []; var success = recs.filter(function (r) { return r.completeState === true || r.completeState === 1; }).length; var best = recs.reduce(function (m, r) { var t = Number(r.trophyAfter != null ? r.trophyAfter : r.trophyBefore); return isFinite(t) && t > m ? t : m; }, 0);
+        openShareCardModal({ kicker: "ARKNIGHTS · AUTO CHESS", title: "卫戍协议一图流", subtitle: (p.name || "") + (p.uid ? " · UID " + p.uid : ""), stats: [["总对战", recs.length], ["成功", success], ["最高奖杯", best], ["称号", (p.career && p.career.normalTitles || []).length]], lines: recs.slice(0, 8).map(function (r) { return (r.completeState === 1 ? "成功" : "中断") + " · " + (r.modeType || "") + " · 奖杯 " + (r.trophyAfter != null ? r.trophyAfter : "—"); }), url: shareUrl() });
+      } else {
+        openShareCardModal({ kicker: "ARKNIGHTS · AUTO CHESS", title: "卫戍协议资料一图流", subtitle: "公开资料", stats: [["干员", (F.chars || []).length], ["道具", (F.items || []).length], ["策略", (F.strategies || []).length], ["盟约", (F.bonds || []).length]], lines: [], url: shareUrl() });
+      }
+      return;
+    }
+    showToast("暂无可分享数据");
+  }
+  function thisSeason(season, week) { var s = (season && (season.name || season.id)) || ""; var wk = (week && (week.name || week.id)) || ""; return [s, wk].filter(Boolean).join(" · "); }
+  window.__EF_OPEN_SHARE_CARD__ = openShareCard;
   window.__EF_SHARE__ = siteShare;
   function renderPortal() {
     document.body.classList.add("portal-home");
@@ -13697,6 +13781,7 @@
   function renderEndfieldFun() {
     var root = document.getElementById("fun-root"); if (!root) return;
     root.innerHTML = '<div class="ark-head"><h2>趣味数据</h2><span class="arch-en">ENDFIELD · WAR ECHOES</span></div>' +
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-share-card="fun-endfield">分享一图流</button></div>' +
       '<p class="plan-note">本专区仅收录战争回响：登录并同步森空岛后，可查看自己的赛季评级、轮换战绩、荣誉与通关编队。</p>' +
       efWarHTML() +
       '<p class="ark-note">战争回响战绩来自森空岛同步；未登录时不会显示或编造个人数据。</p>';
@@ -13707,14 +13792,11 @@
     var head = '<div class="inv-head"><h2>抽卡分析</h2><span class="arch-en">GACHA ANALYSIS</span></div><p class="plan-note">数据来自森空岛同步：统计六星数、出率、各卡池分布与当前保底进度；不上传抽卡记录。</p>';
     var logged = !!sklandState.account && !!sklandRememberToken();
     if (!sklandState.account) {
-      var siteIn = !SITE_ACCOUNT_ENABLED || siteLoggedIn();
-      if (SITE_ACCOUNT_ENABLED && !siteLoggedIn()) {
-        root.innerHTML = head + '<div class="ark-card">请先登录站内账号，再完成森空岛同步后查看抽卡记录。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-site-auth-open="login">登录站内账号</button><button class="btn-ghost" type="button" data-site-auth-open="register">注册账号</button></div>';
-      } else if (sklandRememberToken()) {
+      if (sklandRememberToken()) {
         root.innerHTML = head + '<div class="ark-card">正在恢复森空岛登录信息…</div>';
         sklandTryAutoRestore();
       } else {
-        root.innerHTML = head + '<div class="ark-card">站内账号已登录，但尚未完成森空岛同步。抽卡分析需要读取森空岛账号的抽卡记录。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步（扫码 / 凭证）</button></div>';
+        root.innerHTML = head + '<div class="ark-card">尚未完成森空岛同步：抽卡分析需要读取你的真实抽卡记录。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步（扫码 / 凭证）</button></div>';
       }
       return;
     }
@@ -13722,7 +13804,7 @@
       root.innerHTML = head + '<div class="ark-card">森空岛授权已过期，请重新同步森空岛后再查看抽卡记录。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">重新同步森空岛</button></div>';
       return;
     }
-    root.innerHTML = head + '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-share="终末地抽卡分析">分享抽卡分析</button><button class="btn-ghost" type="button" data-gacha-refresh>刷新抽卡数据</button><span class="ark-muted">账号：' + esc(sklandState.account.nickname || "") + '</span></div><div id="gacha-body" class="ark-card">正在从森空岛读取抽卡记录…</div>';
+    root.innerHTML = head + '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-share-card="gacha">分享一图流</button><button class="btn-ghost" type="button" data-gacha-refresh>刷新抽卡数据</button><span class="ark-muted">账号：' + esc(sklandState.account.nickname || "") + '</span></div><div id="gacha-body" class="ark-card">正在从森空岛读取抽卡记录…</div>';
     loadGachaSummary("endfield");
   }
   function loadGachaSummary(game) {
@@ -13826,6 +13908,9 @@
     var el = document.getElementById(rootId); if (el) el.innerHTML = gachaResultHTML(game, data);
   };
   document.addEventListener("click", function (e) {
+    var sc = e.target && e.target.closest ? e.target.closest("[data-share-card]") : null;
+    if (sc) { openShareCard(sc.getAttribute("data-share-card")); return; }
+    if (e.target && e.target.closest && e.target.closest("[data-share-card-close]")) { var smc = document.getElementById("share-card-modal"); if (smc) smc.hidden = true; return; }
     var sh = e.target && e.target.closest ? e.target.closest("[data-ef-share]") : null;
     if (sh) { siteShare(sh.getAttribute("data-ef-share")); return; }
     var b = e.target && e.target.closest ? e.target.closest("[data-gacha-pool]") : null;

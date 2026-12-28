@@ -1183,7 +1183,10 @@
     el.textContent = "正在从森空岛读取抽卡记录…";
     fetch(br.apiBase() + "/gacha", { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-Session-Id": arkGachaSid() }, body: JSON.stringify({ game: "arknights", token: tok }) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || j.error) throw new Error(j.error || "读取失败"); return j; });
-    }).then(function (j) { el.innerHTML = arkGachaSummaryHTML(j.summary || {}); }).catch(function (e) {
+    }).then(function (j) {
+      if (typeof window.__EF_RENDER_GACHA__ === "function") { window.__EF_RENDER_GACHA__("ark-gacha-result", "arknights", j); }
+      else el.innerHTML = arkGachaSummaryHTML(j.summary || {});
+    }).catch(function (e) {
       var msg = (e && e.message) || "读取失败"; el.textContent = msg;
     });
   }

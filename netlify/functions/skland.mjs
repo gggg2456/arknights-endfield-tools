@@ -81,12 +81,23 @@ async function roleTokenByUid(uid, webToken) {
   return r.json && r.json.data && r.json.data.token ? r.json.data.token : "";
 }
 function summarizeGacha(records) {
-  const total = records.length; const six = records.filter(function (r) { return Number(r.rarity) >= 6; }).length;
-  const sorted = records.slice().sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
-  let pity = 0; sorted.forEach(function (r) { if (Number(r.rarity) >= 6) pity = 0; else pity++; });
-  const pools = {}; const sixPools = {};
-  records.forEach(function (r) { const p = r.poolName || "未知卡池"; pools[p] = (pools[p] || 0) + 1; if (Number(r.rarity) >= 6) sixPools[p] = (sixPools[p] || 0) + 1; });
-  return { total: total, six: six, rate: total ? Number((six / total * 100).toFixed(2)) : 0, avg: six ? Number((total / six).toFixed(1)) : null, pity: sorted.length ? pity : null, pools: pools, sixPools: sixPools, upNote: "接口抽卡记录不含 UP 标记，UP 分布待补；以下为各卡池 6★ 分布" };
+  const list = records.slice().sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+  const pools = {}, sixPools = {};
+  let six = 0, five = 0, lastSixIndex = -1;
+  const history = [];
+  list.forEach(function (r, i) {
+    const rarity = Number(r.rarity) || 0;
+    if (rarity >= 6) { six++; sixPools[r.poolName || "未知卡池"] = (sixPools[r.poolName || "未知卡池"] || 0) + 1; }
+    if (rarity === 5) five++;
+    pools[r.poolName || "未知卡池"] = (pools[r.poolName || "未知卡池"] || 0) + 1;
+    const sinceSix = i - lastSixIndex;
+    let gap = null;
+    if (rarity >= 6) { gap = sinceSix; lastSixIndex = i; }
+    history.push({ name: r.name || "", rarity: rarity, poolName: r.poolName || "未知卡池", ts: r.ts || 0, game: r.game || "", kind: r.kind || "", charId: r.charId || "", poolId: r.poolId || "", isNew: !!r.isNew, pullIndex: i + 1, gap: gap, sinceSix: sinceSix });
+  });
+  const total = list.length;
+  const pity = total ? (lastSixIndex < 0 ? total : total - 1 - lastSixIndex) : 0;
+  return { total: total, six: six, five: five, rate: total ? Number((six / total * 100).toFixed(2)) : 0, avg: six ? Number((total / six).toFixed(1)) : null, pity: pity, pools: pools, sixPools: sixPools, history: history.reverse() };
 }
 async function fetchArknightsGacha(webToken, uid) {
   const roleToken = await roleTokenByUid(uid, webToken);
@@ -105,7 +116,7 @@ async function fetchArknightsGacha(webToken, uid) {
       if (gachaTs && pos !== "") url += "&gachaTs=" + encodeURIComponent(gachaTs) + "&pos=" + encodeURIComponent(pos);
       const r = await gachaFetchJson(url, { headers });
       const data = (r.json && r.json.data) || {}; const list = Array.isArray(data.list) ? data.list : [];
-      list.forEach(function (x) { records.push({ name: x.charName || x.charId || "", rarity: Number(x.rarity) || 0, poolName: x.poolName || cate.name || "", ts: Math.floor(Number(x.gachaTs) / 1000) || 0, game: "arknights" }); });
+      list.forEach(function (x) { records.push({ name: x.charName || x.charId || "", rarity: Number(x.rarity) || 0, poolName: x.poolName || cate.name || "", ts: Math.floor(Number(x.gachaTs) / 1000) || 0, game: "arknights", charId: x.charId || "", poolId: cate.id || "", isNew: !!(x.isNew || x.isUp) }); });
       if (!data.hasMore || !list.length) break;
       const last = list[list.length - 1]; gachaTs = String(last.gachaTs || ""); pos = String(last.pos !== undefined ? last.pos : "");
       if (!gachaTs) break;
@@ -129,7 +140,7 @@ async function fetchEndfieldGacha(webToken, roleId, serverId) {
       const data = (r.json && r.json.data) || {}; const list = Array.isArray(data.list) ? data.list : [];
       list.forEach(function (x) {
         const name = kind === "weapon" ? (x.weaponName || x.weaponId || "") : (x.charName || x.charId || "");
-        records.push({ name: name, rarity: Number(x.rarity) || 0, poolName: x.poolName || (kind === "weapon" ? "武器池" : "角色池"), ts: Math.floor(Number(x.gachaTs) / 1000) || 0, game: "endfield", kind: kind });
+        records.push({ name: name, rarity: Number(x.rarity) || 0, poolName: x.poolName || (kind === "weapon" ? "武器池" : "角色池"), ts: Math.floor(Number(x.gachaTs) / 1000) || 0, game: "endfield", kind: kind, charId: x.charId || x.weaponId || "", poolId: x.poolId || poolType || "", isNew: !!(x.isNew || x.isUp) });
       });
       if (!data.hasMore || !list.length) break;
       seq = String(list[list.length - 1].seqId || "");
@@ -398,7 +409,7 @@ async function handleQr(request, url, path, origin) {
       const hyt = String(rem.hytoken || "");
       const webToken = await hypergryphWebToken(hyt || rem.token);
       if (!webToken) return json(502, { error: hyt ? "通行证令牌换取失败，请重新扫码同步森空岛" : "抽卡分析需要扫码登录森空岛（当前凭证导入不含通行证令牌），请重新扫码同步", code: "GACHA_TOKEN_FAILED" }, origin);
-      let records = null;
+      let records = null; var profile = { name: "", uid: "", server: "" };
       if (game === "arknights") {
         let role = null;
         try {
@@ -408,16 +419,18 @@ async function handleQr(request, url, path, origin) {
           role = roles.find(function (r) { return r.isDefault; }) || roles[0] || null;
         } catch (e) { role = null; }
         if (!role) return json(404, { error: "该账号未绑定明日方舟角色", code: "NO_ROLE" }, origin);
+        profile = { name: role.name || "", uid: role.uid || "", server: role.channel || "" };
         records = await fetchArknightsGacha(webToken, role.uid);
       } else {
         const payload = await core.fetchPayload(client);
         const role = payload.selectedRole || (payload.roles || [])[0];
         if (!role) return json(404, { error: "该账号未绑定终末地角色", code: "NO_ROLE" }, origin);
+        profile = { name: role.name || role.nickname || "", uid: role.roleId || "", server: role.serverName || role.serverId || "" };
         records = await fetchEndfieldGacha(webToken, role.roleId, role.serverId);
       }
       if (!records) return json(502, { error: "拉取抽卡记录失败，请稍后重试", code: "GACHA_FETCH_FAILED" }, origin);
       const summary = summarizeGacha(records);
-      return json(200, { ok: true, game: game, summary: summary, recordCount: records.length }, origin);
+      return json(200, { ok: true, game: game, profile: profile, summary: summary, recordCount: records.length }, origin);
     } catch (e) { return json(502, { error: "拉取抽卡记录失败，请稍后重试", code: "GACHA_FAILED" }, origin); }
   }
   if (path === "/api/skland/ark-garrison" && request.method === "POST") {

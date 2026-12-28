@@ -2268,6 +2268,11 @@
   .gacha-pool-rep.is-head b{font-size:12px;color:var(--text)}
   .gacha-pool-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
+
+  .fun-war-op{flex-direction:column;align-items:center;gap:3px;padding:5px 6px;min-width:74px;font-size:10px;line-height:1.25;text-align:center}
+  .fun-war-ava{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--panel2);border:1px solid var(--line);display:block}
+  .fun-war-ava.is-empty{display:inline-flex;align-items:center;justify-content:center;font:18px var(--mono);color:var(--dim)}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -10116,6 +10121,10 @@
       if (c && c.name) charIndex[c.name] = c;
       if (c && c.file) charByFile[c.file] = c;
     });
+    try {
+      var savedCid = JSON.parse(localStorage.getItem("ef_charid_map_v1") || "{}");
+      Object.keys(savedCid).forEach(function (n) { var cc = charIndex[n]; if (cc && !cc.charId && savedCid[n]) { cc.charId = String(savedCid[n]); cc.id = String(savedCid[n]); } });
+    } catch (e) {}
     var wm = (data && data.weapons) || {};
     Object.keys(wm).forEach(function (k) {
       var w = wm[k];
@@ -13214,11 +13223,13 @@
       weaponsTotal: wm.names.length
     };
     sklandSaveProfile();
+    var cidMap = {};
+    try { cidMap = JSON.parse(localStorage.getItem("ef_charid_map_v1") || "{}") || {}; } catch (e) { cidMap = {}; }
     (Array.isArray(d.operatorDetails) ? d.operatorDetails : []).forEach(function (op) {
       if (!op || !op.name) return;
       var ch = charIndex[op.name] || charByFile[op.name];
       if (!ch) return;
-      if (op.charId) { ch.charId = String(op.charId); ch.id = String(op.charId); }
+      if (op.charId) { ch.charId = String(op.charId); ch.id = String(op.charId); cidMap[op.name] = String(op.charId); }
       if (typeof op.level === "number") ch.level = op.level;
       if (op.elite !== undefined && op.elite !== null) ch.elite = op.elite;
       if (Array.isArray(op.latestSpaceshipSkillNodes)) ch.latestSpaceshipSkillNodes = op.latestSpaceshipSkillNodes.slice();
@@ -13227,6 +13238,7 @@
       if (op.facilityLevel !== undefined && op.facilityLevel !== null) ch.facilityLevel = op.facilityLevel;
       riicMeta[op.name] = { level: op.level, elite: op.elite, riicSkills: op.riicSkills, moodBase: op.moodBase, facilityLevel: op.facilityLevel };
     });
+    try { localStorage.setItem("ef_charid_map_v1", JSON.stringify(cidMap)); } catch (e) {}
     if (d.facilityLevels && typeof d.facilityLevels === "object") riicFacilityLevels = d.facilityLevels;
     if (!arkMode) { ownedFiles = cm.files.slice(); ownedWeapons = wm.names.slice(); saveOwned(); saveOwnedWeapons(); }
     sklandStopPoll();
@@ -13362,7 +13374,7 @@
         if (!ch && cid) { for (var ck in charIndex) { var cx = charIndex[ck]; if (cx && String(cx.charId || cx.id || "").trim() === cid) { ch = cx; break; } } }
         var name = c.name || c.charName || (ch && ch.name) || cid || "未知干员";
         var ava = c.avatarUrl || (ch && (ch.avatarLocal || ch.avatar)) || "";
-        return '<span class="fun-op" title="' + esc((c.evolvePhase != null ? "精英" + c.evolvePhase + " " : "") + (c.potentialLevel != null ? "潜能" + c.potentialLevel : "")) + '">' + (ava ? '<img class="fun-op-ava" src="' + esc(ava) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<span>' + esc(name) + (c.level != null ? " Lv." + esc(c.level) : "") + '</span></span>';
+        return '<span class="fun-op fun-war-op" title="' + esc((c.evolvePhase != null ? "精英" + c.evolvePhase + " " : "") + (c.potentialLevel != null ? "潜能" + c.potentialLevel : "")) + '">' + (ava ? '<img class="fun-war-ava" src="' + esc(ava) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="fun-war-ava is-empty">' + esc(String(name || "?").slice(0, 1)) + '</span>') + '<span>' + esc(name) + (c.level != null ? " · Lv." + esc(c.level) : "") + '</span></span>';
       }).join("") + '</div>';
     }
     function dungeonLine(label, d) {

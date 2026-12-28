@@ -2207,6 +2207,17 @@
   .gacha-empty{padding:14px}
   @media (max-width:679px){.gacha-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.gacha-date{display:none}}
 
+
+  .gacha-ava{width:30px;height:30px;flex:0 0 30px;border-radius:50%;object-fit:cover;background:var(--panel2);border:1px solid var(--line)}
+  .gacha-ava.is-empty{display:inline-flex;align-items:center;justify-content:center;font:11px var(--mono);color:var(--dim)}
+  .gacha-row.r6 .gacha-ava{border-color:#FFD54A}
+  .gacha-row.r5 .gacha-ava{border-color:#FFB86B}
+  .gacha-row.r4 .gacha-ava{border-color:#C9A7FF}
+
+
+  .riic-list-op{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--panel2);padding:2px 6px 2px 2px;margin:2px 4px 2px 0;font-size:11px;vertical-align:middle}
+  .riic-list-op img{width:22px;height:22px;border-radius:50%;object-fit:cover;background:var(--panel)}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -13711,6 +13722,21 @@
     if (!ts) return "—"; var d = new Date(Number(ts) < 1e12 ? Number(ts) * 1000 : Number(ts));
     try { return d.toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }); } catch (e) { return "—"; }
   }
+  function gachaRowAvatar(game, r) {
+    var src = "";
+    try {
+      if (game === "arknights") {
+        var ops = (window.__ARK_DATA__ && window.__ARK_DATA__.operators) || [];
+        for (var i = 0; i < ops.length; i++) { if (ops[i] && ops[i].name === r.name) { src = ops[i].avatar || ops[i].avatarLocal || ""; break; } }
+      } else {
+        var c = (typeof charIndex !== "undefined" && r.name) ? charIndex[r.name] : null;
+        if (c) src = c.avatarLocal || c.avatar || "";
+        if (!src) { var w = (typeof weaponMap !== "undefined" && r.name) ? weaponMap[r.name] : null; if (w) src = w.iconLocal || w.icon || ""; }
+      }
+    } catch (e) {}
+    if (!src) return '<span class="gacha-ava is-empty">' + esc(String(r.name || "?").slice(0, 1)) + '</span>';
+    return '<img class="gacha-ava" src="' + esc(src) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+  }
   function gachaResultHTML(game, data) {
     var st = GACHA_UIS; st.game = game; st.data = data;
     var s = (data && data.summary) || {}; var profile = (data && data.profile) || {}; var hist = Array.isArray(s.history) ? s.history : [];
@@ -13742,7 +13768,7 @@
         var rarity = Number(r.rarity) || 0; var tag = "";
         if (rarity >= 6) { var gap = Number(r.gap) || 0; tag = '<span class="gacha-gap">' + esc(String(gap)) + ' 抽</span>' + (gap >= 60 ? '<span class="gacha-badge is-bad">超非</span>' : gap > 0 && gap <= 10 ? '<span class="gacha-badge is-good">超欧</span>' : ""); }
         if (r.isNew) tag += '<span class="gacha-badge is-new">New</span>';
-        return '<div class="gacha-row r' + rarity + '"><span class="gacha-rar">' + (rarity ? rarity + '★' : '—') + '</span><span class="gacha-name">' + esc(r.name || "—") + '</span>' + tag + '<span class="gacha-date">' + esc(gachaDate(r.ts)) + '</span></div>';
+        return '<div class="gacha-row r' + rarity + '">' + gachaRowAvatar(game, r) + '<span class="gacha-rar">' + (rarity ? rarity + '★' : '—') + '</span><span class="gacha-name">' + esc(r.name || "—") + '</span>' + tag + '<span class="gacha-date">' + esc(gachaDate(r.ts)) + '</span></div>';
       }).join("");
       return '<div class="gacha-pool-card"><div class="gacha-pool-head"><b>' + esc(k) + '</b><span>' + esc(gachaDate(gr.first)) + ' ~ ' + esc(gachaDate(gr.last)) + ' · ' + gr.rows.length + ' 抽 · 六星 ' + gr.six + '</span></div>' + rows + '</div>';
     }).join("");

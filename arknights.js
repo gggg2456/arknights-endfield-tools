@@ -521,7 +521,8 @@
       if (!visible(r)) return "";
       var def = ROOM_DEFS[r.group]; var names = (m[r.key] || []).filter(Boolean);
       var prod = riicProductFor(r.group, names); var ideal = riicIdealText(r.group, names);
-      return '<tr><td>' + esc(calcRoomName(r)) + '</td><td>' + names.length + '/' + def.slots + '</td><td>' + esc(prod ? prod.name : "—") + '</td><td>' + esc(ideal || "—") + '</td><td>' + (names.join("、") || '点击排班') + '</td></tr>';
+      var opsHtml = names.map(function (n) { var o = BY[n]; return '<span class="riic-list-op" data-ark-op-tip="' + esc(n) + '">' + (o && o.avatar ? '<img src="' + esc(o.avatar) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(n) + '</span></span>'; }).join("");
+      return '<tr><td>' + esc(calcRoomName(r)) + '</td><td>' + names.length + '/' + def.slots + '</td><td>' + esc(prod ? prod.name : "—") + '</td><td>' + esc(ideal || "—") + '</td><td>' + (opsHtml || '点击排班') + '</td></tr>';
     }).join("") + '</tbody></table></div>';
     return '<div class="ark-head riic-head"><div><h2>基建排班</h2><span class="arch-en">INFRA CALCULATOR</span></div><div class="riic-head-actions"><button class="btn-ghost" type="button" data-ark-act="riic-auto">已生成 · 重试生成</button><button class="btn-ghost" type="button" data-ark-act="riic-clear">重置排班</button><button class="btn-ghost" type="button" data-ark-act="riic-save">保存</button><button class="btn-ghost" type="button" data-ark-act="riic-export-maa">导出到 MAA</button></div></div>' +
       '<div class="ark-card"><b>布局 ' + esc(A.layout) + '</b> · 已排 <b>' + filled + ' / ' + totalSlots + '</b> 个岗位 · 名单 <b>' + boxN + '</b> 名' + (boxN ? (A.arkOps && A.arkOps.length ? '（森空岛自动识别 Box）' : '（本地 Box）') : (A.arkOpsLoading ? '（正在读取森空岛 Box…）' : '（全干员预设参考）')) + ' · 点击任意干员可更换</div>' +

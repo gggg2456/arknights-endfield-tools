@@ -2258,6 +2258,16 @@
   .gacha-group-stat em{font:9px var(--mono);color:var(--dim);font-style:normal}
   @media (max-width:679px){.gacha-pity-grid{grid-template-columns:1fr}.gacha-group-stats{grid-template-columns:1fr}}
 
+
+  .gacha-group-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+  .gacha-pool-rep{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--text2)}
+  .gacha-pool-rep img{width:26px;height:26px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--panel2)}
+  .gacha-pool-rep i{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);font-style:normal;font-size:11px;color:var(--dim)}
+  .gacha-pool-rep b{font-weight:500;font-size:10px;color:var(--text2)}
+  .gacha-pool-rep.is-head img,.gacha-pool-rep.is-head i{width:36px;height:36px}
+  .gacha-pool-rep.is-head b{font-size:12px;color:var(--text)}
+  .gacha-pool-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -13208,6 +13218,7 @@
       if (!op || !op.name) return;
       var ch = charIndex[op.name] || charByFile[op.name];
       if (!ch) return;
+      if (op.charId) { ch.charId = String(op.charId); ch.id = String(op.charId); }
       if (typeof op.level === "number") ch.level = op.level;
       if (op.elite !== undefined && op.elite !== null) ch.elite = op.elite;
       if (Array.isArray(op.latestSpaceshipSkillNodes)) ch.latestSpaceshipSkillNodes = op.latestSpaceshipSkillNodes.slice();
@@ -13347,8 +13358,9 @@
       return '<div class="fun-ops">' + arr.map(function (c) {
         var ch = null;
         if (c.name && charIndex[c.name]) ch = charIndex[c.name];
-        if (!ch) { for (var ck in charIndex) { var cx = charIndex[ck]; if (cx && (String(cx.charId || "") === String(c.charId || "") || String(cx.id || "") === String(c.charId || "") || String(cx.id || "") === String(c.id || ""))) { ch = cx; break; } } }
-        var name = c.name || c.charName || (ch && ch.name) || c.charId || "";
+        var cid = String(c.charId || c.id || "").trim();
+        if (!ch && cid) { for (var ck in charIndex) { var cx = charIndex[ck]; if (cx && String(cx.charId || cx.id || "").trim() === cid) { ch = cx; break; } } }
+        var name = c.name || c.charName || (ch && ch.name) || cid || "未知干员";
         var ava = c.avatarUrl || (ch && (ch.avatarLocal || ch.avatar)) || "";
         return '<span class="fun-op" title="' + esc((c.evolvePhase != null ? "精英" + c.evolvePhase + " " : "") + (c.potentialLevel != null ? "潜能" + c.potentialLevel : "")) + '">' + (ava ? '<img class="fun-op-ava" src="' + esc(ava) + '" alt="" loading="lazy" onerror="this.remove()">' : '') + '<span>' + esc(name) + (c.level != null ? " Lv." + esc(c.level) : "") + '</span></span>';
       }).join("") + '</div>';
@@ -13717,7 +13729,8 @@
     if (kind === "gacha") {
       var d = GACHA_UIS.data; if (!d || !d.summary || !d.summary.total) { showToast("暂无抽卡数据，先同步森空岛后再分享"); return; }
       var s = d.summary, p = d.profile || {};
-      var poolNames = Object.keys(s.pools || {}).sort(function (a, b) { return s.pools[b] - s.pools[a]; }).slice(0, 4).map(function (k) { return k + "（" + s.pools[k] + " 抽 / 六星 " + (s.sixPools && s.sixPools[k] || 0) + "）"; });
+      var poolAgg = {}; (s.history || []).forEach(function (r) { var k = r.poolName || "未知卡池"; if (!poolAgg[k]) poolAgg[k] = { total: 0, six: 0, last: 0, rows: [] }; poolAgg[k].total++; poolAgg[k].rows.push(r); if (Number(r.rarity) >= 6) poolAgg[k].six++; if ((r.ts || 0) > poolAgg[k].last) poolAgg[k].last = r.ts || 0; });
+      var poolNames = Object.keys(poolAgg).sort(function (a, b) { return poolAgg[b].last - poolAgg[a].last; }).slice(0, 4).map(function (k) { var rep = gachaPoolRep(GACHA_UIS.game, poolAgg[k].rows); return k + (rep ? " · " + rep : "") + "（" + poolAgg[k].total + " 抽 / 六星 " + poolAgg[k].six + "）"; });
       var recent = (s.history || []).filter(function (r) { return Number(r.rarity) >= 6; }).slice(0, 5).map(function (r) { return "★6 " + r.name + (r.isNew ? " · New" : "") + (r.gap ? " · " + r.gap + " 抽" : ""); });
       var pg = gachaPityGroups(GACHA_UIS.game, s.history || []); var pityLines = Object.keys(pg).sort(function (a, b) { var order = { "限定": 1, "标准": 2, "中坚": 3, "复刻": 2, "武器": 3, "其他": 9 }; return (order[a] || 9) - (order[b] || 9); }).map(function (g) { var x = pg[g]; var mx = GACHA_UIS.game === "arknights" ? 99 : 80; var pr = GACHA_UIS.game === "arknights" ? (x.since < 50 ? 2 : Math.min(100, 2 + (x.since - 49) * 2)) + "%" : x.six + " 个六星"; return g + "保底：" + x.since + " / " + mx + " 抽" + (GACHA_UIS.game === "arknights" ? "（当前概率 " + pr + "）" : ""); });
       openShareCardModal({ kicker: (GACHA_UIS.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + " · GACHA ANALYSIS", title: "抽卡分析一图流", subtitle: (p.name || "我的账号") + (p.uid ? " · UID " + p.uid : ""), stats: [["总抽取", s.total], ["六星数量", s.six], ["六星出率", (s.rate == null ? 0 : s.rate) + "%"], ["平均出货", s.avg == null ? "—" : s.avg + " 抽"], ["五星数量", s.five], ["卡池数", Object.keys(s.pools || {}).length]], lines: pityLines.concat(poolNames.slice(0, 3), recent.slice(0, 3)), url: shareUrl() });
@@ -13882,24 +13895,45 @@
     return '<div class="gacha-pity-grid">' + cards + '</div>';
   }
   function gachaGroupStatsHTML(game, hist) {
-    var map = {}; (hist || []).forEach(function (r) { var g = gachaPoolGroup(game, r.poolName); if (!map[g]) map[g] = { total: 0, six: 0 }; map[g].total++; if (Number(r.rarity) >= 6) map[g].six++; });
-    var keys = Object.keys(map).sort(function (a, b) { return map[b].total - map[a].total; });
-    return '<div class="gacha-group-stats">' + keys.map(function (g) { var x = map[g]; var rate = x.total ? (x.six / x.total * 100).toFixed(2) : "0"; var avg = x.six ? (x.total / x.six).toFixed(1) : "—"; return '<div class="gacha-group-stat"><b>' + esc(g) + '</b><span>已抽 ' + x.total + ' · 六星 ' + x.six + '</span><em>出率 ' + rate + '% · 平均 ' + avg + ' 抽/六星</em></div>'; }).join("") + '</div>';
+    var map = {}; (hist || []).forEach(function (r) { var g = gachaPoolGroup(game, r.poolName); if (!map[g]) map[g] = { total: 0, six: 0, last: 0, rows: [] }; map[g].total++; map[g].rows.push(r); if (Number(r.rarity) >= 6) map[g].six++; if ((r.ts || 0) > map[g].last) map[g].last = r.ts || 0; });
+    var keys = Object.keys(map).sort(function (a, b) { return (map[b].last || 0) - (map[a].last || 0); });
+    return '<div class="gacha-group-stats">' + keys.map(function (g) { var x = map[g]; var rate = x.total ? (x.six / x.total * 100).toFixed(2) : "0"; var avg = x.six ? (x.total / x.six).toFixed(1) : "—"; var rep = gachaPoolRep(game, x.rows); return '<div class="gacha-group-stat"><div class="gacha-group-top"><b>' + esc(g) + '</b>' + gachaRepHTML(game, rep) + '</div><span>已抽 ' + x.total + ' · 六星 ' + x.six + '</span><em>出率 ' + rate + '% · 平均 ' + avg + ' 抽/六星 · 最近 ' + esc(gachaDate(x.last)) + '</em></div>'; }).join("") + '</div>';
   }
-  function gachaRowAvatar(game, r) {
+  function gachaAvatarSrc(game, name) {
     var src = "";
     try {
       if (game === "arknights") {
         var ops = (window.__ARK_DATA__ && window.__ARK_DATA__.operators) || [];
-        for (var i = 0; i < ops.length; i++) { if (ops[i] && ops[i].name === r.name) { src = ops[i].avatar || ops[i].avatarLocal || ""; break; } }
+        for (var i = 0; i < ops.length; i++) { if (ops[i] && ops[i].name === name) { src = ops[i].avatar || ops[i].avatarLocal || ""; break; } }
       } else {
-        var c = (typeof charIndex !== "undefined" && r.name) ? charIndex[r.name] : null;
+        var c = (typeof charIndex !== "undefined" && name) ? charIndex[name] : null;
         if (c) src = c.avatarLocal || c.avatar || "";
-        if (!src) { var w = (typeof weaponMap !== "undefined" && r.name) ? weaponMap[r.name] : null; if (w) src = w.iconLocal || w.icon || ""; }
+        if (!src) { var w = (typeof weaponMap !== "undefined" && name) ? weaponMap[name] : null; if (w) src = w.iconLocal || w.icon || ""; }
       }
     } catch (e) {}
+    return src;
+  }
+  function gachaRowAvatar(game, r) {
+    var src = gachaAvatarSrc(game, r.name);
     if (!src) return '<span class="gacha-ava is-empty">' + esc(String(r.name || "?").slice(0, 1)) + '</span>';
     return '<img class="gacha-ava" src="' + esc(src) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">';
+  }
+  function gachaPoolRep(game, rows) {
+    rows = rows || []; var poolName = String((rows[0] && rows[0].poolName) || "");
+    var localNames = [];
+    try {
+      if (game === "arknights") localNames = ((window.__ARK_DATA__ && window.__ARK_DATA__.operators) || []).map(function (o) { return o.name; });
+      else localNames = (typeof charIndex !== "undefined") ? Object.keys(charIndex) : [];
+    } catch (e) {}
+    for (var i = 0; i < localNames.length; i++) { if (localNames[i] && poolName.indexOf(localNames[i]) >= 0) return localNames[i]; }
+    var cnt = {}; rows.forEach(function (r) { if (Number(r.rarity) >= 6 && r.name) cnt[r.name] = (cnt[r.name] || 0) + 1; });
+    var keys = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; });
+    return keys[0] || "";
+  }
+  function gachaRepHTML(game, name, cls) {
+    if (!name) return '';
+    var src = gachaAvatarSrc(game, name);
+    return '<span class="' + (cls || "gacha-pool-rep") + '">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<i>' + esc(name.slice(0, 1)) + '</i>') + '<b>' + esc(name) + '</b></span>';
   }
   function gachaResultHTML(game, data) {
     var st = GACHA_UIS; st.game = game; st.data = data;
@@ -13910,7 +13944,7 @@
     }
     var groups = {};
     hist.forEach(function (r) { var g = gachaPoolGroup(game, r.poolName); if (!groups[g]) groups[g] = { total: 0, six: 0, five: 0, first: r.ts, last: r.ts, pools: {} }; var gg = groups[g]; gg.total++; if (Number(r.rarity) >= 6) gg.six++; if (Number(r.rarity) === 5) gg.five++; gg.pools[r.poolName || "未知卡池"] = (gg.pools[r.poolName || "未知卡池"] || 0) + 1; if (!gg.first || r.ts < gg.first) gg.first = r.ts; if (!gg.last || r.ts > gg.last) gg.last = r.ts; });
-    var groupKeys = Object.keys(groups).sort(function (a, b) { return groups[b].total - groups[a].total; });
+    var groupKeys = Object.keys(groups).sort(function (a, b) { return (groups[b].last || 0) - (groups[a].last || 0); });
     var tabs = '<button class="gacha-tab' + (st.pool === "all" ? " is-active" : "") + '" type="button" data-gacha-pool="all">全部 <b>' + esc(String(s.total || 0)) + '</b></button>' + groupKeys.map(function (g) { return '<button class="gacha-tab' + (st.pool === g ? " is-active" : "") + '" type="button" data-gacha-pool="' + esc(g) + '">' + esc(g) + ' <b>' + esc(String(groups[g].total)) + '</b></button>'; }).join("");
     var stats = '<div class="gacha-stats">' +
       '<div class="gacha-stat"><span>总抽取</span><b>' + esc(String(s.total || 0)) + '</b><em>抽</em></div>' +
@@ -13934,7 +13968,8 @@
         if (r.isNew) tag += '<span class="gacha-badge is-new">New</span>';
         return '<div class="gacha-row r' + rarity + '">' + gachaRowAvatar(game, r) + '<span class="gacha-rar">' + (rarity ? rarity + '★' : '—') + '</span><span class="gacha-name">' + esc(r.name || "—") + '</span>' + tag + '<span class="gacha-date">' + esc(gachaDate(r.ts)) + '</span></div>';
       }).join("");
-      return '<div class="gacha-pool-card"><div class="gacha-pool-head"><b>' + esc(k) + '</b><span>' + esc(gachaDate(gr.first)) + ' ~ ' + esc(gachaDate(gr.last)) + ' · ' + gr.rows.length + ' 抽 · 六星 ' + gr.six + '</span></div>' + rows + '</div>';
+      var rep = gachaPoolRep(game, gr.rows);
+      return '<div class="gacha-pool-card"><div class="gacha-pool-head"><div class="gacha-pool-title">' + gachaRepHTML(game, rep, "gacha-pool-rep is-head") + '<b>' + esc(k) + '</b></div><span>' + esc(gachaDate(gr.first)) + ' ~ ' + esc(gachaDate(gr.last)) + ' · ' + gr.rows.length + ' 抽 · 六星 ' + gr.six + '</span></div>' + rows + '</div>';
     }).join("");
     if (!sections) sections = '<div class="ark-card gacha-empty"><b>没有符合筛选的记录</b><p class="ark-note">可以切换卡池或打开「展示五星」。</p></div>';
     var pity = Number(s.pity) || 0; var pct = Math.min(100, Math.round(pity / 99 * 100));

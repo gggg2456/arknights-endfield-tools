@@ -133,7 +133,7 @@ function normalizeDetail(details) {
     if (!name) continue;
     characters.push(name);
     const nodes = Array.isArray(raw.talent?.latestSpaceshipSkillNodes) ? raw.talent.latestSpaceshipSkillNodes : [];
-    operatorDetails.push({ name, level: raw.level, elite: raw.evolvePhase, latestSpaceshipSkillNodes: nodes });
+    operatorDetails.push({ name, charId: String(raw.id || raw.charId || ""), level: raw.level, elite: raw.evolvePhase, latestSpaceshipSkillNodes: nodes });
     // 森空岛角色卡把武器放在每个角色的 weapon.weaponData.name（没有顶层 weapons 列表）
     const wn = String(raw.weapon?.weaponData?.name || raw.weapon?.name || raw.weaponName || "").trim();
     if (wn && !weapons.includes(wn)) weapons.push(wn);

@@ -116,7 +116,7 @@ async function fetchArknightsGacha(webToken, uid) {
       if (gachaTs && pos !== "") url += "&gachaTs=" + encodeURIComponent(gachaTs) + "&pos=" + encodeURIComponent(pos);
       const r = await gachaFetchJson(url, { headers });
       const data = (r.json && r.json.data) || {}; const list = Array.isArray(data.list) ? data.list : [];
-      list.forEach(function (x) { records.push({ name: x.charName || x.charId || "", rarity: Number(x.rarity) || 0, poolName: x.poolName || cate.name || "", ts: Math.floor(Number(x.gachaTs) / 1000) || 0, game: "arknights", charId: x.charId || "", poolId: cate.id || "", isNew: !!(x.isNew || x.isUp) }); });
+      list.forEach(function (x) { var rawR = Number(x.rarity) || 0; var rar = (rawR >= 2 && rawR <= 5) ? rawR + 1 : rawR; records.push({ name: x.charName || x.charId || "", rarity: rar, rawRarity: rawR, poolName: x.poolName || cate.name || "", ts: Math.floor(Number(x.gachaTs) / 1000) || 0, game: "arknights", charId: x.charId || "", poolId: cate.id || "", isNew: !!(x.isNew || x.isUp) }); });
       if (!data.hasMore || !list.length) break;
       const last = list[list.length - 1]; gachaTs = String(last.gachaTs || ""); pos = String(last.pos !== undefined ? last.pos : "");
       if (!gachaTs) break;
@@ -128,26 +128,63 @@ async function fetchEndfieldGacha(webToken, roleId, serverId) {
   const roleToken = await roleTokenByUid(roleId, webToken);
   if (!roleToken) return null;
   const records = [];
-  const jobs = [["char", "E_CharacterGachaPoolType_Standard"], ["char", "E_CharacterGachaPoolType_Special"], ["char", "E_CharacterGachaPoolType_Beginner"], ["weapon", ""]];
-  for (const job of jobs) {
-    const kind = job[0]; const poolType = job[1]; let seq = "";
-    for (let page = 0; page < 20; page++) {
-      let url = "https://ef-webview.hypergryph.com/api/record/" + kind + "?token=" + encodeURIComponent(roleToken) + "&server_id=" + encodeURIComponent(serverId) + "&lang=zh-cn";
-      if (poolType) url += "&pool_type=" + encodeURIComponent(poolType);
-      if (seq) url += "&seq_id=" + encodeURIComponent(seq);
-      const r = await gachaFetchJson(url);
-      if (r.json && r.json.code) break;
-      const data = (r.json && r.json.data) || {}; const list = Array.isArray(data.list) ? data.list : [];
-      list.forEach(function (x) {
-        const name = kind === "weapon" ? (x.weaponName || x.weaponId || "") : (x.charName || x.charId || "");
-        records.push({ name: name, rarity: Number(x.rarity) || 0, poolName: x.poolName || (kind === "weapon" ? "武器池" : "角色池"), ts: Math.floor(Number(x.gachaTs) / 1000) || 0, game: "endfield", kind: kind, charId: x.charId || x.weaponId || "", poolId: x.poolId || poolType || "", isNew: !!(x.isNew || x.isUp) });
-      });
-      if (!data.hasMore || !list.length) break;
-      seq = String(list[list.length - 1].seqId || "");
-      if (!seq) break;
-    }
+  const base = "https://ef-webview.hypergryph.com";
+  const qBase = "lang=zh-cn&token=" + encodeURIComponent(roleToken) + "&server_id=" + encodeURIComponent(serverId);
+  function pushRecord(x, kind, fallbackPool) {
+    if (!x || typeof x !== "object") return;
+    if (x.kind && x.kind !== "draw") return;
+    const nm = kind === "weapon" ? (x.weaponName || x.nameText || x.weaponId || "") : (x.charName || x.nameText || x.charId || "");
+    if (!nm) return;
+    const ts = Math.floor(Number(x.gachaTs) / 1000) || 0;
+    records.push({ name: nm, rarity: Number(x.rarity) || 0, poolName: x.poolName || fallbackPool || (kind === "weapon" ? "武器池" : "角色池"), ts: ts, game: "endfield", kind: kind, charId: kind === "weapon" ? (x.weaponId || "") : (x.charId || ""), poolId: x.poolId || "", isNew: !!x.isNew });
   }
+  // 角色池：元数据 + 联合池 + 固定基础池
+  const charTypes = new Set(["E_CharacterGachaPoolType_Special", "E_CharacterGachaPoolType_Rerun", "E_CharacterGachaPoolType_Standard", "E_CharacterGachaPoolType_Beginner"]);
+  try { const meta = await gachaFetchJson(base + "/api/record/char/meta?" + qBase); const tabs = (meta.json && meta.json.data && meta.json.data.tabs) || []; tabs.forEach(function (t) { if (t && t.poolType) charTypes.add(String(t.poolType)); }); } catch (e) {}
+  try { const pools = await gachaFetchJson(base + "/api/record/char/pool?" + qBase); const arr = (pools.json && pools.json.data) || []; if (Array.isArray(arr) && arr.length) charTypes.add("E_CharacterGachaPoolType_Joint"); } catch (e) {}
+  for (const type of charTypes) {
+    fetchPages.kind = "char"; fetchPages.poolName = "";
+    // 分页函数使用局部列表，重置 prev 引用
+    await fetchEndfieldCharPages(base + "/api/record/char?" + qBase + "&pool_type=" + encodeURIComponent(type), pushRecord, records);
+  }
+  // 武器池：先取池列表（含已下线），逐池拉取
+  try {
+    const pools = await gachaFetchJson(base + "/api/record/weapon/pool?" + qBase);
+    const arr = (pools.json && pools.json.data) || [];
+    if (Array.isArray(arr)) {
+      for (const p of arr.slice(0, 30)) {
+        if (!p || !p.poolId) continue;
+        await fetchEndfieldWeaponPages(base + "/api/record/weapon?" + qBase + "&pool_id=" + encodeURIComponent(p.poolId), p.poolName || "武器池", pushRecord, records);
+      }
+    }
+  } catch (e) {}
   return records;
+}
+async function fetchEndfieldCharPages(urlBase, pushRecord, records) {
+  let seq = "";
+  for (let page = 0; page < 20; page++) {
+    const url = urlBase + (seq ? "&seq_id=" + encodeURIComponent(seq) : "");
+    const r = await gachaFetchJson(url); const j = r.json || {};
+    if (j.code && j.code !== 0) break;
+    const data = j.data || {}; const list = Array.isArray(data.list) ? data.list : [];
+    for (const x of list) pushRecord(x, "char", "");
+    if (!data.hasMore || !list.length) break;
+    const last = list[list.length - 1]; seq = String(last.seqId || "");
+    if (!seq) break;
+  }
+}
+async function fetchEndfieldWeaponPages(urlBase, poolName, pushRecord, records) {
+  let seq = "";
+  for (let page = 0; page < 20; page++) {
+    const url = urlBase + (seq ? "&seq_id=" + encodeURIComponent(seq) : "");
+    const r = await gachaFetchJson(url); const j = r.json || {};
+    if (j.code && j.code !== 0) break;
+    const data = j.data || {}; const list = Array.isArray(data.list) ? data.list : [];
+    for (const x of list) pushRecord(x, "weapon", poolName);
+    if (!data.hasMore || !list.length) break;
+    const last = list[list.length - 1]; seq = String(last.seqId || "");
+    if (!seq) break;
+  }
 }
 async function skSignedGet(rem, path, queryObj) {
   const query = new URLSearchParams(queryObj || {}).toString();
@@ -483,7 +520,7 @@ async function handleQr(request, url, path, origin) {
         name: st.name || role.name || "", level: st.level, ap: { current: ap.current, max: ap.max, completeRecoveryTime: ap.completeRecoveryTime, lastApAddTime: ap.lastApAddTime },
         charsCount: Array.isArray(info.chars) ? info.chars.length : null,
         building: { control: roomsOf(b.control ? [b.control] : [])[0] || null, powers: roomsOf(b.powers), manufactures: roomsOf(b.manufactures), tradings: roomsOf(b.tradings), dormitories: roomsOf(b.dormitories), hire: b.hire ? { level: b.hire.level, state: b.hire.state, refreshCount: b.hire.refreshCount, completeWorkTime: b.hire.completeWorkTime } : null, training: b.training ? { level: b.training.level, state: b.training.state, remainSecs: b.training.remainSecs, remainPoint: b.training.remainPoint, trainee: b.training.trainee ? { name: b.training.trainee.name || "", targetSkill: b.training.trainee.targetSkill } : null, trainer: b.training.trainer ? { name: b.training.trainer.name || "" } : null } : null, meeting: b.meeting ? { level: b.meeting.level } : null, labor: b.labor || null, tiredChars: Array.isArray(b.tiredChars) ? b.tiredChars.length : null, furniture: b.furniture || null },
-        operators: (Array.isArray(info.chars) ? info.chars : []).map(function (c) { var ci = (info.charInfoMap || {})[c.charId] || {}; return { charId: c.charId, name: ci.name || c.charId || "", rarity: Number(ci.rarity || 0) + 1, level: c.level, elite: c.evolvePhase, mainSkillLvl: c.mainSkillLvl, skills: (c.skills || []).map(function (sk) { return { id: sk.id, sp: sk.specializeLevel }; }), equip: (c.equip || []).map(function (eq) { return { id: eq.id, level: eq.level }; }) }; }).filter(function (o) { return o.name; }),
+        operators: (Array.isArray(info.chars) ? info.chars : []).map(function (c) { var ci = (info.charInfoMap || {})[c.charId] || {}; var pr = (c.potentialRank != null) ? c.potentialRank : c.potential; return { charId: c.charId, name: ci.name || c.charId || "", rarity: Number(ci.rarity || 0) + 1, level: c.level, elite: c.evolvePhase, potentialRank: pr == null ? null : Number(pr), potential: pr == null ? null : Number(pr), mainSkillLvl: c.mainSkillLvl, skills: (c.skills || []).map(function (sk) { return { id: sk.id, sp: sk.specializeLevel }; }), equip: (c.equip || []).map(function (eq) { return { id: eq.id, level: eq.level }; }) }; }).filter(function (o) { return o.name; }),
         routines: info.routine || null, recruit: Array.isArray(info.recruit) ? info.recruit.map(function (r) { return { startTs: r.startTs, finishTs: r.finishTs, state: r.state }; }) : [],
         campaign: info.campaign ? { reward: info.campaign.reward || null } : null,
         tower: info.tower ? { reward: info.tower.reward || null } : null,

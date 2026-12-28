@@ -2244,6 +2244,20 @@
   .share-card-preview img{max-width:100%;height:auto;display:block;margin:0 auto}
   .share-card-preview img:not([src]){min-height:320px}
 
+
+  .gacha-pity-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+  .gacha-pity-card{border:1px solid var(--line);background:var(--panel);padding:9px 10px}
+  .gacha-pity-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;gap:6px}
+  .gacha-pity-head b{font-size:12px;color:var(--text)}
+  .gacha-pity-head span{font:700 14px var(--mono);color:var(--accent)}
+  .gacha-pity-card em{display:block;margin-top:5px;font:9px var(--mono);color:var(--dim);font-style:normal}
+  .gacha-group-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+  .gacha-group-stat{border:1px solid var(--line);background:var(--panel2);padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+  .gacha-group-stat b{font-size:12px;color:var(--accent)}
+  .gacha-group-stat span{font:11px var(--mono);color:var(--text2)}
+  .gacha-group-stat em{font:9px var(--mono);color:var(--dim);font-style:normal}
+  @media (max-width:679px){.gacha-pity-grid{grid-template-columns:1fr}.gacha-group-stats{grid-template-columns:1fr}}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -13660,37 +13674,37 @@
     return new Promise(function (resolve) { var img = new Image(); img.crossOrigin = "anonymous"; var t = setTimeout(function () { resolve(null); }, 6000); img.onload = function () { clearTimeout(t); resolve(img); }; img.onerror = function () { clearTimeout(t); resolve(null); }; img.src = url; });
   }
   function shareBuildCanvas(card) {
-    var W = 1080, H = 1400;
+    var W = 1080, H = 1500;
     var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
     var bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#12151b"); bg.addColorStop(1, "#08090c"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
     c.fillStyle = "#c8f560"; c.fillRect(0, 0, W, 14);
     c.fillStyle = "#c8f560"; c.font = "700 26px Consolas, monospace"; c.fillText(card.kicker || "ARKNIGHTS · ENDFIELD TOOLBOX", 72, 92);
-    c.fillStyle = "#f2f5ea"; c.font = "800 62px 'Microsoft YaHei', 'PingFang SC', sans-serif"; c.fillText(card.title || "工具站", 72, 178);
-    c.fillStyle = "#aab2a0"; c.font = "24px 'Microsoft YaHei', 'PingFang SC', sans-serif"; c.fillText(card.subtitle || "", 72, 226);
-    var y = 286;
+    c.fillStyle = "#f2f5ea"; c.font = "800 66px 'Microsoft YaHei', 'PingFang SC', sans-serif"; c.fillText(card.title || "工具站", 72, 186);
+    c.fillStyle = "#aab2a0"; c.font = "28px 'Microsoft YaHei', 'PingFang SC', sans-serif"; c.fillText(card.subtitle || "", 72, 240);
+    var y = 310;
     if (card.stats && card.stats.length) {
       var cols = Math.min(3, card.stats.length);
-      var bw = (W - 144 - (cols - 1) * 22) / cols, bh = 120;
+      var bw = (W - 144 - (cols - 1) * 22) / cols, bh = 142;
       card.stats.forEach(function (st, i) {
         var col = i % cols, row = Math.floor(i / cols); var x = 72 + col * (bw + 22), yy = y + row * (bh + 18);
         c.fillStyle = "#171b22"; c.fillRect(x, yy, bw, bh); c.strokeStyle = "#333b45"; c.strokeRect(x + .5, yy + .5, bw - 1, bh - 1);
-        c.fillStyle = "#9aa391"; c.font = "20px 'Microsoft YaHei', sans-serif"; c.fillText(String(st[0]), x + 18, yy + 34);
-        c.fillStyle = "#c8f560"; c.font = "700 42px Consolas, monospace"; var val = String(st[1] == null ? "—" : st[1]); if (c.measureText(val).width > bw - 30) c.font = "700 30px Consolas, monospace"; c.fillText(val, x + 18, yy + 90);
+        c.fillStyle = "#b0b9a8"; c.font = "22px 'Microsoft YaHei', sans-serif"; c.fillText(String(st[0]), x + 18, yy + 36);
+        c.fillStyle = "#c8f560"; c.font = "700 48px Consolas, monospace"; var val = String(st[1] == null ? "—" : st[1]); if (c.measureText(val).width > bw - 30) c.font = "700 32px Consolas, monospace"; c.fillText(val, x + 18, yy + 104);
       });
       y += Math.ceil(card.stats.length / cols) * (bh + 18) + 10;
     }
-    c.font = "25px 'Microsoft YaHei', 'PingFang SC', sans-serif";
-    (card.lines || []).slice(0, 14).forEach(function (ln) {
-      if (y > H - 330) return;
-      c.fillStyle = "#4d5660"; c.fillRect(72, y - 18, 4, 24); c.fillStyle = "#dfe4d8"; var txt = String(ln);
+    c.font = "31px 'Microsoft YaHei', 'PingFang SC', sans-serif";
+    (card.lines || []).slice(0, 12).forEach(function (ln) {
+      if (y > H - 390) return;
+      c.fillStyle = "#4d5660"; c.fillRect(72, y - 24, 5, 32); c.fillStyle = "#eef2e6"; var txt = String(ln);
       if (c.measureText(txt).width > W - 430) { while (txt.length > 4 && c.measureText(txt + "…").width > W - 430) txt = txt.slice(0, -1); txt += "…"; }
-      c.fillText(txt, 90, y); y += 38;
+      c.fillText(txt, 94, y); y += 48;
     });
-    c.fillStyle = "#252b33"; c.fillRect(72, H - 300, W - 144, 1);
-    c.fillStyle = "#aab2a0"; c.font = "22px 'Microsoft YaHei', sans-serif"; c.fillText("扫码或打开链接查看完整数据", 72, H - 210); c.fillStyle = "#c8f560"; c.font = "700 26px Consolas, monospace"; c.fillText(card.url || shareUrl(), 72, H - 164);
-    c.fillStyle = "#7c8576"; c.font = "18px 'Microsoft YaHei', sans-serif"; c.fillText("数据来自森空岛 / 本地工具站 · 仅展示真实同步数据", 72, H - 110);
+    c.fillStyle = "#252b33"; c.fillRect(72, H - 360, W - 144, 2);
+    c.fillStyle = "#c3ccb9"; c.font = "28px 'Microsoft YaHei', sans-serif"; c.fillText("扫码或打开链接查看完整数据", 72, H - 260); c.fillStyle = "#c8f560"; c.font = "700 30px Consolas, monospace"; c.fillText(card.url || shareUrl(), 72, H - 200);
+    c.fillStyle = "#8a9380"; c.font = "22px 'Microsoft YaHei', sans-serif"; c.fillText("数据来自森空岛 / 本地工具站 · 仅展示真实同步数据", 72, H - 135);
     return shareLoadImage(shareQrUrl(card.url || shareUrl())).then(function (qrimg) {
-      if (qrimg) c.drawImage(qrimg, W - 320, H - 360, 240, 240); else { c.strokeStyle = "#c8f560"; c.strokeRect(W - 320, H - 360, 240, 240); c.fillStyle = "#c8f560"; c.font = "18px sans-serif"; c.fillText("二维码", W - 250, H - 225); }
+      if (qrimg) c.drawImage(qrimg, W - 350, H - 430, 280, 280); else { c.strokeStyle = "#c8f560"; c.strokeRect(W - 350, H - 430, 280, 280); c.fillStyle = "#c8f560"; c.font = "22px sans-serif"; c.fillText("二维码", W - 280, H - 280); }
       return cv.toDataURL("image/png");
     });
   }
@@ -13706,7 +13720,8 @@
       var s = d.summary, p = d.profile || {};
       var poolNames = Object.keys(s.pools || {}).sort(function (a, b) { return s.pools[b] - s.pools[a]; }).slice(0, 4).map(function (k) { return k + "（" + s.pools[k] + " 抽 / 六星 " + (s.sixPools && s.sixPools[k] || 0) + "）"; });
       var recent = (s.history || []).filter(function (r) { return Number(r.rarity) >= 6; }).slice(0, 5).map(function (r) { return "★6 " + r.name + (r.isNew ? " · New" : "") + (r.gap ? " · " + r.gap + " 抽" : ""); });
-      openShareCardModal({ kicker: (GACHA_UIS.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + " · GACHA ANALYSIS", title: "抽卡分析一图流", subtitle: (p.name || "") + (p.uid ? " · UID " + p.uid : "") + (p.server ? " · " + p.server : ""), stats: [["总抽取", s.total], ["六星数量", s.six], ["六星出率", (s.rate == null ? 0 : s.rate) + "%"], ["平均出货", s.avg == null ? "—" : s.avg], ["当前保底", s.pity], ["五星数量", s.five]], lines: poolNames.concat(recent), url: shareUrl() });
+      var pg = gachaPityGroups(GACHA_UIS.game, s.history || []); var pityLines = Object.keys(pg).sort(function (a, b) { var order = { "限定": 1, "标准": 2, "中坚": 3, "复刻": 2, "武器": 3, "其他": 9 }; return (order[a] || 9) - (order[b] || 9); }).map(function (g) { var x = pg[g]; var mx = GACHA_UIS.game === "arknights" ? 99 : 80; var pr = GACHA_UIS.game === "arknights" ? (x.since < 50 ? 2 : Math.min(100, 2 + (x.since - 49) * 2)) + "%" : x.six + " 个六星"; return g + "保底：" + x.since + " / " + mx + " 抽" + (GACHA_UIS.game === "arknights" ? "（当前概率 " + pr + "）" : ""); });
+      openShareCardModal({ kicker: (GACHA_UIS.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + " · GACHA ANALYSIS", title: "抽卡分析一图流", subtitle: (p.name || "我的账号") + (p.uid ? " · UID " + p.uid : ""), stats: [["总抽取", s.total], ["六星数量", s.six], ["六星出率", (s.rate == null ? 0 : s.rate) + "%"], ["平均出货", s.avg == null ? "—" : s.avg + " 抽"], ["五星数量", s.five], ["卡池数", Object.keys(s.pools || {}).length]], lines: pityLines.concat(poolNames.slice(0, 3), recent.slice(0, 3)), url: shareUrl() });
       return;
     }
     if (kind === "fun-endfield") {
@@ -13840,11 +13855,37 @@
     if (/武器|锻/.test(n)) return "武器";
     if (/复刻/.test(n)) return "复刻";
     if (/限定|庆典/.test(n)) return "限定";
+    if (/常驻|标准/.test(n)) return "常驻";
     return "其他";
   }
   function gachaDate(ts) {
     if (!ts) return "—"; var d = new Date(Number(ts) < 1e12 ? Number(ts) * 1000 : Number(ts));
     try { return d.toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }); } catch (e) { return "—"; }
+  }
+  function gachaPityGroups(game, hist) {
+    var map = {};
+    (hist || []).slice().sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); }).forEach(function (r) {
+      var g = gachaPoolGroup(game, r.poolName); if (!map[g]) map[g] = { total: 0, since: 0, six: 0 };
+      map[g].total++; if (Number(r.rarity) >= 6) { map[g].six++; map[g].since = 0; } else map[g].since++;
+    });
+    if (game === "arknights") ["限定", "标准", "中坚"].forEach(function (g) { if (!map[g]) map[g] = { total: 0, since: 0, six: 0 }; });
+    return map;
+  }
+  function gachaPityHTML(game, hist) {
+    var map = gachaPityGroups(game, hist); var keys = Object.keys(map).sort(function (a, b) { var order = { "限定": 1, "标准": 2, "中坚": 3, "复刻": 2, "武器": 3, "其他": 9 }; return (order[a] || 9) - (order[b] || 9); });
+    var cards = keys.map(function (g) {
+      var x = map[g]; var max = game === "arknights" ? 99 : 80; var pct = Math.max(0, Math.min(100, Math.round(x.since / max * 100)));
+      var extra = "";
+      if (game === "arknights") { var prob = x.since < 50 ? 2 : Math.min(100, 2 + (x.since - 49) * 2); extra = "当前概率 " + prob + "% · 六星出率 " + (x.total ? (x.six / x.total * 100).toFixed(1) : "0") + "%"; }
+      else { extra = "已抽 " + x.total + " · 六星 " + x.six; }
+      return '<div class="gacha-pity-card"><div class="gacha-pity-head"><b>' + esc(g) + (game === "arknights" ? "已垫" : "") + '</b><span>' + x.since + ' / ' + max + '</span></div><div class="gacha-progress"><i style="width:' + pct + '%"></i></div><em>' + esc(extra) + '</em></div>';
+    }).join("");
+    return '<div class="gacha-pity-grid">' + cards + '</div>';
+  }
+  function gachaGroupStatsHTML(game, hist) {
+    var map = {}; (hist || []).forEach(function (r) { var g = gachaPoolGroup(game, r.poolName); if (!map[g]) map[g] = { total: 0, six: 0 }; map[g].total++; if (Number(r.rarity) >= 6) map[g].six++; });
+    var keys = Object.keys(map).sort(function (a, b) { return map[b].total - map[a].total; });
+    return '<div class="gacha-group-stats">' + keys.map(function (g) { var x = map[g]; var rate = x.total ? (x.six / x.total * 100).toFixed(2) : "0"; var avg = x.six ? (x.total / x.six).toFixed(1) : "—"; return '<div class="gacha-group-stat"><b>' + esc(g) + '</b><span>已抽 ' + x.total + ' · 六星 ' + x.six + '</span><em>出率 ' + rate + '% · 平均 ' + avg + ' 抽/六星</em></div>'; }).join("") + '</div>';
   }
   function gachaRowAvatar(game, r) {
     var src = "";
@@ -13899,8 +13940,8 @@
     if (!sections) sections = '<div class="ark-card gacha-empty"><b>没有符合筛选的记录</b><p class="ark-note">可以切换卡池或打开「展示五星」。</p></div>';
     var pity = Number(s.pity) || 0; var pct = Math.min(100, Math.round(pity / 99 * 100));
     return head + stats + '<div class="gacha-tabs">' + tabs + '</div>' +
-      '<div class="gacha-toolbar"><label class="gacha-check"><input type="checkbox" data-gacha-five="1"' + (st.showFive ? " checked" : "") + '> 展示五星</label><span class="ark-muted">保底进度 ' + pity + ' / 99 · 当前六星概率约 2%</span></div>' +
-      '<div class="gacha-pity"><span>当前保底</span><div class="gacha-progress"><i style="width:' + pct + '%"></i></div><b>' + pity + ' / 99</b></div>' +
+      gachaPityHTML(game, hist) + gachaGroupStatsHTML(game, hist) +
+      '<div class="gacha-toolbar"><label class="gacha-check"><input type="checkbox" data-gacha-five="1"' + (st.showFive ? " checked" : "") + '> 展示五星</label><span class="ark-muted">各卡池独立计算保底；' + (game === "arknights" ? '50 抽后每抽六星概率 +2%' : '保底进度按已抽记录统计') + '</span></div>' +
       '<div class="gacha-history">' + sections + '</div>' +
       '<p class="ark-note">数据来自森空岛官方接口，仅展示接口返回的真实记录；不同卡池独立保底，当前保底为全部记录合计的参考值；记录过期可能缺失，本站不保存原始抽卡记录。</p>';
   }

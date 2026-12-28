@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<script>(function(){if(location.hostname==="gggg2456.github.io"){location.replace("https://resilient-kangaroo-7e467d.netlify.app/"+location.search+location.hash);}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <meta name="description" content="明日方舟 × 终末地双游戏工具站：配队、基建排班、蓝图、据点升级、养成规划、公招、基建技能、关卡、剧情地图、插图册、皮肤与卫戍协议。">
@@ -12757,7 +12758,7 @@
       var vs0 = document.querySelectorAll("#main > .view"); for (var j0 = 0; j0 < vs0.length; j0++) { var v0 = vs0[j0]; var o0 = v0.querySelector(":scope > .guest-gate"); if (o0) o0.parentNode.removeChild(o0); v0.classList.remove("guest-lock"); }
       return;
     }
-    var logged = siteLoggedIn();
+    var logged = siteLoggedIn() || !!(sklandState && sklandState.account);
     var views = document.querySelectorAll("#main > .view");
     for (var i = 0; i < views.length; i++) {
       var v = views[i]; var id = (v.id || "").replace(/^view-/, "");
@@ -13030,7 +13031,7 @@
     if (el) el.textContent = "";
   }
   function sklandStartQr() {
-    if (SITE_ACCOUNT_ENABLED && !siteLoggedIn()) { openSiteAuth("register"); showToast("请先注册并登录站内账号，再同步森空岛"); return; }
+    // Skland 扫码/凭证同步不强制站内账号；站内账号仅用于积分/赞助等附加功能
     if (!sklandRequireAgree()) return;
     if (!sklandConfigured()) { sklandSetStatus(sklandNeutralConnectMsg(), false); var w0 = document.getElementById("skland-qr-wrap"); if (w0) w0.textContent = sklandNeutralConnectMsg(); return; }
     sklandNewFlowSid();
@@ -13623,17 +13624,28 @@
     if (!SITE_ACCOUNT_ENABLED) return "";
     var acc = siteCurrentAccount();
     if (acc) return '<div class="portal-auth-card is-in"><div class="portal-auth-main"><span class="portal-auth-kicker">SITE ACCOUNT</span><b>已登录：' + esc(acc.nick || acc.email) + '</b><p>登录状态在本机保留 30 天；可继续同步森空岛并查看完整内容。</p></div><div class="portal-auth-actions"><button class="btn-ghost" type="button" data-site-auth-open="logout">退出登录</button></div></div>';
-    return '<div class="portal-auth-card"><div class="portal-auth-main"><span class="portal-auth-kicker">SITE ACCOUNT · NEW</span><b>登录 / 注册站内账号</b><p>新用户请先注册并验证邮箱；登录后解锁完整内容与森空岛同步，登录信息在本机保留 30 天。</p></div><div class="portal-auth-actions"><button class="btn portal-auth-btn" type="button" data-site-auth-open="login">登录</button><button class="btn portal-auth-btn" type="button" data-site-auth-open="register">注册账号</button></div></div>';
+    return '<div class="portal-auth-card"><div class="portal-auth-main"><span class="portal-auth-kicker">SKLAND · FIRST STEP</span><b>森空岛同步 / 登录注册</b><p>首次使用可先扫码同步森空岛，直接读取你的干员、抽卡、卫戍协议与战争回响数据；站内账号用于 AI 积分、赞助记录等，可在需要时再注册。</p></div><div class="portal-auth-actions"><button class="btn portal-auth-btn" type="button" data-skland-action="start">森空岛同步</button><button class="btn portal-auth-btn" type="button" data-site-auth-open="login">登录</button><button class="btn portal-auth-btn" type="button" data-site-auth-open="register">注册账号</button></div></div>';
   }
   function updatePortalAuth() { var el = document.getElementById("portal-auth-slot"); if (el) el.innerHTML = portalAuthHTML(); }
   function siteShare(label) {
     var title = (label || "明日方舟 × 终末地 工具站") + " · 明日方舟 × 终末地工具站";
-    var url = String(location.origin + location.pathname);
-    var done = function () { showToast("链接已复制，可发送给好友分享"); };
-    try {
-      if (navigator.share) { navigator.share({ title: title, text: "明日方舟 × 终末地工具站", url: url }).catch(function () {}); return; }
-      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(done, function () { showToast("复制失败，请手动复制地址栏"); }); } else done();
-    } catch (e) { showToast("复制失败，请手动复制地址栏"); }
+    var url = (location.hostname === "gggg2456.github.io") ? "https://resilient-kangaroo-7e467d.netlify.app/" + location.search + location.hash : String(location.origin + location.pathname + location.search + location.hash);
+    var copied = function () { showToast("链接已复制，可发送给好友分享"); };
+    var textareaCopy = function () {
+      try {
+        var ta = document.createElement("textarea"); ta.value = url; ta.style.position = "fixed"; ta.style.left = "-9999px"; document.body.appendChild(ta); ta.select(); var ok = document.execCommand("copy"); ta.remove();
+        if (ok) { copied(); return true; }
+      } catch (e) {}
+      return false;
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(copied, function () {
+        if (navigator.share) { navigator.share({ title: title, text: "明日方舟 × 终末地工具站", url: url }).catch(function () { if (!textareaCopy()) showToast("复制失败，请手动复制地址栏链接"); }); }
+        else if (!textareaCopy()) showToast("复制失败，请手动复制地址栏链接");
+      });
+    } else if (navigator.share) {
+      navigator.share({ title: title, text: "明日方舟 × 终末地工具站", url: url }).catch(function () { if (!textareaCopy()) showToast("复制失败，请手动复制地址栏链接"); });
+    } else if (!textareaCopy()) showToast("复制失败，请手动复制地址栏链接");
   }
   window.__EF_SHARE__ = siteShare;
   function renderPortal() {
@@ -14570,8 +14582,7 @@
     }
 
     var sklandAct = t.closest("[data-skland-action]");
-    if (SITE_ACCOUNT_ENABLED && sklandAct && !/^(clear|forget)$/.test(sklandAct.getAttribute("data-skland-action") || "") && !siteLoggedIn()) { openSiteAuth("register"); showToast("请先注册并登录站内账号，再同步森空岛"); return; }
-    if (SITE_ACCOUNT_ENABLED && t.closest("[data-ark-login]") && !siteLoggedIn()) { openSiteAuth("register"); showToast("请先注册并登录站内账号，再同步森空岛"); return; }
+    // Skland 同步不强制站内账号
     if (sklandAct) {
       var sa = sklandAct.getAttribute("data-skland-action");
       if (sa === "start" || sa === "resync" || sa === "login") { openSklandModal(); return; }

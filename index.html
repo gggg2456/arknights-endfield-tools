@@ -13306,7 +13306,6 @@
     if (!br || !br.loggedIn || !br.loggedIn() || !br.rememberToken || !br.rememberToken()) {
       efWar.error = "登录并同步森空岛后，可查看你的战争回响赛季与轮换战绩。"; efWar.tried = true; if (state.view === "fun") renderEndfieldFun(); return;
     }
-    if (efWarApplyCached()) { if (state.view === "fun") renderEndfieldFun(); return; }
     efWar.loading = true; efWar.error = ""; efWar.tried = true; if (state.view === "fun") renderEndfieldFun();
     var body = { token: br.rememberToken() };
     if (efWar.roleId) { body.roleId = efWar.roleId; }

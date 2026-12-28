@@ -143,8 +143,6 @@ async function fetchEndfieldGacha(webToken, roleId, serverId) {
   try { const meta = await gachaFetchJson(base + "/api/record/char/meta?" + qBase); const tabs = (meta.json && meta.json.data && meta.json.data.tabs) || []; tabs.forEach(function (t) { if (t && t.poolType) charTypes.add(String(t.poolType)); }); } catch (e) {}
   try { const pools = await gachaFetchJson(base + "/api/record/char/pool?" + qBase); const arr = (pools.json && pools.json.data) || []; if (Array.isArray(arr) && arr.length) charTypes.add("E_CharacterGachaPoolType_Joint"); } catch (e) {}
   for (const type of charTypes) {
-    fetchPages.kind = "char"; fetchPages.poolName = "";
-    // 分页函数使用局部列表，重置 prev 引用
     await fetchEndfieldCharPages(base + "/api/record/char?" + qBase + "&pool_type=" + encodeURIComponent(type), pushRecord, records);
   }
   // 武器池：先取池列表（含已下线），逐池拉取
@@ -256,7 +254,7 @@ function endfieldRolesFromBinding(binding) {
     if (x.roleId && (x.serverId || x.channelMasterId)) {
       const roleId = String(x.roleId), serverId = String(x.serverId || x.channelMasterId);
       const key = roleId + "|" + serverId;
-      if (!seen.has(key)) { seen.add(key); out.push({ roleId, serverId, name: x.nickname || x.roleName || x.name || x.nickName || "", isDefault: !!x.isDefault }); }
+      if (!seen.has(key)) { seen.add(key); out.push({ roleId, serverId, uid: String(x.uid || x.userId || roleId), name: x.nickname || x.roleName || x.name || x.nickName || "", isDefault: !!x.isDefault }); }
     }
     Object.values(x).forEach(walk);
   };
@@ -463,7 +461,7 @@ async function handleQr(request, url, path, origin) {
         const role = payload.selectedRole || (payload.roles || [])[0];
         if (!role) return json(404, { error: "该账号未绑定终末地角色", code: "NO_ROLE" }, origin);
         profile = { name: role.name || role.nickname || "", uid: role.roleId || "", server: role.serverName || role.serverId || "" };
-        records = await fetchEndfieldGacha(webToken, role.roleId, role.serverId);
+        records = await fetchEndfieldGacha(webToken, (role.uid || role.roleId), role.serverId);
       }
       if (!records) return json(502, { error: "拉取抽卡记录失败，请稍后重试", code: "GACHA_FETCH_FAILED" }, origin);
       const summary = summarizeGacha(records);

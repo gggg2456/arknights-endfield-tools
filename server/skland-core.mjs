@@ -86,6 +86,7 @@ function endfieldRoles(binding) {
     seen.add(key);
     bucket.push({
       roleId, serverId,
+      uid: String(r.uid || r.userId || roleId),
       name: r.nickname || r.roleName || r.name || p?.nickName || p?.nickname || "",
       serverName: r.serverName || r.server || p?.channelName || "",
       level: r.level,

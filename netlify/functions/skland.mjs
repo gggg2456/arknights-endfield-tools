@@ -248,17 +248,23 @@ async function garrisonPayload(rem, body) {
 }
 function endfieldRolesFromBinding(binding) {
   const out = [], seen = new Set();
-  const walk = (x) => {
-    if (!x || typeof x !== "object") return;
-    if (Array.isArray(x)) { x.forEach(walk); return; }
-    if (x.roleId && (x.serverId || x.channelMasterId)) {
-      const roleId = String(x.roleId), serverId = String(x.serverId || x.channelMasterId);
-      const key = roleId + "|" + serverId;
-      if (!seen.has(key)) { seen.add(key); out.push({ roleId, serverId, uid: String(x.uid || x.userId || roleId), name: x.nickname || x.roleName || x.name || x.nickName || "", isDefault: !!x.isDefault }); }
+  const add = (x, parent) => {
+    if (!x || typeof x !== "object" || !x.roleId) return;
+    const roleId = String(x.roleId), serverId = String(x.serverId || x.channelMasterId || (parent && parent.channelMasterId) || "");
+    const key = roleId + "|" + serverId;
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push({ roleId, serverId, uid: String((parent && (parent.uid || parent.userId)) || x.uid || x.userId || roleId), name: x.nickname || x.roleName || x.name || x.nickName || (parent && (parent.nickname || parent.nickName)) || "", isDefault: !!x.isDefault });
     }
-    Object.values(x).forEach(walk);
   };
-  walk(binding);
+  const walk = (x, parent) => {
+    if (!x || typeof x !== "object") return;
+    if (Array.isArray(x)) { x.forEach(function (v) { walk(v, parent); }); return; }
+    if (Array.isArray(x.roles) && x.roles.some(function (r) { return r && r.roleId; })) { x.roles.forEach(function (r) { add(r, x); }); }
+    if (x.roleId) add(x, parent);
+    Object.values(x).forEach(function (v) { if (v && typeof v === "object") walk(v, x); });
+  };
+  walk(binding, null);
   return out;
 }
 async function endfieldWarPayload(rem, body) {
@@ -274,17 +280,21 @@ async function endfieldWarPayload(rem, body) {
   if (userId) q.userId = userId;
   // 先取战争回响专用接口（含全部赛季、轮换、关卡组与最佳记录）
   // userId 是可选的 otherUid，若拿到的 userId 不准确会失败：先用 roleId/serverId 试，失败再带 userId
+  let warErr = "";
   try {
     const qs = [{ roleId: role.roleId, serverId: role.serverId }];
-    if (userId) qs.push(q);
+    if (userId) qs.push({ roleId: role.roleId, serverId: role.serverId, userId: userId });
+    if (role.uid && role.uid !== userId) qs.push({ roleId: role.roleId, serverId: role.serverId, userId: role.uid });
+    qs.push({ roleId: role.roleId, serverId: role.serverId, uid: role.uid || userId });
     for (const qq of qs) {
       const raw = await skSignedGet(rem, "/api/v1/game/endfield/card/war-echoes", qq);
       if (raw && raw.code === 0) {
         const warEchoes = (raw.data || {}).warEchoes || (raw.data || {});
         if (warEchoes && Array.isArray(warEchoes.seasons) && warEchoes.seasons.length) return { ok: true, role, roles, userId, warEchoes, source: "war-echoes" };
-      }
+        warErr = "empty seasons";
+      } else if (raw) warErr = String(raw.message || raw.code || "error");
     }
-  } catch (e) {}
+  } catch (e) { warErr = String(e && e.message || e); }
   // 回退：从角色卡 detail 的 warEchoes 摘要读取
   try {
     const client = createClient({ timeout: 30000 });
@@ -293,7 +303,7 @@ async function endfieldWarPayload(rem, body) {
     await client.storage.setItems(items);
     const payload = await core.fetchPayload(client, { roleId: role.roleId, serverId: role.serverId, name: (role && role.name) || "", isDefault: true });
     const warEchoes = (payload && payload.fields && payload.fields.warEchoes) || (payload && payload.warEchoes) || {};
-    return { ok: true, role, roles, userId, warEchoes, source: "detail" };
+    return { ok: true, role, roles, userId, warEchoes, source: "detail", warError: warErr };
   } catch (e) { throw e; }
 }
 async function handleQr(request, url, path, origin) {
@@ -463,10 +473,10 @@ async function handleQr(request, url, path, origin) {
         profile = { name: role.name || role.nickname || "", uid: role.roleId || "", server: role.serverName || role.serverId || "" };
         records = await fetchEndfieldGacha(webToken, (role.uid || role.roleId), role.serverId);
       }
-      if (!records) return json(502, { error: "拉取抽卡记录失败，请稍后重试", code: "GACHA_FETCH_FAILED" }, origin);
+      if (!records) return json(502, { error: "通行证角色令牌获取失败，请重新扫码同步森空岛", code: "GACHA_FETCH_FAILED" }, origin);
       const summary = summarizeGacha(records);
       return json(200, { ok: true, game: game, profile: profile, summary: summary, recordCount: records.length }, origin);
-    } catch (e) { return json(502, { error: "拉取抽卡记录失败，请稍后重试", code: "GACHA_FAILED" }, origin); }
+    } catch (e) { return json(502, { error: "拉取抽卡记录失败：" + String((e && e.message) || e || "").slice(0, 90), code: "GACHA_FAILED" }, origin); }
   }
   if (path === "/api/skland/ark-garrison" && request.method === "POST") {
     const body = await readBody(request);

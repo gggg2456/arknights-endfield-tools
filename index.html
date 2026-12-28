@@ -13356,6 +13356,7 @@
       (week ? '<div class="fun-kv-grid" style="margin-top:6px"><span class="fun-kv"><em>当前轮换</em><b>' + esc(efWarCn(week.name || week.id)) + '</b></span><span class="fun-kv"><em>轮换周期</em><b>' + esc(efWarTime(week.startTs)) + ' → ' + esc(efWarTime(week.endTs)) + '</b></span><span class="fun-kv"><em>轮换评级</em><b>' + esc(efWarRating(week.stars, week.allPlusTasks)) + '</b></span></div>' : '') +
       (ach ? '<div class="fun-block"><h4>荣誉</h4><div class="fun-tags">' + ach + '</div></div>' : '') +
       '<div class="fun-war-groups">' + (groupsHtml || '<p class="fun-note">该轮换暂无通关记录或数据</p>') + '</div>' +
+      (efWar.data.source === "detail" ? '<p class="fun-note">详细战绩接口未返回具体轮换记录' + (efWar.data.warError ? '（' + esc(String(efWar.data.warError).slice(0, 60)) + '）' : '') + '，当前显示的是角色卡摘要；请重新同步森空岛后再试。</p>' : '') +
       (efWar.roleName ? '<p class="fun-note">角色：' + esc(efWar.roleName) + (efWar.roleId ? " · " + esc(efWar.roleId) : "") + '</p>' : '') + '</div>';
   }
   var OFFICIAL_MUSIC = {

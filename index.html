@@ -2224,6 +2224,19 @@
   .recruit-own.is-owned{color:var(--muted)}
   .recruit-pot{font:10px var(--mono);color:var(--accent)}
 
+
+  .grow-op{display:inline-flex;align-items:center;gap:8px}
+  .grow-ava{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--panel2);border:1px solid var(--line);flex:0 0 38px}
+  .grow-op>span{display:flex;flex-direction:column;gap:1px}
+  .grow-op em{font:10px var(--mono);color:var(--dim);font-style:normal}
+  .grow-skills{display:flex;flex-wrap:wrap;gap:4px}
+  .grow-skill{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--panel2);padding:2px 5px 2px 2px;font-size:10px}
+  .grow-skill-ico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:var(--panel);border:1px solid var(--line);color:var(--accent);font-style:normal;font-size:12px}
+  .grow-skill>span{display:flex;flex-direction:column}
+  .grow-skill b{font-weight:600;font-size:10px}
+  .grow-skill em{font:9px var(--mono);color:var(--dim);font-style:normal}
+  .portal-share{display:flex;justify-content:center;gap:8px;margin:10px 0 0}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -13613,6 +13626,16 @@
     return '<div class="portal-auth-card"><div class="portal-auth-main"><span class="portal-auth-kicker">SITE ACCOUNT · NEW</span><b>登录 / 注册站内账号</b><p>新用户请先注册并验证邮箱；登录后解锁完整内容与森空岛同步，登录信息在本机保留 30 天。</p></div><div class="portal-auth-actions"><button class="btn portal-auth-btn" type="button" data-site-auth-open="login">登录</button><button class="btn portal-auth-btn" type="button" data-site-auth-open="register">注册账号</button></div></div>';
   }
   function updatePortalAuth() { var el = document.getElementById("portal-auth-slot"); if (el) el.innerHTML = portalAuthHTML(); }
+  function siteShare(label) {
+    var title = (label || "明日方舟 × 终末地 工具站") + " · 明日方舟 × 终末地工具站";
+    var url = String(location.origin + location.pathname);
+    var done = function () { showToast("链接已复制，可发送给好友分享"); };
+    try {
+      if (navigator.share) { navigator.share({ title: title, text: "明日方舟 × 终末地工具站", url: url }).catch(function () {}); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(url).then(done, function () { showToast("复制失败，请手动复制地址栏"); }); } else done();
+    } catch (e) { showToast("复制失败，请手动复制地址栏"); }
+  }
+  window.__EF_SHARE__ = siteShare;
   function renderPortal() {
     document.body.classList.add("portal-home");
     try {
@@ -13627,7 +13650,7 @@
     } catch (e) {}
     bgmRefreshUI();
     var root = document.getElementById("portal-root"); if (!root) return;
-    root.innerHTML = '<div class="portal-hero"><span class="portal-kicker">ARKNIGHTS · ENDFIELD TOOLBOX</span><h1>明日方舟 × 明日方舟：终末地</h1><p>明日方舟 × 终末地双游戏工具站：终末地配队、帝江号自动排班、基建蓝图、据点升级、角色技能、百科全书、地图与战争回响；明日方舟基建计算、养成规划、公招、基建技能、关卡、剧情地图、插图册、皮肤、材料收益与卫戍协议。</p></div><div id="portal-auth-slot">' + portalAuthHTML() + '</div>' +
+    root.innerHTML = '<div class="portal-hero"><span class="portal-kicker">ARKNIGHTS · ENDFIELD TOOLBOX</span><h1>明日方舟 × 明日方舟：终末地</h1><p>明日方舟 × 终末地双游戏工具站：终末地配队、帝江号自动排班、基建蓝图、据点升级、角色技能、百科全书、地图与战争回响；明日方舟基建计算、养成规划、公招、基建技能、关卡、剧情地图、插图册、皮肤、材料收益与卫戍协议。</p><div class="portal-share"><button class="btn-ghost" type="button" data-ef-share="主界面">分享本站</button></div></div><div id="portal-auth-slot">' + portalAuthHTML() + '</div>' +
       '<div class="portal-games">' +
         '<button class="portal-game-card is-ef" type="button" data-portal-game="endfield"><span class="portal-game-ico"><img src="images/game-endfield.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ENDFIELD</em><b>明日方舟：终末地</b><span>配队 / 帝江号自动排班 / 基建蓝图 / 据点升级 / 角色技能 / 百科全书 / 地图 / 战争回响</span><i>进入终末地 →</i></span></button>' +
         '<button class="portal-game-card is-ak" type="button" data-portal-game="arknights"><span class="portal-game-ico"><img src="images/game-arknights.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ARKNIGHTS</em><b>明日方舟</b><span>基建排班 / 养成规划 / 公招 / 角色技能 / 关卡 / 泰拉纪年剧情地图 / 插图册 / 皮肤 / 材料收益 / 卫戍协议</span><i>进入明日方舟 →</i></span></button>' +
@@ -13687,7 +13710,7 @@
       root.innerHTML = head + '<div class="ark-card">森空岛授权已过期，请重新同步森空岛后再查看抽卡记录。</div><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">重新同步森空岛</button></div>';
       return;
     }
-    root.innerHTML = head + '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-gacha-refresh>刷新抽卡数据</button><span class="ark-muted">账号：' + esc(sklandState.account.nickname || "") + '</span></div><div id="gacha-body" class="ark-card">正在从森空岛读取抽卡记录…</div>';
+    root.innerHTML = head + '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-share="终末地抽卡分析">分享抽卡分析</button><button class="btn-ghost" type="button" data-gacha-refresh>刷新抽卡数据</button><span class="ark-muted">账号：' + esc(sklandState.account.nickname || "") + '</span></div><div id="gacha-body" class="ark-card">正在从森空岛读取抽卡记录…</div>';
     loadGachaSummary("endfield");
   }
   function loadGachaSummary(game) {
@@ -13791,6 +13814,8 @@
     var el = document.getElementById(rootId); if (el) el.innerHTML = gachaResultHTML(game, data);
   };
   document.addEventListener("click", function (e) {
+    var sh = e.target && e.target.closest ? e.target.closest("[data-ef-share]") : null;
+    if (sh) { siteShare(sh.getAttribute("data-ef-share")); return; }
     var b = e.target && e.target.closest ? e.target.closest("[data-gacha-pool]") : null;
     if (b) { GACHA_UIS.pool = b.getAttribute("data-gacha-pool") || "all"; var el = document.getElementById(GACHA_UIS.root); if (el) el.innerHTML = gachaResultHTML(GACHA_UIS.game, GACHA_UIS.data); return; }
   });

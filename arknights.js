@@ -581,8 +581,12 @@
     var e2 = b.filter(function (o) { return o.rarity >= 5; }).length;
     var row = function (o) {
       var pr = o.rarity >= 6 ? "优先" : o.rarity >= 5 ? "次优先" : o.rarity >= 4 ? "按需" : "暂缓";
-      var reason = o.base.length ? o.base.slice(0, 3).map(function (x) { return x.name + "（" + x.room + "）"; }).join("；") : "基建技能数据待补";
-      return '<tr><td><b>' + o.rarity + '★ ' + esc(o.name) + '</b></td><td>' + esc(o.profession) + '</td><td>' + pr + '</td><td>' + esc(reason) + '</td></tr>';
+      var roomGlyph = { "制造站": "⚙", "贸易站": "💱", "发电站": "⚡", "控制中枢": "◈", "会客室": "🔎", "办公室": "📋", "训练室": "🎓", "宿舍": "💤", "加工站": "🛠", "回收站": "♻" };
+      var skillsHtml = o.base.slice(0, 3).map(function (x) {
+        var glyph = roomGlyph[x.room] || "✦";
+        return '<span class="grow-skill" title="' + esc((x.name || "") + "（" + (x.room || "") + "）：" + (x.desc || "")) + '"><i class="grow-skill-ico">' + glyph + '</i><span><b>' + esc(x.name || "基建技能") + '</b><em>' + esc(x.room || "") + '</em></span></span>';
+      }).join("");
+      return '<tr><td><span class="grow-op"><img class="grow-ava" src="' + esc(o.avatar || "") + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span><b>' + o.rarity + '★ ' + esc(o.name) + '</b><em>' + esc(o.profession) + '</em></span></span></td><td>' + esc(o.profession) + '</td><td>' + pr + '</td><td><div class="grow-skills">' + (skillsHtml || '<span class="fun-note">暂无基建技能</span>') + '</div></td></tr>';
     };
     var listHtml = b.length ? '<div class="ark-table-wrap"><table class="ark-table"><thead><tr><th>干员</th><th>职业</th><th>优先级</th><th>理由（基建技能）</th></tr></thead><tbody>' + b.slice(0, 40).map(row).join("") + '</tbody></table></div>' : '<div class="ark-card">尚未设置本地 Box：请到「基建排班」手动勾选或文件导入干员。</div>';
     return '<div class="ark-head riic-head"><div><h2>训练建议</h2><span class="arch-en">TRAINING ADVICE</span></div><div class="riic-head-actions"><button class="btn-ghost" type="button" data-ark-view="riic">前往生成排班</button></div></div>' +
@@ -1839,7 +1843,7 @@
     }
     if (!(br.rememberToken && br.rememberToken())) return head + '<div class="ark-card">森空岛授权已过期，请重新同步森空岛后再查看抽卡记录。</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>重新同步森空岛</button></div>';
     setTimeout(loadArkGacha, 0);
-    return head + '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="gacha-refresh">刷新抽卡数据</button></div><div id="ark-gacha-result" class="ark-card">正在从森空岛读取抽卡记录…</div>';
+    return head + '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-share="明日方舟抽卡分析">分享抽卡分析</button><button class="btn-ghost" type="button" data-ark-act="gacha-refresh">刷新抽卡数据</button></div><div id="ark-gacha-result" class="ark-card">正在从森空岛读取抽卡记录…</div>';
   };
   var ARK_SLIDES = [["riic", "基建排班"], ["check", "账号体检"], ["mastery", "专精规划"], ["cost", "养成计算"], ["recruit", "公招计算"], ["wiki", "基建技能"]];
   var arkCarIdx = 0, arkCarTimer = null;

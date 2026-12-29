@@ -2273,6 +2273,12 @@
   .fun-war-ava{width:56px;height:56px;border-radius:8px;object-fit:cover;background:var(--panel2);border:1px solid var(--line);display:block}
   .fun-war-ava.is-empty{display:inline-flex;align-items:center;justify-content:center;font:18px var(--mono);color:var(--dim)}
 
+
+  .fun-war-name{font-size:11px;font-weight:600;max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fun-war-meta{font:9px var(--mono);color:var(--muted);font-style:normal;white-space:nowrap}
+  .fun-war-weapon{display:inline-flex;align-items:center;gap:3px;font:9px var(--mono);color:var(--text2);max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fun-war-weapon img{width:18px;height:18px;object-fit:contain;background:var(--panel);border:1px solid var(--line);flex:0 0 18px}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -13230,6 +13236,7 @@
       var ch = charIndex[op.name] || charByFile[op.name];
       if (!ch) return;
       if (op.charId) { ch.charId = String(op.charId); ch.id = String(op.charId); cidMap[op.name] = String(op.charId); }
+      if (op.weapon) ch.weapon = op.weapon;
       if (typeof op.level === "number") ch.level = op.level;
       if (op.elite !== undefined && op.elite !== null) ch.elite = op.elite;
       if (Array.isArray(op.latestSpaceshipSkillNodes)) ch.latestSpaceshipSkillNodes = op.latestSpaceshipSkillNodes.slice();
@@ -13374,7 +13381,13 @@
         if (!ch && cid) { for (var ck in charIndex) { var cx = charIndex[ck]; if (cx && String(cx.charId || cx.id || "").trim() === cid) { ch = cx; break; } } }
         var name = c.name || c.charName || (ch && ch.name) || cid || "未知干员";
         var ava = c.avatarUrl || (ch && (ch.avatarLocal || ch.avatar)) || "";
-        return '<span class="fun-op fun-war-op" title="' + esc((c.evolvePhase != null ? "精英" + c.evolvePhase + " " : "") + (c.potentialLevel != null ? "潜能" + c.potentialLevel : "")) + '">' + (ava ? '<img class="fun-war-ava" src="' + esc(ava) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="fun-war-ava is-empty">' + esc(String(name || "?").slice(0, 1)) + '</span>') + '<span>' + esc(name) + (c.level != null ? " · Lv." + esc(c.level) : "") + '</span></span>';
+        var potRaw = c.potentialLevel != null ? c.potentialLevel : (c.potentialRank != null ? c.potentialRank : c.potential);
+        var potTxt = (potRaw != null && isFinite(Number(potRaw))) ? ("潜能 " + Number(potRaw)) : "";
+        var weapon = c.weapon || c.weaponName || (ch && ch.weapon) || "";
+        var wobj = (weapon && typeof weaponMap !== "undefined") ? weaponMap[weapon] : null;
+        var wicon = wobj ? (wobj.iconLocal || wobj.icon || "") : "";
+        var wHtml = weapon ? '<span class="fun-war-weapon">' + (wicon ? '<img src="' + esc(wicon) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(weapon) + '</span></span>' : '';
+        return '<span class="fun-op fun-war-op" title="' + esc((c.evolvePhase != null ? "精英" + c.evolvePhase + " " : "") + (potRaw != null ? "潜能" + potRaw + " " : "") + (weapon ? "武器：" + weapon : "")) + '">' + (ava ? '<img class="fun-war-ava" src="' + esc(ava) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="fun-war-ava is-empty">' + esc(String(name || "?").slice(0, 1)) + '</span>') + '<span class="fun-war-name">' + esc(name) + '</span>' + '<em class="fun-war-meta">' + (c.level != null ? "Lv." + esc(c.level) : "Lv.—") + (potTxt ? " · " + esc(potTxt) : "") + '</em>' + wHtml + '</span>';
       }).join("") + '</div>';
     }
     function dungeonLine(label, d) {

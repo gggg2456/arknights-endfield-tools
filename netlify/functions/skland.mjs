@@ -267,6 +267,19 @@ function endfieldRolesFromBinding(binding) {
   walk(binding, null);
   return out;
 }
+async function enrichWarTeamNames(rem, role, warEchoes) {
+  try {
+    const client = createClient({ timeout: 30000 });
+    const items = [{ key: STORAGE_CREDENTIAL_KEY, value: rem.cred }, { key: STORAGE_OAUTH_TOKEN_KEY, value: rem.token }, { key: STORAGE_DID_KEY, value: rem.did || "" }];
+    if (rem.userId) items.push({ key: STORAGE_USER_ID_KEY, value: rem.userId });
+    await client.storage.setItems(items);
+    const payload = await core.fetchPayload(client, { roleId: role.roleId, serverId: role.serverId, name: role.name || "", isDefault: true });
+    const map = {};
+    (payload.operatorDetails || []).forEach(function (op) { if (op && op.charId) map[String(op.charId)] = { name: op.name || "", weapon: op.weapon || "" }; });
+    (warEchoes.seasons || []).forEach(function (se) { (se.weeks || []).forEach(function (wk) { (wk.dungeonGroups || []).forEach(function (g) { ["normalDungeon", "hardDungeon", "cruelDungeon"].forEach(function (dk) { const d = g && g[dk]; const chars = d && d.bestRecord && d.bestRecord.chars; if (Array.isArray(chars)) chars.forEach(function (c) { if (!c || !c.charId) return; const m = map[String(c.charId)]; if (!m) return; if (!c.name && m.name) c.name = m.name; if (!c.weapon && m.weapon) c.weapon = m.weapon; }); }); }); }); });
+  } catch (e) {}
+  return warEchoes;
+}
 async function endfieldWarPayload(rem, body) {
   const binding = await skSignedGet(rem, "/api/v1/game/player/binding", {});
   if (binding.code !== 0) throw new Error("binding " + (binding.message || binding.code));
@@ -290,7 +303,10 @@ async function endfieldWarPayload(rem, body) {
       const raw = await skSignedGet(rem, "/api/v1/game/endfield/card/war-echoes", qq);
       if (raw && raw.code === 0) {
         const warEchoes = (raw.data || {}).warEchoes || (raw.data || {});
-        if (warEchoes && Array.isArray(warEchoes.seasons) && warEchoes.seasons.length) return { ok: true, role, roles, userId, warEchoes, source: "war-echoes" };
+        if (warEchoes && Array.isArray(warEchoes.seasons) && warEchoes.seasons.length) {
+          await enrichWarTeamNames(rem, role, warEchoes);
+          return { ok: true, role, roles, userId, warEchoes, source: "war-echoes" };
+        }
         warErr = "empty seasons";
       } else if (raw) warErr = String(raw.message || raw.code || "error");
     }

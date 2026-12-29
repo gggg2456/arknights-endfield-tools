@@ -2282,6 +2282,84 @@
   .fun-war-weapon{display:inline-flex;align-items:center;gap:3px;font:9px var(--mono);color:var(--text2);max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fun-war-weapon img{width:18px;height:18px;object-fit:contain;background:var(--panel);border:1px solid var(--line);flex:0 0 18px}
 
+
+  .sil-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+  .sil-card{border:1px solid var(--line);background:var(--panel);overflow:hidden;display:flex;flex-direction:column}
+  .sil-main{background:#08090b;border-bottom:1px solid var(--line);cursor:zoom-in;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .sil-main-img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .sil-body{padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px}
+  .sil-title{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .sil-title b{font-size:14px}.sil-title span{font:10px var(--mono);color:var(--accent)}.sil-title em{font:10px var(--mono);color:var(--dim);font-style:normal}
+  .sil-thumbs{display:flex;gap:6px}
+  .sil-thumb{flex:1;border:1px solid var(--line);background:var(--panel2);padding:3px;cursor:pointer;display:flex;flex-direction:column;gap:2px;align-items:center}
+  .sil-thumb.is-active{border-color:var(--accent)}
+  .sil-thumb img{width:100%;height:46px;object-fit:cover;display:block}
+  .sil-thumb span{font:8px var(--mono);color:var(--muted)}
+  .sil-empty{padding:18px;text-align:center;color:var(--muted)}
+  .sil-modal-box{max-width:92vw;max-height:92vh;overflow:auto;text-align:center}
+  .sil-modal-box img{max-width:100%;max-height:82vh;object-fit:contain;display:block;margin:8px auto 0}
+  .v20-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+  .v20-card{border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+  .v20-media{display:flex;gap:2px;background:#08090b;aspect-ratio:16/8;overflow:hidden;border-bottom:1px solid var(--line)}
+  .v20-media img{flex:1;min-width:0;width:50%;height:100%;object-fit:cover;display:block}
+  .v20-body{padding:11px 13px}
+  .v20-tag{font:9px var(--mono);color:var(--accent);letter-spacing:.08em}
+  .v20-body h3{margin:4px 0 6px;font-size:15px}
+  .v20-body p{margin:0;font-size:12px;line-height:1.7;color:var(--text2)}
+  .v20-body em{display:block;margin-top:6px;font:9px var(--mono);color:var(--dim);font-style:normal}
+  @media (max-width:900px){.sil-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:679px){.sil-grid,.v20-grid{grid-template-columns:1fr}}
+
+
+  .grow-tier{font:11px var(--mono);padding:2px 6px;border:1px solid var(--line)}
+  .grow-tier.is-top{color:#FFD54A;border-color:#FFD54A}
+  .grow-tier.is-good{color:#7BE08F;border-color:#7BE08F}
+  .grow-tier.is-mid{color:#9CC4FF;border-color:#9CC4FF}
+  .grow-tier.is-low{color:var(--dim)}
+  .grow-skill.is-combat .grow-skill-ico{color:#FFD54A;border-color:#FFD54A}
+  .grow-skill.is-base{opacity:.85}
+  .grow-reason{display:block;margin-top:3px;font:9px var(--mono);color:var(--dim);font-style:normal}
+
+
+  .home-v20{margin:10px 0 16px}
+  .v20-live-note{font:9px var(--mono);color:var(--dim);font-weight:400;margin-left:6px}
+
+
+  .grow-skill-ico.has-img{position:relative;overflow:hidden;padding:0}
+  .grow-skill-img{width:22px;height:22px;object-fit:cover;display:block}
+  .grow-skill-glyph{display:none;font-style:normal}
+  .grow-skill-ico.has-img .grow-skill-glyph{display:inline-flex}
+  .grow-skill-ico.has-img img+.grow-skill-glyph{display:none}
+
+
+  .v20-official{margin-top:12px;border:1px solid var(--line);background:var(--panel);padding:12px}
+  .v20-official-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .v20-official-head h3{margin:0;font-size:14px;color:var(--accent)}
+  .v20-official-head a{text-decoration:none}
+  .v20-official-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+  .v20-official-thumb{border:1px solid var(--line);background:var(--panel2);padding:0;cursor:zoom-in;overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .v20-official-thumb img{width:100%;height:220px;object-fit:cover;object-position:top;display:block;transition:transform .2s ease}
+  .v20-official-thumb:hover img{transform:scale(1.04)}
+  .v20-official-thumb span{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.65);color:#fff;font:10px var(--mono);padding:2px 5px}
+  .v20-modal-box{max-width:94vw;max-height:94vh;overflow:auto;text-align:center}
+  .v20-modal-box img{max-width:100%;height:auto;display:block;margin:8px auto 0}
+  .v20-open-original{display:inline-block;margin-left:8px;text-decoration:none}
+  @media (max-width:679px){.v20-official-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.v20-official-thumb img{height:170px}}
+
+
+  .v20-official-full{margin-top:10px}
+  .v20-official-full summary{cursor:pointer;font-size:12px;color:var(--accent);padding:6px 0}
+  .v20-official-full img{width:100%;height:auto;display:block;margin:8px 0;border:1px solid var(--line);background:#08090b;cursor:zoom-in}
+
+
+  .sil-card{position:relative}
+  .sil-preview{position:absolute;left:8px;top:8px;z-index:3;background:#FFD54A;color:#141414;font:700 10px var(--mono);padding:3px 7px;border-radius:3px;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .sil-card.is-preview{border-color:rgba(255,213,74,.55)}
+
+
+  .sil-element{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--panel2);padding:1px 5px;font:10px var(--mono);color:var(--text2)}
+  .sil-element i{font-style:normal;font-size:11px}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -2328,6 +2406,7 @@
     <div class="ark-nav-group">角色与资料</div>
     <button class="nav-item" type="button" data-nav="comps" data-view="comps">配队</button>
     <button class="nav-item" type="button" data-nav="charskills" data-view="charskills">角色技能</button>
+    <button class="nav-item" type="button" data-nav="silhouette" data-view="silhouette">角色剪影</button>
     <button class="nav-item" type="button" data-nav="wiki" data-view="wiki">技能 Wiki</button>
     <button class="nav-item" type="button" data-nav="encyclopedia" data-view="encyclopedia">百科全书</button>
     <button class="nav-item" type="button" data-nav="map" data-view="map">地图</button>
@@ -2411,6 +2490,8 @@
   <section id="view-charskills" class="view" aria-label="角色技能" hidden>
     <div id="charskills-root"></div>
   </section>
+  <section id="view-silhouette" class="view" aria-label="角色剪影" hidden><div id="silhouette-root"></div></section>
+  <section id="view-version20" class="view" aria-label="2.0 汇总" hidden><div id="version20-root"></div></section>
   <section id="view-encyclopedia" class="view" aria-label="百科全书" hidden>
     <div id="encyclopedia-root"></div>
   </section>
@@ -11124,6 +11205,7 @@
         '</div>' +
       '<div class="fx-event-bar" id="event-board"></div>' +
       '<div id="home-live">' + liveWidgetHTML("endfield") + '</div>' +
+      '<section class="home-v20"><h2 class="home-sec">终末地 2.0 官方资源汇总 <span class="v20-live-note">官方 B 站动态 · 9 张长图</span></h2>' + version20OfficialHTML() + '<p class="ark-note">仅保留官方资源汇总图片；正式版本上线后如官方内容有变会再更新，下一版本开放后再整理下一期。</p></section>' +
       '<h2 class="home-sec">森空岛账号 · 理智 / 基建</h2><div id="home-skland">' + homeSklandHTML() + '</div>' +
       '<div id="fx-carousel" class="fx-carousel" aria-label="六大流派透视轮播"><div class="fx-carousel-bg"></div><div class="fx-carousel-stage"></div><div class="fx-carousel-tabs"></div><div class="fx-carousel-nav"><button type="button" data-fx-carousel="prev">‹</button><button type="button" data-fx-carousel="next">›</button></div></div>' +
       '<h2 class="home-sec">快捷功能</h2><div class="home-quick" id="home-quick">' +
@@ -11196,11 +11278,11 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "outpost", "encyclopedia", "charskills"];
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "outpost", "encyclopedia", "charskills", "silhouette", "version20"];
   var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints",
-    inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills" };
+    inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20" };
   var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地",
- inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", portal: "首页" };
+ inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
     setTimeout(stopHiddenMedia, 60);
@@ -11863,6 +11945,8 @@
       if (target === "outpost") renderOutpostView();
       if (target === "encyclopedia") renderEncyclopediaView();
       if (target === "charskills") renderCharSkillsView();
+      if (target === "silhouette") renderSilhouetteView();
+      if (target === "version20") renderVersion20View();
     }, key);
   }
 
@@ -13662,6 +13746,60 @@
   var encyLoadTimer = null;
   var charSkillQ = "";
   document.addEventListener("input", function (e) { if (e.target && e.target.matches && e.target.matches("[data-charskill-q]")) { charSkillQ = e.target.value || ""; renderCharSkillsView(); } });
+  var silFilter = "all";
+  function silElementInfo(el) {
+    var m = { physical: ["⚔", "物理", "物理"], heat: ["🔥", "火", "灼热"], electric: ["⚡", "电", "电磁"], cryo: ["❄", "冰", "寒冷"], natura: ["🌿", "自然", "自然"] };
+    var x = m[el] || null; return x ? { icon: x[0], text: x[1], full: x[2] } : null;
+  }
+  function renderSilhouetteView() {
+    var root = document.getElementById("silhouette-root"); if (!root) return;
+    var D = window.__EF_SILHOUETTES__ || { chars: [] }; var list = D.chars || [];
+    var charMap = {}; ((state.data && state.data.characters) || []).forEach(function (c) { if (c && c.name) charMap[c.name] = c; });
+    var rar = {}; list.forEach(function (c) { var m = charMap[c.name] || charMap[c.name.replace(/·.*/, "")]; if (m && m.rarity) rar[c.name] = String(m.rarity); });
+    var tiers = ["all", "6", "5", "4"];
+    var shown = list.filter(function (c) { return silFilter === "all" || rar[c.name] === silFilter; });
+    root.innerHTML = '<div class="ark-head"><h2>角色剪影</h2><span class="arch-en">ENDFIELD · POTENTIAL ILLUSTRATIONS</span></div>' +
+      '<p class="plan-note">收录终末地干员不同潜能的插图（当前为 TapTap 社区整理的「全面测试」潜能插图合集，每名干员 3 张）；点击图片可放大查看。2.0 新干员持续补充中。</p>' +
+      '<div class="ark-toolbar sil-filters">' + tiers.map(function (t) { return '<button class="btn-ghost' + (silFilter === t ? " is-active" : "") + '" type="button" data-sil-filter="' + t + '">' + (t === "all" ? "全部" : t + "★") + '</button>'; }).join("") + '<span class="ark-muted">共 ' + shown.length + ' 名干员 · ' + shown.reduce(function (n, c) { return n + (c.images || []).length; }, 0) + ' 张潜能图</span></div>' +
+      '<div class="sil-grid">' + shown.map(function (c) {
+        var m = charMap[c.name] || charMap[c.name.replace(/·.*/, "")] || {};
+        var cls = m.class || m.profession || c.cls || ""; var rarity = m.rarity || rar[c.name] || c.rarity || "";
+        var imgs = c.images || [];
+        return '<article class="sil-card' + (c.preview ? " is-preview" : "") + '" data-sil-name="' + esc(c.name) + '">' + (c.preview ? '<span class="sil-preview">前瞻</span>' : '') + '<div class="sil-main"><img class="sil-main-img" src="' + esc(imgs[0] || "") + '" alt="' + esc(c.name) + '" loading="lazy" data-sil-open="1"></div>' +
+          '<div class="sil-body"><div class="sil-title"><b>' + esc(c.name) + '</b>' + (rarity ? '<span>' + esc(rarity) + '★</span>' : '') + (cls ? '<em>' + esc(cls) + '</em>' : '') + (function () { var ei = silElementInfo(c.element || m.element || ""); return ei ? '<span class="sil-element" title="' + esc(ei.full) + '"><i>' + ei.icon + '</i>' + esc(ei.text) + '</span>' : ""; })() + '</div>' +
+          '<div class="sil-thumbs">' + imgs.map(function (src, i) { return '<button class="sil-thumb' + (i === 0 ? " is-active" : "") + '" type="button" data-sil-thumb="' + esc(src) + '"><img src="' + esc(src) + '" alt="潜能图 ' + (i + 1) + '" loading="lazy"><span>潜能图 ' + ["I", "II", "III", "IV", "V"][i] + '</span></button>'; }).join("") + '</div></div></article>';
+      }).join("") + '</div>' +
+      '<div class="sil-empty" hidden>暂无符合条件的角色剪影</div>';
+  }
+  function version20Cards() {
+    return [
+      { tag: "主线 / 地图", title: "白垩洲新篇章", desc: "2.0 主线新增白垩洲区域，开放白垩洲新章；支持「主线先行解锁：白垩洲」跳过前置剧情抢先体验。", img: "images/banners/endfield-current.jpg", note: "前瞻整理，具体开放时间与条件以官方公告为准" },
+      { tag: "探索地图", title: "罗德岛陆行舰 + 首波四张新地图", desc: "首波更新新增包含罗德岛陆行舰在内的四张新探索地图，管理员与佩丽卡同行探索罗德岛陆行舰。", img: "images/banners/endfield-current.jpg", note: "地图名称、区域与点位以正式版本为准" },
+      { tag: "新干员", title: "华法琳 / 南契", desc: "2.0 前瞻公开新干员：华法琳、南契（另有新角色情报持续公开中）。", img: "images/version20/warfarine.png", img2: "images/version20/nanqi.png", note: "干员立绘来自社区公开资料，以游戏内实装为准" },
+      { tag: "基建", title: "基建玩法大改 · 经营向改版", desc: "2.0 基建玩法更新，向经营向改版，新增/调整设施与生产循环。", img: "images/banners/endfield-current.jpg", note: "具体改动以官方前瞻与上线版本为准" },
+      { tag: "新玩法", title: "肉鸽玩法「破碎协议」", desc: "2.0 新增肉鸽玩法「破碎协议」相关前瞻内容；具体规则与开放时间待官方公布。", img: "images/banners/endfield-current.jpg", note: "前瞻信息，可能随版本调整" }
+    ];
+  }
+  function version20SectionHTML() {
+    var cards = version20Cards();
+    return '<div class="v20-grid">' + cards.map(function (c) {
+        return '<article class="v20-card"><div class="v20-media">' + (c.img2 ? '<img src="' + esc(c.img2) + '" alt="' + esc(c.title) + '" loading="lazy">' : '') + '<img src="' + esc(c.img) + '" alt="' + esc(c.title) + '" loading="lazy"></div><div class="v20-body"><span class="v20-tag">' + esc(c.tag) + '</span><h3>' + esc(c.title) + '</h3><p>' + esc(c.desc) + '</p><em>' + esc(c.note) + '</em></div></article>';
+      }).join("") + '</div>';
+  }
+  function version20OfficialHTML() {
+    var imgs = [];
+    for (var i = 1; i <= 9; i++) imgs.push("images/version20/official/p" + i + ".jpg");
+    return '<div class="v20-official"><div class="v20-official-head"><h3>官方资源汇总</h3><span class="ark-muted">官方 B 站动态 · 共 9 张长图（本地图片）</span></div>' +
+      '<p class="ark-note">来源：官方 B 站动态「新版本资源汇总」；图片已保存到本站，点击缩略图或展开下方长图直接查看。</p>' +
+      '<div class="v20-official-grid">' + imgs.map(function (src, i) { return '<button class="v20-official-thumb" type="button" data-v20-img="' + esc(src) + '"><img src="' + esc(src) + '" alt="官方资源汇总 第 ' + (i + 1) + ' 页" loading="lazy"><span>第 ' + (i + 1) + ' 页</span></button>'; }).join("") + '</div>' +
+      '<details class="v20-official-full"><summary>展开全部 9 张官方资源汇总长图</summary>' + imgs.map(function (src, i) { return '<img class="v20-full-img" src="' + esc(src) + '" alt="官方资源汇总 第 ' + (i + 1) + ' 页" loading="lazy" data-v20-img="' + esc(src) + '">'; }).join("") + '</details></div>';
+  }
+  function renderVersion20View() {
+    var root = document.getElementById("version20-root"); if (!root) return;
+    root.innerHTML = '<div class="ark-head"><h2>2.0 内容汇总</h2><span class="arch-en">ENDFIELD 2.0 · OVERVIEW</span></div>' +
+      '<p class="plan-note">整理目前公开的《明日方舟：终末地》2.0 版本前瞻信息：新主线白垩洲、罗德岛陆行舰与首波四张新地图、新干员华法琳/南契、基建经营向改版、肉鸽玩法「破碎协议」等。以下为前瞻整理，最终以官方公告与游戏内实装为准。</p>' + version20SectionHTML() +
+      '<p class="ark-note">信息来源：2.0 前瞻公开报道 / 官方预告整理；图片用于说明版本内容，版权归官方与原作者所有。</p>';
+  }
   function renderCharSkillsView() {
     var root = document.getElementById("charskills-root"); if (!root) return;
     var chars = (state.data && state.data.characters) || [];
@@ -14012,6 +14150,20 @@
     var el = document.getElementById(rootId); if (el) el.innerHTML = gachaResultHTML(game, data);
   };
   document.addEventListener("click", function (e) {
+    var v20b = e.target && e.target.closest ? e.target.closest("[data-v20-img]") : null;
+    if (v20b) {
+      var vm = document.getElementById("v20-modal");
+      if (!vm) { vm = document.createElement("div"); vm.id = "v20-modal"; vm.className = "modal"; vm.innerHTML = '<div class="modal-box v20-modal-box"><button class="modal-close" type="button" data-v20-close="1">关闭</button><img id="v20-modal-img" alt="官方资源汇总"></div>'; document.body.appendChild(vm); }
+      var vimg = document.getElementById("v20-modal-img"); if (vimg) vimg.src = v20b.getAttribute("data-v20-img") || ""; vm.hidden = false; return;
+    }
+    if (e.target && e.target.closest && e.target.closest("[data-v20-close]")) { var vm2 = document.getElementById("v20-modal"); if (vm2) vm2.hidden = true; return; }
+    var sf = e.target && e.target.closest ? e.target.closest("[data-sil-filter]") : null;
+    if (sf) { silFilter = sf.getAttribute("data-sil-filter") || "all"; renderSilhouetteView(); return; }
+    var stb = e.target && e.target.closest ? e.target.closest("[data-sil-thumb]") : null;
+    if (stb) { var card = stb.closest(".sil-card"); if (card) { var mainimg = card.querySelector(".sil-main-img"); if (mainimg) mainimg.src = stb.getAttribute("data-sil-thumb") || ""; card.querySelectorAll(".sil-thumb").forEach(function (b) { b.classList.toggle("is-active", b === stb); }); } return; }
+    var so = e.target && e.target.closest ? e.target.closest("[data-sil-open]") : null;
+    if (so) { var simg = so.closest(".sil-card") ? so.closest(".sil-card").querySelector(".sil-main-img") : so; if (simg && simg.src) { var sm = document.getElementById("sil-modal"); if (!sm) { sm = document.createElement("div"); sm.id = "sil-modal"; sm.className = "modal"; sm.innerHTML = '<div class="modal-box sil-modal-box"><button class="modal-close" type="button" data-sil-close="1">关闭</button><img id="sil-modal-img" alt="角色剪影"></div>'; document.body.appendChild(sm); } var mm = document.getElementById("sil-modal-img"); if (mm) mm.src = simg.src; sm.hidden = false; } return; }
+    if (e.target && e.target.closest && e.target.closest("[data-sil-close]")) { var sm2 = document.getElementById("sil-modal"); if (sm2) sm2.hidden = true; return; }
     var sc = e.target && e.target.closest ? e.target.closest("[data-share-card]") : null;
     if (sc) { openShareCard(sc.getAttribute("data-share-card")); return; }
     if (e.target && e.target.closest && e.target.closest("[data-share-card-close]")) { var smc = document.getElementById("share-card-modal"); if (smc) smc.hidden = true; return; }
@@ -16176,6 +16328,10 @@
       renderEncyclopediaView();
     } else if (state.view === "charskills") {
       renderCharSkillsView();
+    } else if (state.view === "silhouette") {
+      renderSilhouetteView();
+    } else if (state.view === "version20") {
+      renderVersion20View();
     } else if (state.view === "portal") {
       renderPortal();
     }
@@ -16439,6 +16595,7 @@
 </script>
 <button id="ai-fab" class="ai-fab" type="button" aria-label="打开 AI 助理" data-ai-open="1"><img id="ai-fab-img" src="images/assistant/perlica.png" alt=""><span>AI 助理</span></button>
 <div id="ai-modal" class="modal" hidden></div>
+<script src="endfield-silhouette-data.js" defer></script>
 <script src="live-events.js" defer></script>
 
 </body>

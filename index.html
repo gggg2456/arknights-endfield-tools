@@ -13463,7 +13463,9 @@
       if (!arr.length) return '<span class="fun-note">暂无编队记录</span>';
       return '<div class="fun-ops">' + arr.map(function (c) {
         var ch = null;
-        if (c.name && charIndex[c.name]) ch = charIndex[c.name];
+        var cname = String(c.name || c.charName || "").trim();
+        if (cname && charIndex[cname]) ch = charIndex[cname];
+        if (!ch && cname && state && state.data && Array.isArray(state.data.characters)) { for (var ci = 0; ci < state.data.characters.length; ci++) { var cc = state.data.characters[ci]; if (cc && String(cc.name || "").trim() === cname) { ch = cc; break; } } }
         var cid = String(c.charId || c.id || "").trim();
         if (!ch && cid) { for (var ck in charIndex) { var cx = charIndex[ck]; if (cx && String(cx.charId || cx.id || "").trim() === cid) { ch = cx; break; } } }
         var name = c.name || c.charName || (ch && ch.name) || cid || "未知干员";

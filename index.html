@@ -13470,7 +13470,14 @@
         var ch = null;
         var cname = String(c.name || c.charName || "").trim();
         if (cname && charIndex[cname]) ch = charIndex[cname];
-        if (!ch && cname && state && state.data && Array.isArray(state.data.characters)) { for (var ci = 0; ci < state.data.characters.length; ci++) { var cc = state.data.characters[ci]; if (cc && String(cc.name || "").trim() === cname) { ch = cc; break; } } }
+        if (!ch && cname && state && state.data && Array.isArray(state.data.characters)) {
+          var cnameLow = cname.toLowerCase();
+          for (var ci = 0; ci < state.data.characters.length; ci++) {
+            var cc = state.data.characters[ci]; if (!cc) continue;
+            var cn = String(cc.name || "").trim(), cf = String(cc.file || "").trim().toLowerCase();
+            if (cn === cname || (cf && cf === cnameLow)) { ch = cc; break; }
+          }
+        }
         var cid = String(c.charId || c.id || "").trim();
         if (!ch && cid) { for (var ck in charIndex) { var cx = charIndex[ck]; if (cx && String(cx.charId || cx.id || "").trim() === cid) { ch = cx; break; } } }
         var name = c.name || c.charName || (ch && ch.name) || cid || "未知干员";

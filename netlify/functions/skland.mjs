@@ -276,7 +276,7 @@ async function enrichWarTeamNames(rem, role, warEchoes) {
     const payload = await core.fetchPayload(client, { roleId: role.roleId, serverId: role.serverId, name: role.name || "", isDefault: true });
     const map = {};
     (payload.operatorDetails || []).forEach(function (op) { if (op && op.charId) map[String(op.charId)] = { name: op.name || "", weapon: op.weapon || "" }; });
-    (warEchoes.seasons || []).forEach(function (se) { (se.weeks || []).forEach(function (wk) { (wk.dungeonGroups || []).forEach(function (g) { ["normalDungeon", "hardDungeon", "cruelDungeon"].forEach(function (dk) { const d = g && g[dk]; const chars = d && d.bestRecord && d.bestRecord.chars; if (Array.isArray(chars)) chars.forEach(function (c) { if (!c || !c.charId) return; const m = map[String(c.charId)]; if (!m) return; if (!c.name && m.name) c.name = m.name; if (!c.weapon && m.weapon) c.weapon = m.weapon; }); }); }); }); });
+    (warEchoes.seasons || []).forEach(function (se) { (se.weeks || []).forEach(function (wk) { (wk.dungeonGroups || []).forEach(function (g) { ["normalDungeon", "hardDungeon", "cruelDungeon"].forEach(function (dk) { const d = g && g[dk]; const chars = d && d.bestRecord && d.bestRecord.chars; if (Array.isArray(chars)) chars.forEach(function (c) { if (!c || !c.charId) return; const m = map[String(c.charId)]; if (!m) return; if (m.name) c.name = m.name; if (!c.weapon && m.weapon) c.weapon = m.weapon; }); }); }); }); });
   } catch (e) {}
   return warEchoes;
 }

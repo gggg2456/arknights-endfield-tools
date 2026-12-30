@@ -2360,6 +2360,14 @@
   .sil-element{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--panel2);padding:1px 5px;font:10px var(--mono);color:var(--text2)}
   .sil-element i{font-style:normal;font-size:11px}
 
+
+  .ef-el-ico,.ef-cls-ico,.sil-el-ico,.sil-cls-ico,.ark-cls-ico,.grow-room-ico{width:14px;height:14px;object-fit:contain;vertical-align:-2px;display:inline-block}
+  .sil-el-ico{margin-right:3px}.sil-cls-ico{width:13px;height:13px;margin-right:3px;vertical-align:-2px}
+  .ef-element,.ef-class{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
+  .grow-skill-ico.has-img .grow-room-ico{width:20px;height:20px}
+  .grow-room-ico{width:20px;height:20px}
+  .ark-cls-ico{margin-right:2px}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -12072,8 +12080,8 @@
         '<thead><tr><th>角色</th><th>装备</th><th>武器</th></tr></thead><tbody>' +
         list.map(function (op) {
           return '<tr data-roster="' + esc(op.name) + '">' +
-            '<td class="r-name">' + esc(op.name) +
-              '<span class="r-el">' + esc(op.element ? elLabel(op.element) : "") + '</span></td>' +
+            '<td class="r-name">' + efClassIcon(op.class || "", false) + esc(op.name) +
+              '<span class="r-el">' + (op.element ? efElementIcon(op.element, true) : "") + '</span></td>' +
             '<td class="r-eq">' + rosterGearText(op) + '</td>' +
             '<td class="r-wn">' + rosterWeaponText(op) + '</td>' +
             '</tr>';
@@ -13763,8 +13771,18 @@
   document.addEventListener("input", function (e) { if (e.target && e.target.matches && e.target.matches("[data-charskill-q]")) { charSkillQ = e.target.value || ""; renderCharSkillsView(); } });
   var silFilter = "all";
   function silElementInfo(el) {
-    var m = { physical: ["⚔", "物理", "物理"], heat: ["🔥", "火", "灼热"], electric: ["⚡", "电", "电磁"], cryo: ["❄", "冰", "寒冷"], natura: ["🌿", "自然", "自然"] };
-    var x = m[el] || null; return x ? { icon: x[0], text: x[1], full: x[2] } : null;
+    var m = { physical: ["物理", "物理"], heat: ["火", "灼热"], electric: ["电", "电磁"], cryo: ["冰", "寒冷"], natura: ["自然", "自然"] };
+    var x = m[el] || null; return x ? { key: el, img: "images/icons/element/" + el + ".png", text: x[0], full: x[1] } : null;
+  }
+  function efElementIcon(el, withText, cls) {
+    var m = { physical: ["物理", "物理"], heat: ["火", "灼热"], electric: ["电", "电磁"], cryo: ["冰", "寒冷"], natura: ["自然", "自然"] };
+    var x = m[el]; if (!x) return "";
+    return '<span class="ef-element' + (cls ? " " + cls : "") + '" title="' + esc(x[1]) + '"><img class="ef-el-ico" src="images/icons/element/' + esc(el) + '.png" alt="' + esc(x[0]) + '" loading="lazy">' + (withText ? esc(x[0]) : "") + '</span>';
+  }
+  var EF_CLASS_ICON = { "近卫": "guard", "术师": "caster", "先锋": "vanguard", "重装": "defender", "辅助": "supporter", "突击": "assault" };
+  function efClassIcon(cls, withText) {
+    var key = EF_CLASS_ICON[cls]; if (!key) return withText ? esc(cls) : "";
+    return '<span class="ef-class" title="' + esc(cls) + '"><img class="ef-cls-ico" src="images/icons/class/' + key + '.png" alt="' + esc(cls) + '" loading="lazy">' + (withText ? esc(cls) : "") + '</span>';
   }
   function renderSilhouetteView() {
     var root = document.getElementById("silhouette-root"); if (!root) return;
@@ -13781,7 +13799,7 @@
         var cls = m.class || m.profession || c.cls || ""; var rarity = m.rarity || rar[c.name] || c.rarity || "";
         var imgs = c.images || [];
         return '<article class="sil-card' + (c.preview ? " is-preview" : "") + '" data-sil-name="' + esc(c.name) + '">' + (c.preview ? '<span class="sil-preview">前瞻</span>' : '') + '<div class="sil-main"><img class="sil-main-img" src="' + esc(imgs[0] || "") + '" alt="' + esc(c.name) + '" loading="lazy" data-sil-open="1"></div>' +
-          '<div class="sil-body"><div class="sil-title"><b>' + esc(c.name) + '</b>' + (rarity ? '<span>' + esc(rarity) + '★</span>' : '') + (cls ? '<em>' + esc(cls) + '</em>' : '') + (function () { var ei = silElementInfo(c.element || m.element || ""); return ei ? '<span class="sil-element" title="' + esc(ei.full) + '"><i>' + ei.icon + '</i>' + esc(ei.text) + '</span>' : ""; })() + '</div>' +
+          '<div class="sil-body"><div class="sil-title"><b>' + esc(c.name) + '</b>' + (rarity ? '<span>' + esc(rarity) + '★</span>' : '') + (cls ? '<em>' + efClassIcon(cls, true) + '</em>' : '') + (function () { var ei = silElementInfo(c.element || m.element || ""); return ei ? '<span class="sil-element" title="' + esc(ei.full) + '"><img class="sil-el-ico" src="' + esc(ei.img) + '" alt="' + esc(ei.text) + '" loading="lazy">' + esc(ei.text) + '</span>' : ""; })() + '</div>' +
           '<div class="sil-thumbs">' + imgs.map(function (src, i) { return '<button class="sil-thumb' + (i === 0 ? " is-active" : "") + '" type="button" data-sil-thumb="' + esc(src) + '"><img src="' + esc(src) + '" alt="潜能图 ' + (i + 1) + '" loading="lazy"><span>潜能图 ' + ["I", "II", "III", "IV", "V"][i] + '</span></button>'; }).join("") + '</div></div></article>';
       }).join("") + '</div>' +
       '<div class="sil-empty" hidden>暂无符合条件的角色剪影</div>';
@@ -13822,7 +13840,7 @@
     var list = chars.filter(function (c) { return !q || ((c.name || "") + " " + (c.coreMechanic || "") + " " + (c.skillPriority || "") + " " + (c.tags || []).join(" ")).toLowerCase().indexOf(q) >= 0; });
     var cards = list.map(function (c) {
       var img = c.file ? ('images/characters/' + c.file + '.png') : '';
-      return '<article class="charskill-card"><div class="charskill-head">' + (img ? '<div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(c.name) + '" onerror="this.style.display=\'none\'"></div>' : '') + '<div><b>' + esc(c.name) + '</b><span>' + esc(c.rarity || "") + '★ · ' + esc(c.class || "") + '</span></div></div>' +
+      return '<article class="charskill-card"><div class="charskill-head">' + (img ? '<div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(c.name) + '" onerror="this.style.display=\'none\'"></div>' : '') + '<div><b>' + esc(c.name) + '</b><span>' + esc(c.rarity || "") + '★ · ' + efClassIcon(c.class || "", true) + '</span></div></div>' +
         '<div class="charskill-item"><b>核心机制 / 技能循环</b><p>' + esc(c.coreMechanic || "待补") + '</p></div>' +
         '<div class="charskill-item"><b>技能优先级</b><p>' + esc(c.skillPriority || "待补") + '</p></div>' +
         (c.tags && c.tags.length ? '<div class="charskill-tags">' + c.tags.map(function (t) { return '<span class="wiki-tag">#' + esc(t) + '</span>'; }).join("") + '</div>' : '') +
@@ -14350,7 +14368,7 @@
         '<span class="char-main">' +
           '<span class="char-name">' + esc(ch.name) +
             '<span class="rarity">' + esc(ch.rarity || "—") + '星</span>' +
-            '<span class="cclass">' + esc(ch.class || "—") + '</span></span>' +
+            '<span class="cclass">' + efClassIcon(ch.class || "", true) + '</span></span>' +
           '<span class="char-el" data-el="' + esc(el) + '"><i></i>' + esc(archLabel) + '</span>' +
           '<span class="char-tags">' + tags + '</span>' +
         '</span>' +
@@ -15675,7 +15693,7 @@
       var stars = Array(Math.max(0, Math.min(6, Number(o.rarity) || 0)) + 1).join("★");
       return '<article class="wiki-card" data-wiki-op="' + esc(o.name) + '" data-wiki-rarity="' + esc(String(o.rarity)) + '" data-wiki-class="' + esc(o.profession) + '">' +
         (o.file ? '<img src="images/characters/' + esc(o.file) + '.png" alt="' + esc(o.name) + '" loading="lazy">' : '') +
-        '<div class="wiki-body"><div class="wiki-head"><b>' + esc(o.name) + '</b><span>' + esc(stars) + '</span><span>' + esc(o.profession || "") + '</span></div>' +
+        '<div class="wiki-body"><div class="wiki-head"><b>' + esc(o.name) + '</b><span>' + esc(stars) + '</span><span>' + efClassIcon(o.profession || "", true) + '</span></div>' +
         it.skills.map(function (sk) {
           return '<div class="wiki-skill" data-wiki-skill-room="' + esc(sk.room) + '"><span class="wiki-room">' + esc(sk.room) + '</span><b>' + esc(sk.name) + '</b><span class="wiki-unlock">' + esc(sk.unlock || "初始") + '</span>' +
             '<div>' + esc(sk.desc) + '</div><div>' + (sk.tags || []).map(function (t) { return '<span class="wiki-tag">#' + esc(t) + '</span>'; }).join("") + '</div></div>';

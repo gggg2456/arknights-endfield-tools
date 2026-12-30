@@ -11525,15 +11525,11 @@
     if (greetUnlocked) return; greetUnlocked = true;
     try { var a = new Audio("audio/greet/amiya-zh.mp3"); a.muted = true; var p = a.play(); if (p && p.then) p.then(function () { try { a.pause(); } catch (e) {} }).catch(function () {}); } catch (e) {}
   }
-  document.addEventListener("pointerdown", function (ev) {
+  document.addEventListener("pointerdown", function () {
     unlockGreetAudio();
-    var box = document.getElementById("greet-box");
-    if (box && !box.hidden && !greetPlaying) speakGreeting();
   }, true);
   document.addEventListener("keydown", function () {
     unlockGreetAudio();
-    var box = document.getElementById("greet-box");
-    if (box && !box.hidden && !greetPlaying) speakGreeting();
   }, true);
   function stopGreetAudio() { greetPlaying = false; if (greetAudio) { try { greetAudio.pause(); greetAudio.currentTime = 0; } catch (e) {} } greetSetState(""); }
   function speakGreeting() {
@@ -11570,7 +11566,9 @@
     var box = document.getElementById("greet-box"); if (!box) return;
     refreshGreetUI();
     box.hidden = false; box.setAttribute("data-game", greetGame);
-    speakGreeting();
+    // 欢迎语音不自动播放，避免被浏览器拦截后又在切换页面时被点击手势触发重播；仅在用户点击「再听一次」时播放
+    stopGreetAudio();
+    greetSetState("点击「再听一次」播放语音");
     if (greetHideTimer) clearTimeout(greetHideTimer);
     greetHideTimer = setTimeout(function () { hideGreeting(); }, 9000);
   }

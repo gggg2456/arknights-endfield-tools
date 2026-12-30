@@ -11955,6 +11955,11 @@
     switchView("home", function () { renderHome(); document.title = TITLE; }, "home");
   }
 
+  function stopVoicePlayback() {
+    try { if (window.__EF_VOICE_AUDIO__) { window.__EF_VOICE_AUDIO__.pause(); window.__EF_VOICE_AUDIO__.currentTime = 0; } } catch (e) {}
+    try { if (typeof greetAudio !== "undefined" && greetAudio) { greetAudio.pause(); greetAudio.currentTime = 0; greetPlaying = false; } } catch (e) {}
+    var st = document.getElementById("voice-page-status"); if (st) st.textContent = "点击左侧状态播放语音";
+  }
   function stopHiddenMedia() {
     try {
       var views = document.querySelectorAll("#main > .view, .view");
@@ -11984,6 +11989,8 @@
     if (NAV_VIEWS.indexOf(next) < 0) return;
     if (next !== "portal") document.body.classList.remove("portal-home"); else document.body.classList.add("portal-home");
     if (state.view === next) { updateNav(navKey || NAV_FOR_VIEW[next] || "home"); if (after) after(); return; }
+    if (next !== "voice") stopVoicePlayback();
+    if (next !== "home" && typeof hideGreeting === "function") hideGreeting();
     var cur = document.getElementById("view-" + state.view);
     var nxt = document.getElementById("view-" + next);
     if (!cur || !nxt) return;
@@ -13542,7 +13549,7 @@
   }
   var voiceSel = { arknights: { char: "amiya", lang: "", idx: 0 }, endfield: { char: "perlica", lang: "zh", idx: 0 } };
   var voiceLoading = false, voiceAudioEl = null;
-  function voiceEnsureAudio() { if (!voiceAudioEl) { voiceAudioEl = new Audio(); voiceAudioEl.preload = "auto"; } return voiceAudioEl; }
+  function voiceEnsureAudio() { if (!voiceAudioEl) { voiceAudioEl = new Audio(); voiceAudioEl.preload = "auto"; window.__EF_VOICE_AUDIO__ = voiceAudioEl; } return voiceAudioEl; }
   function voiceLoadData(cb) {
     if (window.__EF_VOICE_DATA__) { cb(); return; }
     if (voiceLoading) return; voiceLoading = true;
@@ -13584,6 +13591,7 @@
     if (it.link && !(it.audio && (it.audio[st.lang] || it.audio.zh))) { try { window.open(it.link, "_blank", "noopener"); } catch (e) {} if (status) status.textContent = "已打开外部语音合集"; return; }
     var src = it.audio && (it.audio[st.lang] || it.audio.zh); if (!src) { if (status) status.textContent = "该语种暂无官方语音"; return; }
     try { if (window.__EF_BGM_PAUSE__) window.__EF_BGM_PAUSE__(); } catch (e) {}
+    try { if (typeof greetAudio !== "undefined" && greetAudio) { greetAudio.pause(); greetAudio.currentTime = 0; greetPlaying = false; } } catch (e) {}
     var a = voiceEnsureAudio(); a.onended = function () { var el = document.getElementById("voice-page-status"); if (el) el.textContent = "播放完毕"; };
     a.ontimeupdate = null;
     a.src = src; a.currentTime = 0;
@@ -16586,10 +16594,10 @@
   boot();
   (function firstSklandPrompt() {
     try {
-      if (localStorage.getItem("ef_prompt_seen_v1") === "1") return;
-      localStorage.setItem("ef_prompt_seen_v1", "1");
-    } catch (e) { return; }
-    if (sklandState.account) return;
+      if (sessionStorage.getItem("ef_prompt_seen_v1") === "1") return;
+      sessionStorage.setItem("ef_prompt_seen_v1", "1");
+    } catch (e) {}
+    if (sklandState.account || (typeof sklandRememberToken === "function" && sklandRememberToken())) return;
     var m = document.getElementById("skland-modal");
     if (m && m.hidden) { try { openSklandModal(); } catch (e) {} }
   })();

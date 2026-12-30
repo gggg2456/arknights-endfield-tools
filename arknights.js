@@ -585,7 +585,17 @@
     return { score: score, names: names, icons: icons, strong: strong, descs: rec.skills.map(function (sk) { return String((sk && sk.desc) || ""); }) };
   }
   R.grow = function () {
-    var b = boxOps(); b.sort(function (a, c) { return (c.rarity - a.rarity) || (c.base.length - a.base.length); });
+    var brG = window.__SKLAND_BRIDGE__; var loggedG = !!(brG && brG.loggedIn && brG.loggedIn()); var hasTokG = !!(brG && brG.rememberToken && brG.rememberToken());
+    if (loggedG && hasTokG && !A.arkOps && !A.arkOpsLoading && !A.arkOpsError) { fetchArkOps(); }
+    if (loggedG && hasTokG && A.arkOpsLoading && !A.arkOps) {
+      return '<div class="ark-head riic-head"><div><h2>训练建议</h2><span class="arch-en">TRAINING ADVICE</span></div></div><div class="ark-card">正在从森空岛读取你的云端 Box（干员列表）…</div>';
+    }
+    if (!A.arkOps || !A.arkOps.length) {
+      var errG = A.arkOpsError ? ('读取云端 Box 失败：' + esc(A.arkOpsError)) : '练卡建议现在按云端森空岛 Box 推荐，请先完成森空岛同步后查看。';
+      return '<div class="ark-head riic-head"><div><h2>训练建议</h2><span class="arch-en">TRAINING ADVICE</span></div></div><div class="ark-card"><b>尚未读取到云端 Box</b><p class="ark-note">' + errG + '</p><div class="ark-toolbar">' + (loggedG ? '<button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">重新读取云端 Box</button>' : '<button class="btn-ghost" type="button" data-ark-login>森空岛同步（扫码 / 凭证）</button>') + '</div></div>';
+    }
+    var b = []; var seenB = {}; (A.arkOps || []).forEach(function (op) { var o = op && BY[op.name]; if (o && !seenB[o.name]) { o._cloudElite = op.elite; o._cloudLevel = op.level; seenB[o.name] = 1; b.push(o); } });
+    b.sort(function (a, c) { return (c.rarity - a.rarity) || (c.base.length - a.base.length); });
     var ownedN = b.length; var e2 = b.filter(function (o) { return o.rarity >= 5; }).length;
     if (!window.__ARK_SKILLS__ && !arkSkillDataError) {
       loadArkSkillData();
@@ -613,10 +623,10 @@
     }
     var listHtml = rows.length ? '<div class="ark-table-wrap"><table class="ark-table grow-table"><thead><tr><th>干员</th><th>职业</th><th>优先级</th><th>核心战斗技能（主）</th><th>基建技能（辅助）</th></tr></thead><tbody>' + rows.slice(0, 60).map(row).join("") + '</tbody></table></div>' : '<div class="ark-card">尚未设置本地 Box：请到「基建排班」手动勾选或文件导入干员。</div>';
     return '<div class="ark-head riic-head"><div><h2>训练建议</h2><span class="arch-en">TRAINING ADVICE</span></div><div class="riic-head-actions"><button class="btn-ghost" type="button" data-ark-view="riic">前往生成排班</button></div></div>' +
-      '<div class="train-summary"><div class="train-stat"><span>最近一次排班</span><b>' + (boxOps().length ? "本地 Box" : "—") + '</b><p>根据最近排班整理的培养方向</p></div><div class="train-stat"><span>布局</span><b>' + esc(A.layout || "243") + '</b><p>' + calcRoomList().length + ' 个房间</p></div><div class="train-stat"><span>已拥有 / 已精二</span><b>' + ownedN + ' / ' + e2 + '</b><p>来自本地 Box</p></div><div class="train-stat"><span>评分规则</span><b>技能为主</b><p>战斗技能 80% + 基建辅助 20%</p></div></div>' +
-      '<p class="plan-note">以干员战斗技能为核心推荐练卡优先级；基建技能只作辅助参考与同分排序参考。当前展示 ' + Math.min(rows.length, 60) + ' 条 · 只看已拥有干员。</p>' +
+      '<div class="train-summary"><div class="train-stat"><span>最近一次排班</span><b>' + (boxOps().length ? "本地 Box" : "—") + '</b><p>根据最近排班整理的培养方向</p></div><div class="train-stat"><span>布局</span><b>' + esc(A.layout || "243") + '</b><p>' + calcRoomList().length + ' 个房间</p></div><div class="train-stat"><span>已拥有 / 已精二</span><b>' + ownedN + ' / ' + e2 + '</b><p>来自云端森空岛 Box</p></div><div class="train-stat"><span>评分规则</span><b>技能为主</b><p>战斗技能 80% + 基建辅助 20%</p></div></div>' +
+      '<p class="plan-note">以干员战斗技能为核心推荐练卡优先级；基建技能只作辅助参考与同分排序参考。当前展示 ' + Math.min(rows.length, 60) + ' 条 · 数据来自云端森空岛 Box（已拥有 ' + ownedN + ' 名）。</p>' +
       '<div class="train-sections"><div class="train-sec"><span>01</span><b>干员练度扫描</b><em>' + (b.length ? "已读取 " + b.length + " 名" : "尚未导入干员数据") + '</em></div><div class="train-sec"><span>02</span><b>战斗技能分析</b><em>技能数量、效果关键词与星级</em></div><div class="train-sec"><span>03</span><b>优先级队列</b><em>技能为主，基建为辅</em></div></div>' +
-      (arkSkillDataError ? '<p class="ark-err">' + esc(arkSkillDataError) + '</p>' : '') + listHtml + '<h3 class="home-sec">编辑 Box</h3>' + boxEditor(80);
+      (arkSkillDataError ? '<p class="ark-err">' + esc(arkSkillDataError) + '</p>' : '') + listHtml;
   };
   R.check = function () {
     var b = boxOps(); var cnt = {}; b.forEach(function (o) { cnt[o.rarity] = (cnt[o.rarity] || 0) + 1; });

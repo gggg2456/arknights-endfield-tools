@@ -13761,7 +13761,7 @@
     var tiers = ["all", "6", "5", "4"];
     var shown = list.filter(function (c) { return silFilter === "all" || rar[c.name] === silFilter; });
     root.innerHTML = '<div class="ark-head"><h2>角色剪影</h2><span class="arch-en">ENDFIELD · POTENTIAL ILLUSTRATIONS</span></div>' +
-      '<p class="plan-note">收录终末地干员不同潜能的插图（当前为 TapTap 社区整理的「全面测试」潜能插图合集，每名干员 3 张）；点击图片可放大查看。2.0 新干员持续补充中。</p>' +
+      '<p class="plan-note">收录终末地干员 3 个潜能阶段的官方插图（潜能 1 / 潜能 3 / 潜能 5，图片来自 fz.wiki 官方素材库）；点击图片可放大查看。2.0 前瞻新干员以「前瞻」标记，正式上线后去掉标记。</p>' +
       '<div class="ark-toolbar sil-filters">' + tiers.map(function (t) { return '<button class="btn-ghost' + (silFilter === t ? " is-active" : "") + '" type="button" data-sil-filter="' + t + '">' + (t === "all" ? "全部" : t + "★") + '</button>'; }).join("") + '<span class="ark-muted">共 ' + shown.length + ' 名干员 · ' + shown.reduce(function (n, c) { return n + (c.images || []).length; }, 0) + ' 张潜能图</span></div>' +
       '<div class="sil-grid">' + shown.map(function (c) {
         var m = charMap[c.name] || charMap[c.name.replace(/·.*/, "")] || {};

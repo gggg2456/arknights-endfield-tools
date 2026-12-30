@@ -16590,15 +16590,7 @@
   }
   sklandRestoreProfile();
   boot();
-  (function firstSklandPrompt() {
-    try {
-      if (sessionStorage.getItem("ef_prompt_seen_v1") === "1") return;
-      sessionStorage.setItem("ef_prompt_seen_v1", "1");
-    } catch (e) {}
-    if (sklandState.account || (typeof sklandRememberToken === "function" && sklandRememberToken())) return;
-    var m = document.getElementById("skland-modal");
-    if (m && m.hidden) { try { openSklandModal(); } catch (e) {} }
-  })();
+  // 首次进入不自动弹出森空岛同步，由用户点击门户/侧边栏的森空岛同步按钮主动打开。
 })();
 </script>
 <button id="ai-fab" class="ai-fab" type="button" aria-label="打开 AI 助理" data-ai-open="1"><img id="ai-fab-img" src="images/assistant/perlica.png" alt=""><span>AI 助理</span></button>

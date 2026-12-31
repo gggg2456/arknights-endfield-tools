@@ -1137,6 +1137,7 @@
   }
   function loadLatestPv(force) {
     var KEY = "ef_pv_latest_v1"; var cached = null;
+    try { if (window.__EF_PV_DATA__ && window.__EF_PV_DATA__.pv) applyPvData(window.__EF_PV_DATA__.pv); } catch (e) {}
     try { cached = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
     if (!force && cached && cached.ts && Date.now() - cached.ts < 10 * 60 * 1000 && cached.pv) { applyPvData(cached.pv); return; }
     if (cached && cached.pv) applyPvData(cached.pv);

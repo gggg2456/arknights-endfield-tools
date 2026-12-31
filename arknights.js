@@ -343,7 +343,8 @@
     if (logged) setTimeout(loadArkHomeInfo, 0);
     var live = (window.__LIVE_WIDGET__ && window.__LIVE_WIDGET__.html) ? window.__LIVE_WIDGET__.html("arknights") : "";
     var hb = (typeof window.__EF_HOME_BANNER__ === "function") ? window.__EF_HOME_BANNER__("arknights") : "";
-    return hb + head + latestHtml + '<div id="ark-live">' + live + '</div>' + carousel + info + mods;
+    var pv = (typeof window.__EF_HOME_PV__ === "function") ? window.__EF_HOME_PV__("arknights") : "";
+    return hb + pv + head + latestHtml + '<div id="ark-live">' + live + '</div>' + carousel + info + mods;
   };
   function loadArkHomeInfo() {
     var box = document.getElementById("ark-home-info"); if (!box) return;
@@ -625,14 +626,17 @@
     function tier(x) { var p = x.total / maxScore; return p >= 0.72 ? "基建主练" : p >= 0.45 ? "推荐" : p >= 0.2 ? "可练" : "暂缓"; }
     function row(x) {
       var o = x.o; var pr = tier(x);
-      var baseHtml = (o.base || []).slice(0, 3).map(function (q) { return '<span class="grow-skill is-base"><i class="grow-skill-ico has-img">' + arkRoomIcon(q.room) + '</i><span><b>' + esc(q.name || "基建技能") + '</b><em>基建 · ' + esc(q.room || "") + '</em></span></span>'; }).join("");
-      var combatHtml = x.cs.icons.length ? x.cs.icons.slice(0, 2).map(function (ic) {
+      var baseHtml = (o.base || []).length ? (o.base || []).map(function (q) { return '<span class="grow-skill is-base"><i class="grow-skill-ico has-img">' + arkRoomIcon(q.room) + '</i><span><b>' + esc(q.name || "基建技能") + '</b><em>' + esc(q.room || "") + (q.unlock ? " · " + esc(q.unlock) : "") + '</em></span></span>'; }).join("") : '<span class="fun-note">暂无基建技能</span>';
+      var combatHtml = x.cs.icons.length ? x.cs.icons.slice(0, 3).map(function (ic) {
         var img = ic.id ? '<img class="grow-skill-img" src="https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@master/skill/skill_icon_' + esc(ic.id) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'"><i class="grow-skill-glyph">⚔</i>' : '<i class="grow-skill-glyph">⚔</i>';
         return '<span class="grow-skill is-combat"><i class="grow-skill-ico has-img">' + img + '</i><span><b>' + esc(ic.name) + '</b><em>战斗技能</em></span></span>';
       }).join("") : '<span class="fun-note">暂无战斗技能数据</span>';
-      return '<tr><td><span class="grow-op"><img class="grow-ava" src="' + esc(o.avatar || "") + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span><b>' + o.rarity + '★ ' + esc(o.name) + '</b><em>' + esc(o.profession) + '</em></span></span></td><td>' + arkClassIcon(o.profession) + ' <span>' + esc(o.profession) + '</span></td><td><b class="grow-tier is-' + (pr === "基建主练" ? "top" : pr === "推荐" ? "good" : pr === "可练" ? "mid" : "low") + '">' + pr + '</b></td><td><div class="grow-skills">' + (baseHtml || '<span class="fun-note">暂无基建技能</span>') + '</div><em class="grow-reason">主：基建效率约 +' + x.pct.toFixed(0) + '% / ' + (o.base || []).length + ' 个技能</em></td><td><div class="grow-skills">' + combatHtml + '</div><em class="grow-reason">辅：战斗技能仅作次要参考</em></td></tr>';
+      var lvTxt = (isFinite(x.o._cloudLevel) && x.o._cloudLevel > 0) ? (' · Lv.' + x.o._cloudLevel) : "";
+      var elTxt = x.o._cloudElite === 2 ? " · 精二" : x.o._cloudElite === 1 ? " · 精一" : "";
+      return '<article class="grow-card"><div class="grow-card-head"><img class="grow-ava" src="' + esc(o.avatar || "") + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><div class="grow-card-title"><b>' + o.rarity + '★ ' + esc(o.name) + '</b><em>' + arkClassIcon(o.profession) + esc(o.profession) + lvTxt + elTxt + '</em></div><span class="grow-tier is-' + (pr === "基建主练" ? "top" : pr === "推荐" ? "good" : pr === "可练" ? "mid" : "low") + '">' + pr + '</span></div>' +
+        '<div class="grow-card-body"><div class="grow-col is-base"><h4>基建技能（主）<small>约 +' + x.pct.toFixed(0) + '% · ' + (o.base || []).length + ' 个</small></h4><div class="grow-skills">' + baseHtml + '</div></div><div class="grow-col is-combat"><h4>战斗技能（辅）<small>次要参考</small></h4><div class="grow-skills">' + combatHtml + '</div></div></div></article>';
     }
-    var listHtml = rows.length ? '<div class="ark-table-wrap"><table class="ark-table grow-table"><thead><tr><th>干员</th><th>职业</th><th>优先级</th><th>基建技能（主 · 官方图标）</th><th>战斗技能（辅）</th></tr></thead><tbody>' + rows.slice(0, 80).map(row).join("") + '</tbody></table></div>' : '<div class="ark-card">云端 Box 里的干员都已练满，暂无需要继续培养的干员。</div>';
+    var listHtml = rows.length ? '<div class="grow-cards">' + rows.slice(0, 80).map(row).join("") + '</div>' : '<div class="ark-card">云端 Box 里的干员都已练满，暂无需要继续培养的干员。</div>';
     return '<div class="ark-head riic-head"><div><h2>训练建议</h2><span class="arch-en">TRAINING ADVICE</span></div><div class="riic-head-actions"><button class="btn-ghost" type="button" data-ark-view="riic">前往生成排班</button></div></div>' +
       '<div class="train-summary"><div class="train-stat"><span>云端 Box</span><b>' + rawN + ' 名</b><p>来自森空岛同步</p></div><div class="train-stat"><span>可培养</span><b>' + rows.length + ' 名</b><p>未练 / 练一半</p></div><div class="train-stat"><span>已练满隐藏</span><b>' + maxedN + ' 名</b><p>满级满精英化不再显示</p></div><div class="train-stat"><span>评分规则</span><b>基建为主</b><p>基建技能为主，战斗技能为辅</p></div></div>' +
       '<p class="plan-note">以基建技能为核心推荐练卡优先级（基建效率 + 官方设施图标），战斗技能只作次要参考；已练满干员自动隐藏。当前展示 ' + Math.min(rows.length, 80) + ' 条 · 数据来自云端森空岛 Box（已拥有 ' + rawN + ' 名）。</p>' +

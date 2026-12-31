@@ -2368,6 +2368,38 @@
   .grow-room-ico{width:20px;height:20px}
   .ark-cls-ico{margin-right:2px}
 
+
+  .home-pv{margin:12px 0 18px}
+  .home-pv-card{border:1px solid var(--line);background:var(--panel);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:0;overflow:hidden}
+  .home-pv-cover{position:relative;background:#08090b;min-height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .home-pv-cover img{width:100%;height:100%;min-height:220px;max-height:320px;object-fit:cover;display:block}
+  .home-pv-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #FFD54A;background:rgba(0,0,0,.72);color:#FFD54A;font:12px var(--mono);padding:10px 16px;cursor:pointer;white-space:nowrap}
+  .home-pv-play:hover{background:rgba(0,0,0,.9)}
+  .home-pv-frame{width:100%;height:100%;min-height:260px;aspect-ratio:16/9;border:0;display:block}
+  .home-pv-body{padding:16px;display:flex;flex-direction:column;justify-content:center;gap:6px}
+  .home-pv-body h3{margin:0;font-size:16px;line-height:1.5}
+  .home-pv-body p{margin:0;font-size:12px;line-height:1.7;color:var(--text2)}
+  .home-pv-link{font:11px var(--mono);color:var(--accent);text-decoration:none;margin-top:4px}
+  .grow-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+  .grow-card{border:1px solid var(--line);background:var(--panel);padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .grow-card-head{display:flex;align-items:center;gap:9px;min-width:0}
+  .grow-card-head .grow-ava{width:46px;height:46px;flex:0 0 46px}
+  .grow-card-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .grow-card-title b{font-size:14px;line-height:1.3}
+  .grow-card-title em{font:10px var(--mono);color:var(--dim);font-style:normal;display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+  .grow-card-body{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grow-col{min-width:0;border:1px solid var(--line);background:var(--panel2);padding:8px}
+  .grow-col.is-base{border-color:rgba(255,213,74,.4)}
+  .grow-col h4{margin:0 0 6px;font-size:11px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .grow-col h4 small{font:9px var(--mono);color:var(--dim);font-weight:400}
+  .grow-col .grow-skills{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+  .grow-col .grow-skill{width:100%;min-width:0;max-width:none;flex-wrap:nowrap;align-items:flex-start}
+  .grow-col .grow-skill>span:last-child{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .grow-col .grow-skill b{white-space:normal;line-height:1.4;word-break:break-word}
+  .grow-col .grow-skill em{white-space:normal;line-height:1.4}
+  @media (max-width:900px){.grow-cards{grid-template-columns:1fr}.home-pv-card{grid-template-columns:1fr}}
+  @media (max-width:560px){.grow-card-body{grid-template-columns:1fr}}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -11213,6 +11245,7 @@
         '</div>' +
       '<div class="fx-event-bar" id="event-board"></div>' +
       '<div id="home-live">' + liveWidgetHTML("endfield") + '</div>' +
+      homePvHTML("endfield") +
       '<section class="home-v20"><h2 class="home-sec">终末地 2.0 官方资源汇总 <span class="v20-live-note">官方 B 站动态 · 9 张长图</span></h2>' + version20OfficialHTML() + '<p class="ark-note">仅保留官方资源汇总图片；正式版本上线后如官方内容有变会再更新，下一版本开放后再整理下一期。</p></section>' +
       '<h2 class="home-sec">森空岛账号 · 理智 / 基建</h2><div id="home-skland">' + homeSklandHTML() + '</div>' +
       '<div id="fx-carousel" class="fx-carousel" aria-label="六大流派透视轮播"><div class="fx-carousel-bg"></div><div class="fx-carousel-stage"></div><div class="fx-carousel-tabs"></div><div class="fx-carousel-nav"><button type="button" data-fx-carousel="prev">‹</button><button type="button" data-fx-carousel="next">›</button></div></div>' +
@@ -11228,6 +11261,16 @@
       '<p>本项目不再提供养成资源计算功能</p></div>';
     root.innerHTML = html;
   }
+
+  var HOME_PVS = {
+    endfield: { key: "endfield", bv: "BV1wD2KzxEMY", title: "《明日方舟：终末地》2.0全面革新「苍白的终结者」版本概念CG", desc: "2.0 全面革新「苍白的终结者」官方版本概念 CG · 明日方舟终末地官方", img: "images/pv/endfield.jpg" },
+    arknights: { key: "arknights", bv: "BV1bZ2DzbEPD", title: "《明日方舟》SideStory「再造霸迩萨」活动宣传 PV", desc: "SideStory「再造霸迩萨」官方活动宣传 PV · 明日方舟官方", img: "images/pv/arknights.jpg" }
+  };
+  function homePvHTML(game) {
+    var v = HOME_PVS[game]; if (!v) return "";
+    return '<section class="home-pv"><h2 class="home-sec">最新宣传 PV <span class="v20-live-note">官方视频</span></h2><div class="home-pv-card" data-pv-card="' + esc(v.key) + '"><div class="home-pv-cover"><img src="' + esc(v.img) + '" alt="' + esc(v.title) + '" loading="lazy"><button class="home-pv-play" type="button" data-pv-play="' + esc(v.bv) + '">▶ 播放宣传 PV</button></div><div class="home-pv-body"><span class="v20-tag">OFFICIAL PV</span><h3>' + esc(v.title) + '</h3><p>' + esc(v.desc) + '</p><a class="home-pv-link" href="https://www.bilibili.com/video/' + esc(v.bv) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div></div></section>';
+  }
+  window.__EF_HOME_PV__ = homePvHTML;
 
   /* ---------- 详情页 ---------- */
   function openArch(id) {
@@ -13450,6 +13493,16 @@
         efWar.seasonId = String((act || seasons[seasons.length - 1] || {}).id || "");
         efWar.weekId = "";
       }
+      if (seasons.length && !efWar.restored && sklandRememberToken()) {
+        efWar.restored = true;
+        sklandApi("/session/restore", { method: "POST", body: { token: sklandRememberToken(), game: "endfield" } }).then(function (d2) {
+          var od = (d2 && d2.operatorDetails) || []; var mp = {};
+          try { mp = JSON.parse(localStorage.getItem("ef_charid_map_v1") || "{}"); } catch (e3) {}
+          od.forEach(function (op) { if (!op || !op.name) return; var cc = charIndex[op.name]; if (cc && op.charId) { cc.charId = String(op.charId); cc.id = String(op.charId); } if (op.charId) mp[op.name] = String(op.charId); if (cc && op.weapon) cc.weapon = op.weapon; });
+          try { localStorage.setItem("ef_charid_map_v1", JSON.stringify(mp)); } catch (e3) {}
+          if (state.view === "fun") renderEndfieldFun();
+        }).catch(function () {});
+      }
       if (state.view === "fun") renderEndfieldFun();
     }).catch(function (e) {
       efWar.loading = false;
@@ -14183,6 +14236,8 @@
     var el = document.getElementById(rootId); if (el) el.innerHTML = gachaResultHTML(game, data);
   };
   document.addEventListener("click", function (e) {
+    var pvBtn = e.target && e.target.closest ? e.target.closest("[data-pv-play]") : null;
+    if (pvBtn) { var bv = pvBtn.getAttribute("data-pv-play") || ""; var card = pvBtn.closest(".home-pv-card"); var cover = card ? card.querySelector(".home-pv-cover") : null; if (cover && bv) { cover.innerHTML = '<iframe class="home-pv-frame" src="https://player.bilibili.com/player.html?bvid=' + encodeURIComponent(bv) + '&page=1&high_quality=1&autoplay=1" allowfullscreen loading="lazy"></iframe>'; } return; }
     var v20b = e.target && e.target.closest ? e.target.closest("[data-v20-img]") : null;
     if (v20b) {
       var vm = document.getElementById("v20-modal");

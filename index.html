@@ -11266,9 +11266,33 @@
     endfield: { key: "endfield", bv: "BV1wD2KzxEMY", title: "《明日方舟：终末地》2.0全面革新「苍白的终结者」版本概念CG", desc: "2.0 全面革新「苍白的终结者」官方版本概念 CG · 明日方舟终末地官方", img: "images/pv/endfield.jpg" },
     arknights: { key: "arknights", bv: "BV1bZ2DzbEPD", title: "《明日方舟》SideStory「再造霸迩萨」活动宣传 PV", desc: "SideStory「再造霸迩萨」官方活动宣传 PV · 明日方舟官方", img: "images/pv/arknights.jpg" }
   };
+  function applyPvData(pv) {
+    if (!pv || typeof pv !== "object") return;
+    Object.keys(pv).forEach(function (game) {
+      var d = pv[game]; if (!d || !d.bvid) return;
+      var card = document.querySelector('.home-pv-card[data-pv-card="' + game + '"]'); if (!card) return;
+      var img = card.querySelector(".home-pv-cover img");
+      if (img && d.pic) { img.src = d.pic; img.alt = d.title || ""; }
+      var h = card.querySelector(".home-pv-body h3"); if (h && d.title) h.textContent = d.title;
+      var p = card.querySelector(".home-pv-body p"); if (p && d.desc) p.textContent = d.desc.slice(0, 120);
+      var a = card.querySelector(".home-pv-link"); if (a) a.href = d.url || ("https://www.bilibili.com/video/" + d.bvid + "/");
+      var b = card.querySelector("[data-pv-play]"); if (b) b.setAttribute("data-pv-play", d.bvid);
+      card.setAttribute("data-pv-bvid", d.bvid);
+    });
+  }
+  function loadLatestPv(force) {
+    var KEY = "ef_pv_latest_v1"; var cached = null;
+    try { cached = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+    if (!force && cached && cached.ts && Date.now() - cached.ts < 10 * 60 * 1000 && cached.pv) { applyPvData(cached.pv); return; }
+    if (cached && cached.pv) applyPvData(cached.pv);
+    fetch("/api/pv?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok && j.pv && Object.keys(j.pv).length) { try { localStorage.setItem(KEY, JSON.stringify({ ts: Date.now(), pv: j.pv })); } catch (e) {} applyPvData(j.pv); }
+    }).catch(function () {});
+  }
   function homePvHTML(game) {
     var v = HOME_PVS[game]; if (!v) return "";
-    return '<section class="home-pv"><h2 class="home-sec">最新宣传 PV <span class="v20-live-note">官方视频</span></h2><div class="home-pv-card" data-pv-card="' + esc(v.key) + '"><div class="home-pv-cover"><img src="' + esc(v.img) + '" alt="' + esc(v.title) + '" loading="lazy"><button class="home-pv-play" type="button" data-pv-play="' + esc(v.bv) + '">▶ 播放宣传 PV</button></div><div class="home-pv-body"><span class="v20-tag">OFFICIAL PV</span><h3>' + esc(v.title) + '</h3><p>' + esc(v.desc) + '</p><a class="home-pv-link" href="https://www.bilibili.com/video/' + esc(v.bv) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div></div></section>';
+    setTimeout(function () { if (typeof loadLatestPv === "function") loadLatestPv(false); }, 30);
+    return '<section class="home-pv"><h2 class="home-sec">最新宣传 PV <span class="v20-live-note" data-pv-live-note>官方视频 · 自动更新</span></h2><div class="home-pv-card" data-pv-card="' + esc(v.key) + '"><div class="home-pv-cover"><img src="' + esc(v.img) + '" alt="' + esc(v.title) + '" loading="lazy"><button class="home-pv-play" type="button" data-pv-play="' + esc(v.bv) + '">▶ 播放宣传 PV</button></div><div class="home-pv-body"><span class="v20-tag">OFFICIAL PV</span><h3>' + esc(v.title) + '</h3><p>' + esc(v.desc) + '</p><a class="home-pv-link" href="https://www.bilibili.com/video/' + esc(v.bv) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div></div></section>';
   }
   window.__EF_HOME_PV__ = homePvHTML;
 

@@ -565,7 +565,7 @@
   function loadArkSkillData() {
     if (window.__ARK_SKILLS__ || arkSkillDataLoading) return;
     arkSkillDataLoading = true;
-    var sc = document.createElement("script"); sc.src = "arknights-skill-data.js?v=20261229a";
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-skill-data.js?v=20261229a";
     sc.onload = function () { arkSkillDataLoading = false; if (A.view === "grow") render("grow"); };
     sc.onerror = function () { arkSkillDataLoading = false; arkSkillDataError = "干员技能数据加载失败，请刷新页面重试"; if (A.view === "grow") render("grow"); };
     document.body.appendChild(sc);
@@ -1027,7 +1027,7 @@
   function loadArkPacksData() {
     if (window.__ARK_PACKS__ || arkPacksLoading) return;
     arkPacksLoading = true;
-    var sc = document.createElement("script");
+    var sc = document.createElement("script"); sc.charset = "utf-8";
     sc.src = "arknights-packs-data.js?v=20261225d";
     sc.onload = function () { arkPacksLoading = false; if (A.view === "mat" && A.matTab === "pack") render("mat"); };
     sc.onerror = function () { arkPacksLoading = false; };
@@ -1499,12 +1499,12 @@
   function loadArkFunData() {
     if (window.__ARK_FUN__ || arkFunDataLoading) return;
     arkFunDataLoading = true;
-    var sc = document.createElement("script");
+    var sc = document.createElement("script"); sc.charset = "utf-8";
     sc.src = "arknights-fun-data.js?v=20261225b";
     sc.onload = function () {
       arkFunDataLoading = false;
       if (window.__ARK_FUN_IMGS__) { if (A.view === "fun") render("fun"); return; }
-      var si = document.createElement("script"); si.src = "arknights-fun-images.js?v=20261227a";
+      var si = document.createElement("script"); si.charset = "utf-8"; si.src = "arknights-fun-images.js?v=20261227a";
       si.onload = function () { if (A.view === "fun") render("fun"); };
       si.onerror = function () { if (A.view === "fun") render("fun"); };
       document.body.appendChild(si);
@@ -1541,7 +1541,7 @@
   function loadArkGalleryData(cb, force) {
     if (window.__ARK_GALLERY__ && !force) { if (cb) cb(); return; }
     if (arkGalleryLoading) return; arkGalleryLoading = true;
-    var sc = document.createElement("script"); sc.src = "arknights-gallery-data.js?v=20261225g" + (force ? "&t=" + Date.now() : "");
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-gallery-data.js?v=20261225g" + (force ? "&t=" + Date.now() : "");
     sc.onload = function () { arkGalleryLoading = false; if (A.view === "gallery") render("gallery"); };
     sc.onerror = function () { arkGalleryLoading = false; if (A.view === "gallery") render("gallery"); };
     document.body.appendChild(sc);
@@ -1602,7 +1602,7 @@
     var seq = ++arkPrtsSeq; var cbn = "__arkPrtsCb" + seq; var done = false;
     function finish(res) { if (done) return; done = true; try { delete window[cbn]; } catch (e) {} var sc = document.getElementById("ark-prts-" + seq); if (sc) sc.remove(); cb(res); }
     window[cbn] = function (j) { finish(j); };
-    var sc = document.createElement("script"); sc.id = "ark-prts-" + seq;
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.id = "ark-prts-" + seq;
     sc.src = "https://prts.wiki/api.php?action=parse&page=" + encodeURIComponent(title) + "&prop=text&format=json&formatversion=2&origin=*&callback=" + cbn;
     sc.onerror = function () { finish(null); };
     sc.onload = function () { setTimeout(function () { finish(null); }, 1500); };
@@ -1668,7 +1668,7 @@
   function loadArkEnemyData(cb) {
     if (window.__ARK_ENEMY__) { if (cb) cb(); return; }
     if (arkEncyLoading) return; arkEncyLoading = true;
-    var sc = document.createElement("script"); sc.src = "arknights-enemy-data.js?v=20261226c";
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-enemy-data.js?v=20261226c";
     sc.onload = function () { arkEncyLoading = false; if (A.view === "encyclopedia") render("encyclopedia"); };
     sc.onerror = function () { arkEncyLoading = false; if (A.view === "encyclopedia") render("encyclopedia"); };
     document.body.appendChild(sc);
@@ -1702,14 +1702,14 @@
   var arkStageLoading = false, arkStoryLoading = false;
   function loadArkStageData() {
     if (window.__ARK_STAGES__ || arkStageLoading) return; arkStageLoading = true;
-    var sc = document.createElement("script"); sc.src = "arknights-stage-data.js?v=20261226c";
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-stage-data.js?v=20261226c";
     sc.onload = function () { arkStageLoading = false; if (A.view === "stages") render("stages"); };
     sc.onerror = function () { arkStageLoading = false; if (A.view === "stages") render("stages"); };
     document.body.appendChild(sc);
   }
   function loadArkStoryData() {
     if (window.__ARK_STORY__ || arkStoryLoading) return; arkStoryLoading = true;
-    var sc = document.createElement("script"); sc.src = "arknights-story-data.js?v=20261226c";
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-story-data.js?v=20261226c";
     sc.onload = function () { arkStoryLoading = false; if (A.view === "story") render("story"); };
     sc.onerror = function () { arkStoryLoading = false; if (A.view === "story") render("story"); };
     document.body.appendChild(sc);
@@ -1743,7 +1743,7 @@
   function loadArkSkinData(cb) {
     if (window.__ARK_SKINS__) { if (cb) cb(); return; }
     if (arkSkinLoading) return; arkSkinLoading = true;
-    var sc = document.createElement("script"); sc.src = "arknights-skin-data.js?v=20261226d";
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-skin-data.js?v=20261226d";
     sc.onload = function () { arkSkinLoading = false; if (cb) cb(); else if (A.view === "skins") render("skins"); else if (A.view === "home") render("home"); };
     sc.onerror = function () { arkSkinLoading = false; if (A.view === "skins") render("skins"); };
     document.body.appendChild(sc);
@@ -1768,7 +1768,7 @@
   function loadArkCharSkillData() {
     if (window.__ARK_SKILLS__ || arkSkillLoading) { if (window.__ARK_SKILLS__ && A.view === "charskills") render("charskills"); return; }
     arkSkillLoading = true;
-    var sc = document.createElement("script"); sc.src = "arknights-skill-data.js?v=20261226c";
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-skill-data.js?v=20261226c";
     sc.onload = function () { arkSkillLoading = false; if (A.view === "charskills") render("charskills"); };
     sc.onerror = function () { arkSkillLoading = false; if (A.view === "charskills") render("charskills"); };
     document.body.appendChild(sc);

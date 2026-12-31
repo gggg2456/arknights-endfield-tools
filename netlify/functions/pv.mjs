@@ -9,7 +9,7 @@ let cache = { ts: 0, data: null };
 const PV_RE = /PV|宣传|概念CG|版本|定档|活动|先导|预告|特别节目/i;
 
 function cors(origin) {
-  const allowed = ["https://arknights-endfield-tools-i26e.netlify.app", "https://resilient-kangaroo-7e467d.netlify.app", "https://gggg2456.github.io", "https://arknights-endfield-tools-9wlz.netlify.app", "https://endfield-comps-17.netlify.app"];
+  const allowed = ["https://arknights-endfield-tools-epos.netlify.app", "https://arknights-endfield-tools-i26e.netlify.app", "https://resilient-kangaroo-7e467d.netlify.app", "https://gggg2456.github.io", "https://arknights-endfield-tools-9wlz.netlify.app", "https://endfield-comps-17.netlify.app"];
   let ok = allowed.includes(origin) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin || "");
   return ok ? origin : allowed[0];
 }

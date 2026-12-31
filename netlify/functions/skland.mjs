@@ -8,10 +8,11 @@ import { getStore } from "@netlify/blobs";
 // deploy-trigger: gacha+ark-info+endfield-sanity
 
 const store = getStore({ name: "skland", consistency: "strong" });
+const authStore = getStore({ name: "site-auth", consistency: "strong" });
 const TTL = 10 * 60 * 1000;
 const REMEMBER_TTL = 30 * 24 * 3600 * 1000;
 const core = createSklandCore({ statelessQr: true, onSession: async (s) => ({ rememberToken: await makeRemember(s) }) });
-const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget", "/api/skland/gacha", "/api/skland/ark-info", "/api/skland/ark-token", "/api/skland/ark-garrison", "/api/skland/endfield-war-echoes"];
+const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget", "/api/skland/gacha", "/api/skland/ark-info", "/api/skland/ark-token", "/api/skland/ark-garrison", "/api/skland/endfield-war-echoes", "/api/skland/cloud-get", "/api/skland/cloud-save"];
 const REMEMBER_RE = /^[0-9a-f-]{20,60}$/i;
 async function makeRemember(s) {
   if (!s || !s.cred || !s.token) return "";
@@ -28,6 +29,19 @@ async function getRemember(token) {
     return v;
   } catch { return null; }
 }
+
+async function siteAccountByToken(tok) {
+  if (!tok) return null;
+  try {
+    const sess = await authStore.get("sess:" + String(tok), { type: "json" });
+    if (!sess || !sess.email || (sess.exp && sess.exp < Date.now())) return null;
+    const ukey = "user:" + crypto.createHash("sha256").update(String(sess.email).trim().toLowerCase()).digest("hex");
+    const u = await authStore.get(ukey, { type: "json" });
+    if (!u) return null;
+    return { email: String(sess.email).trim().toLowerCase(), nick: u.nick || "" };
+  } catch (e) { return null; }
+}
+function cloudSklandKey(email) { return "sklandcloud:" + crypto.createHash("sha256").update(String(email)).digest("hex"); }
 
 function allowOrigin(origin) {
   if (origin === "https://gggg2456.github.io" || origin === "https://gilded-vacherin-d51c84.netlify.app" || origin === "https://endfield-comps-17.netlify.app" || origin === "https://arknights-endfield-tools-9wlz.netlify.app" || origin === "https://resilient-kangaroo-7e467d.netlify.app" || origin === "https://arknights-endfield-tools-i26e.netlify.app" || origin === "https://endfield-comps-17.netlify.app") return origin;
@@ -551,6 +565,36 @@ async function handleQr(request, url, path, origin) {
         currentTs: info.currentTs || null
       } }, origin);
     } catch (e) { return json(502, { error: "获取明日方舟森空岛信息失败，请稍后重试" }, origin); }
+  }
+  if (path === "/api/skland/cloud-get" && request.method === "POST") {
+    const b0 = await request.json().catch(() => ({}));
+    const acc = await siteAccountByToken(b0.siteToken || (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
+    if (!acc) return json(401, { error: "请先登录站内账号，才能读取云端森空岛同步信息" }, origin);
+    let rec = null; try { rec = await store.get(cloudSklandKey(acc.email), { type: "json" }); } catch {}
+    const games = (rec && rec.games) || {};
+    return json(200, { ok: true, games, updatedAt: (rec && rec.updatedAt) || 0, account: { email: acc.email, nick: acc.nick } }, origin);
+  }
+  if (path === "/api/skland/cloud-save" && request.method === "POST") {
+    const b0 = await request.json().catch(() => ({}));
+    const acc = await siteAccountByToken(b0.siteToken || (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
+    if (!acc) return json(401, { error: "请先登录站内账号，才能保存云端森空岛同步信息" }, origin);
+    const games = {};
+    let rec = null; try { rec = await store.get(cloudSklandKey(acc.email), { type: "json" }); } catch {}
+    if (rec && rec.games) Object.assign(games, rec.games);
+    const g = String(b0.game || "").trim();
+    if (b0.rememberToken && (g === "endfield" || g === "arknights")) {
+      const rem = await getRemember(String(b0.rememberToken));
+      if (!rem) return json(400, { error: "森空岛同步凭证已失效，请重新同步" }, origin);
+      games[g] = { rememberToken: String(b0.rememberToken), updatedAt: Date.now() };
+    } else if (g === "both" && b0.tokens && typeof b0.tokens === "object") {
+      for (const k of ["endfield", "arknights"]) {
+        if (b0.tokens[k]) { const rem = await getRemember(String(b0.tokens[k])); if (rem) games[k] = { rememberToken: String(b0.tokens[k]), updatedAt: Date.now() }; }
+      }
+    } else {
+      return json(400, { error: "缺少同步信息" }, origin);
+    }
+    await store.setJSON(cloudSklandKey(acc.email), { email: acc.email, games, updatedAt: Date.now() });
+    return json(200, { ok: true, games, updatedAt: Date.now() }, origin);
   }
   if (path === "/api/skland/session/restore" && request.method === "POST") {
     const body = await readBody(request);

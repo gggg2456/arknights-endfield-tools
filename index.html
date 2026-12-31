@@ -2405,6 +2405,43 @@
   .home-v20,.home-pv{content-visibility:auto;contain-intrinsic-size:auto 320px}
   .v20-official-thumb,.sil-thumb{content-visibility:auto;contain-intrinsic-size:auto 120px}
 
+
+  @media (max-width:679px){
+    html,body{max-width:100%;overflow-x:hidden}
+    body{font-size:13px}
+    #main{padding-left:0!important;padding-right:0!important}
+    .view{padding-left:10px!important;padding-right:10px!important}
+    .ark-head{flex-wrap:wrap;gap:4px}
+    .ark-head h2{font-size:18px}
+    .plan-note{font-size:11px;line-height:1.6}
+    .ark-toolbar{gap:6px}
+    .ark-toolbar select,.ark-toolbar input,.ark-picker input,.ark-toolbar input[type=text],select,textarea,input{font-size:16px}
+    .home-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .home-quick{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    .home-pv-card{grid-template-columns:1fr!important}
+    .home-pv-cover{min-height:170px}
+    .home-pv-cover img{min-height:170px;max-height:220px}
+    .home-pv-body{padding:12px}
+    .home-pv-body h3{font-size:14px}
+    .sil-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}
+    .sil-title b{font-size:13px}
+    .sil-thumb img{height:38px}
+    .v20-grid{grid-template-columns:1fr!important}
+    .v20-official-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    .v20-official-thumb img{height:150px}
+    .grow-cards{grid-template-columns:1fr!important}
+    .grow-card{padding:10px}
+    .grow-card-body{grid-template-columns:1fr!important}
+    .ark-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .ark-table{min-width:560px}
+    .fun-ops{gap:6px}
+    .fun-war-op{width:104px}
+    .modal-box{max-width:96vw!important;max-height:94vh;overflow:auto}
+    .admin-sidebar{max-width:82vw}
+    .ai-fab{right:10px;bottom:10px}
+    button,.btn-ghost,.nav-item{min-height:36px}
+  }
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -10189,7 +10226,31 @@
   var SKLAND_REMEMBER_KEY = "ef_remember_session";
   function sklandRememberKey() { return currentGame === "arknights" ? "ef_remember_session_ark" : SKLAND_REMEMBER_KEY; }
   function sklandRememberToken() { try { return localStorage.getItem(sklandRememberKey()) || ""; } catch (e) { return ""; } }
-  function sklandSaveRemember(tok) { try { if (tok) { localStorage.setItem(sklandRememberKey(), String(tok)); if (sklandAccountMode() === "shared") localStorage.setItem(currentGame === "arknights" ? SKLAND_REMEMBER_KEY : "ef_remember_session_ark", String(tok)); } } catch (e) {} }
+  function sklandSaveRemember(tok) { try { if (tok) { localStorage.setItem(sklandRememberKey(), String(tok)); if (sklandAccountMode() === "shared") localStorage.setItem(currentGame === "arknights" ? SKLAND_REMEMBER_KEY : "ef_remember_session_ark", String(tok)); } } catch (e) {} if (tok) sklandCloudPush(currentGame, tok); }
+  function sklandCloudPush(game, tok) {
+    if (!tok || typeof siteLoggedIn !== "function" || !siteLoggedIn()) return;
+    try { sklandApi("/cloud-save", { method: "POST", body: { siteToken: siteSession().token, game: game === "arknights" ? "arknights" : "endfield", rememberToken: String(tok) } }).then(function () {}).catch(function () {}); } catch (e) {}
+  }
+  var sklandCloudPulling = false;
+  function sklandCloudPull() {
+    if (sklandCloudPulling || typeof siteLoggedIn !== "function" || !siteLoggedIn()) return;
+    sklandCloudPulling = true;
+    sklandApi("/cloud-get", { method: "POST", body: { siteToken: siteSession().token } }).then(function (j) {
+      sklandCloudPulling = false;
+      var g = (j && j.games) || {};
+      var changed = false;
+      if (g.endfield && g.endfield.rememberToken) { try { localStorage.setItem(SKLAND_REMEMBER_KEY, String(g.endfield.rememberToken)); } catch (e) {} changed = true; }
+      if (g.arknights && g.arknights.rememberToken) { try { localStorage.setItem("ef_remember_session_ark", String(g.arknights.rememberToken)); } catch (e) {} changed = true; }
+      if (changed) {
+        if (currentGame === "arknights" && g.arknights) localStorage.setItem(sklandRememberKey(), String(g.arknights.rememberToken));
+        if (currentGame === "endfield" && g.endfield) localStorage.setItem(sklandRememberKey(), String(g.endfield.rememberToken));
+        showToast("已从站内账号恢复云端森空岛同步信息");
+        try { sklandRestoreProfile(); } catch (e) {}
+        if (sklandRememberToken() && typeof sklandTryAutoRestore === "function") setTimeout(function () { sklandTryAutoRestore(); }, 200);
+      }
+    }).catch(function () { sklandCloudPulling = false; });
+  }
+  window.__SKL_CLOUD_PULL__ = sklandCloudPull;
   function sklandAccountMode() { try { return localStorage.getItem("ef_skland_account_mode") === "shared" ? "shared" : "separate"; } catch (e) { return "separate"; } }
   function sklandAccountModeLabel() { return sklandAccountMode() === "shared" ? "结合共用同一账号" : "分开登录（两游戏各自账号）"; }
   function sklandTryAutoRestore() {
@@ -12848,7 +12909,7 @@
   }
   function siteLoggedIn() { var s = siteSession(); return !!(s && s.token && s.account && s.account.email); }
   function siteCurrentAccount() { var s = siteSession(); return s && s.account ? s.account : null; }
-  function siteSaveSession(token, account) { try { var now = Date.now(); localStorage.setItem(SITE_SESSION_KEY, JSON.stringify({ token: token, account: account, at: now, exp: now + SITE_SESSION_TTL })); } catch (e) {} }
+  function siteSaveSession(token, account) { try { var now = Date.now(); localStorage.setItem(SITE_SESSION_KEY, JSON.stringify({ token: token, account: account, at: now, exp: now + SITE_SESSION_TTL })); } catch (e) {} setTimeout(function () { if (typeof sklandCloudPull === "function") sklandCloudPull(); }, 0); }
   function siteClearSession() { try { localStorage.removeItem(SITE_SESSION_KEY); } catch (e) {} }
   function siteApi(path, opts) {
     opts = opts || {}; var s = siteSession(); var payload = Object.assign({}, opts.body || {}, (s && s.token ? { token: s.token } : {}));
@@ -14046,6 +14107,7 @@
   window.__EF_OPEN_SHARE_CARD__ = openShareCard;
   window.__EF_SHARE__ = siteShare;
   function renderPortal() {
+    if (state.data) { try { if (!document.querySelector("#roster-block table")) renderRoster(state.data); if (!document.querySelector("#cc-block .cc-card")) renderCC(state.data); renderChangelog(state.data); updateBoxBars(); } catch (e) {} }
     document.body.classList.add("portal-home");
     try {
       var ph = document.querySelector(".site-head"); if (ph) {
@@ -16413,11 +16475,9 @@
     renderHome();
     renderPortal();
     startEventCountdown();
-    renderComps();
-    renderRoster(data);
-    renderCC(data);
-    renderChangelog(data);
-    updateBoxBars();
+    var initialView = state.view || "portal";
+    if (initialView === "portal") { renderRoster(data); renderCC(data); renderChangelog(data); updateBoxBars(); }
+    if (initialView === "comps") renderComps(); else if (initialView === "arch" && state.arch) openArch(state.arch.id); else if (initialView === "chars") openChars(); else if (initialView === "inventory") renderInventory(); else if (initialView === "blueprints") renderBlueprints(); else if (initialView === "riic") renderRiic(); else if (initialView === "gacha") renderGacha(); else if (initialView === "fun") renderEndfieldFun(); else if (initialView === "map") renderMapView(); else if (initialView === "music") renderMusicView("endfield"); else if (initialView === "voice") renderVoicePage(document.getElementById("voice-root"), "endfield"); else if (initialView === "outpost") renderOutpostView(); else if (initialView === "encyclopedia") renderEncyclopediaView(); else if (initialView === "charskills") renderCharSkillsView();
     if (state.view === "arch" && state.arch) {
       var still = (data.archetypes || []).some(function (a) { return a.id === state.arch.id; });
       if (still) openArch(state.arch.id); else goHome();

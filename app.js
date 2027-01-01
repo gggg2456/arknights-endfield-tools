@@ -1901,7 +1901,7 @@
     stopHiddenMedia();
   }
   function openNavItem(btn) {
-    try { var _sb = document.getElementById("admin-sidebar"), _ov = document.getElementById("nav-overlay"), _nt = document.getElementById("nav-toggle"); if (_sb) _sb.classList.remove("is-open"); if (_ov) _ov.classList.remove("is-open"); if (_nt) _nt.setAttribute("aria-expanded", "false"); } catch (e) {}
+    try { var _sb = document.getElementById("admin-sidebar"), _ov = document.getElementById("nav-overlay"), _nt = document.getElementById("nav-toggle"); if (_sb) _sb.classList.remove("is-open"); if (_ov) _ov.classList.remove("is-open"); if (_nt) _nt.setAttribute("aria-expanded", "false"); document.body.classList.remove("nav-open"); } catch (e) {}
     var key = btn.getAttribute("data-nav");
     var target = btn.getAttribute("data-view");
     if (currentGame === "arknights") { if (window.__ARK_APP__) window.__ARK_APP__.show(); return; }
@@ -5070,6 +5070,7 @@
     if (t.closest("#side-close")) {
       var sbc = document.getElementById("admin-sidebar"), ovc = document.getElementById("nav-overlay"), ntc = document.getElementById("nav-toggle");
       if (sbc) sbc.classList.remove("is-open"); if (ovc) ovc.classList.remove("is-open"); if (ntc) { ntc.setAttribute("aria-expanded", "false"); ntc.textContent = "☰ 导航"; }
+      document.body.classList.remove("nav-open");
       return;
     }
     if (t.closest("#nav-overlay")) {

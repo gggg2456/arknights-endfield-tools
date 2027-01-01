@@ -6595,6 +6595,11 @@
   }
   function renderSilhouetteView() {
     var root = document.getElementById("silhouette-root"); if (!root) return;
+    if (!window.__EF_SILHOUETTES__) {
+      root.innerHTML = '<div class="ark-head"><h2>角色剪影</h2></div><div class="ark-card">正在加载角色剪影数据…</div>';
+      if (!window.__EF_SIL_WAIT__) { window.__EF_SIL_WAIT__ = setInterval(function () { if (window.__EF_SILHOUETTES__) { clearInterval(window.__EF_SIL_WAIT__); window.__EF_SIL_WAIT__ = null; if (state.view === "silhouette") renderSilhouetteView(); } }, 150); }
+      return;
+    }
     var D = window.__EF_SILHOUETTES__ || { chars: [] }; var list = D.chars || [];
     var charMap = {}; ((state.data && state.data.characters) || []).forEach(function (c) { if (c && c.name) charMap[c.name] = c; });
     var rar = {}; list.forEach(function (c) { var m = charMap[c.name] || charMap[c.name.replace(/·.*/, "")]; if (m && m.rarity) rar[c.name] = String(m.rarity); });
@@ -6778,7 +6783,11 @@
   }
   function renderCharSkillsView() {
     var root = document.getElementById("charskills-root"); if (!root) return;
-    if (!window.__EF_SKILLS__) { root.innerHTML = '<div class="ark-head"><h2>干员技能</h2></div><div class="ark-card">正在加载干员技能数据…</div>'; return; }
+    if (!window.__EF_SKILLS__) {
+      root.innerHTML = '<div class="ark-head"><h2>干员技能</h2></div><div class="ark-card">正在加载干员技能数据…</div>';
+      if (!window.__EF_SKILLS_WAIT__) { window.__EF_SKILLS_WAIT__ = setInterval(function () { if (window.__EF_SKILLS__) { clearInterval(window.__EF_SKILLS_WAIT__); window.__EF_SKILLS_WAIT__ = null; if (state.view === "charskills") renderCharSkillsView(); } }, 150); }
+      return;
+    }
     var data = window.__EF_SKILLS__.chars || {};
     var chars = (state.data && state.data.characters) || [];
     var byName = {}; chars.forEach(function (c) { byName[c.name] = c; });

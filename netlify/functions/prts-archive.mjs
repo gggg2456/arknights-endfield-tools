@@ -8,8 +8,18 @@ export default async function handler(request) {
   const origin = request.headers.get("origin") || "*";
   const headers = { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Origin": cors(origin), "Cache-Control": "no-store" };
   if (request.method === "OPTIONS") return new Response("", { status: 204, headers });
-  const name = String(new URL(request.url).searchParams.get("name") || "").trim().slice(0, 40);
+  const u0 = new URL(request.url);
+  const name = String(u0.searchParams.get("name") || "").trim().slice(0, 80);
+  const wantRaw = u0.searchParams.get("raw") === "1";
   if (!name) return new Response(JSON.stringify({ ok: false, error: "缺少干员名" }), { status: 400, headers });
+  if (wantRaw && (name === "光荣之路" || name === "蚀刻章")) {
+    try {
+      const rr = await fetch("https://prts.wiki/index.php?title=" + encodeURIComponent("光荣之路/data") + "&action=raw", { headers: { "User-Agent": UA, "Accept": "application/json,text/plain,*/*", "Referer": "https://prts.wiki/w/%E5%85%89%E8%8D%A3%E4%B9%8B%E8%B7%AF" } });
+      const text = await rr.text();
+      if (rr.ok && text.trim().startsWith("{")) return new Response(JSON.stringify({ ok: true, raw: text }), { status: 200, headers });
+      return new Response(JSON.stringify({ ok: false, error: "PRTS 未返回蚀刻章数据", status: rr.status }), { status: 200, headers });
+    } catch (e) { return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e) }), { status: 200, headers }); }
+  }
   const pages = [name, "干员/" + name];
   for (const page of pages) {
     const api = "https://prts.wiki/api.php?action=parse&page=" + encodeURIComponent(page) + "&prop=text&format=json&formatversion=2&t=" + Date.now();

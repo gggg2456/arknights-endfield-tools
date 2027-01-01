@@ -1148,7 +1148,7 @@
   function homePvHTML(game) {
     var v = HOME_PVS[game]; if (!v) return "";
     setTimeout(function () { if (typeof loadLatestPv === "function") loadLatestPv(false); }, 30);
-    return '<section class="home-pv"><h2 class="home-sec">最新宣传 PV <span class="v20-live-note" data-pv-live-note>官方视频 · 自动更新</span></h2><div class="home-pv-card" data-pv-card="' + esc(v.key) + '"><div class="home-pv-cover"><img src="' + esc(v.img) + '" alt="' + esc(v.title) + '" loading="lazy" decoding="async"><button class="home-pv-play" type="button" data-pv-play="' + esc(v.bv) + '">▶ 播放宣传 PV</button></div><div class="home-pv-body"><span class="v20-tag">OFFICIAL PV</span><h3>' + esc(v.title) + '</h3><p>' + esc(v.desc) + '</p><a class="home-pv-link" href="https://www.bilibili.com/video/' + esc(v.bv) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div></div></section>';
+    return '<section class="home-pv"><h2 class="home-sec">最新宣传 PV <span class="v20-live-note" data-pv-live-note>官方视频 · 自动更新</span></h2><div class="home-pv-card" data-pv-card="' + esc(v.key) + '"><div class="home-pv-cover"><img src="' + esc(v.img) + '" alt="' + esc(v.title) + '" loading="eager" fetchpriority="high" decoding="async"><button class="home-pv-play" type="button" data-pv-play="' + esc(v.bv) + '">▶ 播放宣传 PV</button></div><div class="home-pv-body"><span class="v20-tag">OFFICIAL PV</span><h3>' + esc(v.title) + '</h3><p>' + esc(v.desc) + '</p><a class="home-pv-link" href="https://www.bilibili.com/video/' + esc(v.bv) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div></div></section>';
   }
   window.__EF_HOME_PV__ = homePvHTML;
 
@@ -3831,7 +3831,7 @@
     for (var i = 1; i <= 9; i++) imgs.push("images/version20/official/p" + i + ".jpg");
     return '<div class="v20-official"><div class="v20-official-head"><h3>官方资源汇总</h3><span class="ark-muted">官方 B 站动态 · 共 9 张长图（本地图片）</span></div>' +
       '<p class="ark-note">来源：官方 B 站动态「新版本资源汇总」；图片已保存到本站，点击缩略图或展开下方长图直接查看。</p>' +
-      '<div class="v20-official-grid">' + imgs.map(function (src, i) { var th = src.replace("official/p", "official/thumbs/p"); return '<button class="v20-official-thumb" type="button" data-v20-img="' + esc(src) + '"><img src="' + esc(th) + '" alt="官方资源汇总 第 ' + (i + 1) + ' 页" loading="lazy" decoding="async"><span>第 ' + (i + 1) + ' 页</span></button>'; }).join("") + '</div>' +
+      '<div class="v20-official-grid">' + imgs.map(function (src, i) { var th = src.replace("official/p", "official/thumbs/p"); return '<button class="v20-official-thumb" type="button" data-v20-img="' + esc(src) + '"><img src="' + esc(th) + '" alt="官方资源汇总 第 ' + (i + 1) + ' 页" loading="eager" decoding="async"><span>第 ' + (i + 1) + ' 页</span></button>'; }).join("") + '</div>' +
       '<details class="v20-official-full"><summary>展开全部 9 张官方资源汇总长图</summary>' + imgs.map(function (src, i) { return '<img class="v20-full-img" src="' + esc(src) + '" alt="官方资源汇总 第 ' + (i + 1) + ' 页" loading="lazy" decoding="async" data-v20-img="' + esc(src) + '">'; }).join("") + '</details></div>';
   }
   function renderVersion20View() {

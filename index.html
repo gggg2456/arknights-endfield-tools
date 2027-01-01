@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <script>(function(){if(location.hostname==="gggg2456.github.io"){location.replace("https://arknights-endfield-tools-epos.netlify.app/"+location.search+location.hash);}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" as="image" href="images/pv/endfield.jpg">
+<link rel="preload" as="image" href="images/pv/arknights.jpg">
 <link rel="preload" as="script" href="app.js?v=20261231a">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://media.prts.wiki">
@@ -2409,9 +2411,7 @@
   @media (max-width:560px){.grow-card-body{grid-template-columns:1fr}}
 
 
-  .sil-card,.v20-card,.grow-card{content-visibility:auto;contain-intrinsic-size:auto 260px}
-  .home-v20,.home-pv{content-visibility:auto;contain-intrinsic-size:auto 320px}
-  .v20-official-thumb,.sil-thumb{content-visibility:auto;contain-intrinsic-size:auto 120px}
+  /* 图片优先加载：不使用 content-visibility 隐藏首屏与图片卡片，避免图片延迟出现 */
 
 
   @media (max-width:679px){
@@ -2451,7 +2451,7 @@
   }
 
 
-  #roster-block,#cc-block,.home-latest-event,.home-quick,.wiki-card,.bs-card,.fun-card,.outpost-card{content-visibility:auto;contain-intrinsic-size:auto 160px}
+  /* 列表保持正常渲染，确保图片与文字立即出现 */
   img{max-width:100%}
 
 

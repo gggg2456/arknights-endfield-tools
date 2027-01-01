@@ -3995,7 +3995,8 @@
   }
   function operatorDemoHTML(game, name) {
     var D = window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__[game === "arknights" ? "arknights" : "endfield"];
-    var d = D && D[name]; if (!d || !d.bvid) return "";
+    var d = D && D[name];
+    if (!d || !d.bvid) return '<div class="op-demo is-empty"><div class="op-demo-head"><b>官方演示视频</b></div><span class="ark-muted">暂无官方演示视频</span></div>';
     var cls = game === "arknights" ? "is-horizontal" : "is-vertical";
     return '<div class="op-demo"><div class="op-demo-head"><b>官方演示视频</b><button class="btn-ghost op-demo-btn" type="button" data-op-demo-play="' + esc(d.bvid) + '" data-op-demo-cls="' + cls + '">▶ 播放官方演示</button><a href="https://www.bilibili.com/video/' + esc(d.bvid) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div><div class="op-demo-frame ' + cls + '" data-op-demo-frame></div></div>';
   }
@@ -4036,7 +4037,9 @@
     var data = window.__EF_SKILLS__ && window.__EF_SKILLS__.chars || {}; var sk = (data[op] || [])[Number(idx)]; if (!sk) return;
     var m = document.getElementById("ef-skill-modal"); if (!m) { m = document.createElement("div"); m.id = "ef-skill-modal"; m.className = "modal"; document.body.appendChild(m); }
     var q = encodeURIComponent("明日方舟终末地 " + op + " " + sk.name + " 技能 演示");
-    m.innerHTML = '<div class="modal-box ef-skill-modal-box"><button class="modal-close" type="button" data-ef-skill-close="1">关闭</button><div class="ef-skill-detail-head"><img class="ef-skill-detail-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '"><div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(op) + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div><p class="ark-note">技能图标与说明来自 fz.wiki 官方资料。</p></div>';
+    m.innerHTML = '<div class="modal-box ef-skill-modal-box"><button class="modal-close" type="button" data-ef-skill-close="1">关闭</button><div class="ef-skill-detail-head"><img class="ef-skill-detail-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '"><div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(op) + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div>' +
+      (sk.gif ? '<div class="skill-demo-gif"><b>技能演示动图</b><img src="' + esc(sk.gif) + '" alt="' + esc(sk.name) + ' 技能演示动图" loading="lazy"></div>' : '<p class="ark-note skill-demo-empty">暂无官方技能演示动图</p>') +
+      '<p class="ark-note">技能图标与说明来自 fz.wiki 官方资料。</p></div>';
     m.hidden = false;
   }
   function portalAuthHTML() {

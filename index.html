@@ -2608,6 +2608,14 @@
   .recruit-ava{display:inline-block;width:38px;height:38px;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:#08090b;vertical-align:middle}
   .recruit-ava img{width:100%;height:100%;object-fit:cover;display:block}
 
+
+  .ark-voice-list{max-height:65vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+  .ark-voice-item{text-align:left;border:1px solid var(--line);background:var(--panel2);padding:8px 10px;cursor:pointer;color:var(--text);display:flex;flex-direction:column;gap:4px}
+  .ark-voice-item:hover,.ark-voice-item.is-playing{border-color:var(--accent)}
+  .ark-voice-item b{font-size:12px;color:#F0CE8A}
+  .ark-voice-item p{margin:0;font-size:12px;line-height:1.55}
+  .ark-voice-item em{font:9px var(--mono);color:var(--dim);font-style:normal}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}

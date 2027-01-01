@@ -1721,12 +1721,66 @@
       (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-gallery-more="1">加载更多（剩余 ' + (list.length - limit) + ' 张）</button></div>' : '') +
       '<p class="ark-note">来源：' + esc(G.source || "PRTS 剧情资源概览") + ' · 更新 ' + esc(G.generated || "") + (A.galleryLiveMsg ? ' · ' + esc(A.galleryLiveMsg) : (arkPrtsGalleryLoading ? ' · 正在尝试从 PRTS 实时同步最新插图…' : '')) + '；图片版权归鹰角网络所有，本站仅作索引外链展示。</p>';
   };
+  function arkVoiceParse(html) {
+    var doc = null; try { doc = new DOMParser().parseFromString(html || "", "text/html"); } catch (e) { return null; }
+    var root = doc && doc.getElementById("voice-data-root"); if (!root) return null;
+    var bases = {};
+    String(root.getAttribute("data-voice-base") || "").split(",").forEach(function (x) { var i = x.indexOf(":"); if (i > 0) bases[x.slice(0, i).trim()] = x.slice(i + 1).trim(); });
+    var path = bases["中文"] || bases["中文-普通话"] || bases[Object.keys(bases)[0]] || "";
+    if (!path) return null;
+    var items = [];
+    Array.prototype.forEach.call(root.querySelectorAll(".voice-data-item"), function (el, idx) {
+      var title = String(el.getAttribute("data-title") || "语音").trim();
+      var fn = String(el.getAttribute("data-voice-filename") || "").trim();
+      if (!fn) return;
+      var detail = {};
+      Array.prototype.forEach.call(el.querySelectorAll(".voice-item-detail"), function (d) { var k = d.getAttribute("data-kind-name") || ""; var t = String(d.textContent || "").trim(); if (k && t && !detail[k]) detail[k] = t; });
+      var text = detail["中文"] || detail["中文-普通话"] || detail["中文（普通话）"] || "";
+      if (!text) { var ks = Object.keys(detail); text = ks.length ? detail[ks[0]] : ""; }
+      var audio = "https://torappu.prts.wiki/assets/audio/" + path + "/" + fn.toLowerCase().replace(/\.wav$/i, ".mp3");
+      items.push({ title: title, text: text, audio: audio, no: idx + 1 });
+    });
+    return items.length ? items : null;
+  }
+  function arkVoiceLoad(name, cb) {
+    A.voiceCache = A.voiceCache || {};
+    if (A.voiceCache[name]) { cb(A.voiceCache[name], null); return; }
+    if (A.voiceLoading) return; A.voiceLoading = true;
+    function done(items, err) {
+      A.voiceLoading = false;
+      if (items) { A.voiceCache[name] = items; A.voiceError = ""; } else { A.voiceError = err || "PRTS 语音读取失败"; }
+      if (A.view === "voice") render("voice");
+      if (cb) cb(items, err);
+    }
+    fetch("/api/prts-archive?name=" + encodeURIComponent(name) + "&t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok && j.html) { var items = arkVoiceParse(j.html); if (items) { done(items, null); return; } }
+      arkPrtsJsonp(name, function (p) { var items = p && p.parse && p.parse.text ? arkVoiceParse(p.parse.text["*"] || p.parse.text) : null; done(items, "PRTS 语音读取失败"); });
+    }).catch(function () {
+      arkPrtsJsonp(name, function (p) { var items = p && p.parse && p.parse.text ? arkVoiceParse(p.parse.text["*"] || p.parse.text) : null; done(items, "PRTS 语音读取失败"); });
+    });
+  }
+  function arkVoicePlay(i) {
+    var items = window.__ARK_VOICE_ITEMS__ || []; var it = items[Number(i)]; var a = document.getElementById("ark-voice-audio"); var st = document.getElementById("ark-voice-status");
+    if (!it || !a) return;
+    a.src = it.audio; try { a.play(); } catch (e) {}
+    if (st) st.textContent = "正在播放：" + it.title + "（" + it.no + "）";
+    try { document.querySelectorAll(".ark-voice-item").forEach(function (b) { b.classList.toggle("is-playing", b.getAttribute("data-ark-voice-play") === String(i)); }); } catch (e) {}
+  }
   R.voice = function () {
-    setTimeout(function () {
-      var root = document.getElementById("ark-root-voice");
-      if (root && typeof window.__EF_RENDER_VOICE__ === "function") window.__EF_RENDER_VOICE__(root, "arknights");
-    }, 0);
-    return '<div class="ark-card">正在加载角色语音…</div>';
+    var name = A.voiceOp || "阿米娅";
+    var names = OPS.map(function (o) { return o.name; }).filter(Boolean).sort(function (a, b) { return String(a).localeCompare(String(b), "zh"); });
+    var opts = names.map(function (n) { return '<option value="' + esc(n) + '"' + (n === name ? " selected" : "") + '>' + esc(n) + '</option>'; }).join("");
+    var head = '<div class="ark-head"><h2>角色语音</h2><span class="arch-en">ARKNIGHTS · VOICES</span></div><p class="plan-note">按 PRTS 干员页面实时解析语音台词与官方语音文件；选择干员后显示该干员全部语音条目，点击即可播放。</p>' +
+      '<div class="ark-toolbar"><label>干员 <select data-ark-voice-op>' + opts + '</select></label><button class="btn-ghost" type="button" data-ark-voice-reload="1">重新读取语音</button></div>';
+    var cache = A.voiceCache && A.voiceCache[name];
+    if (!cache) {
+      if (!A.voiceLoading) setTimeout(function () { arkVoiceLoad(name); }, 0);
+      return head + '<div class="ark-card">正在从 PRTS 实时读取 ' + esc(name) + ' 的语音…</div>' + (A.voiceError ? '<div class="ark-card">' + esc(A.voiceError) + '；可点击重新读取或到 PRTS 查看。</div>' : '');
+    }
+    window.__ARK_VOICE_ITEMS__ = cache;
+    var list = cache.map(function (it, i) { return '<button class="ark-voice-item" type="button" data-ark-voice-play="' + i + '"><b>' + esc(it.title) + '</b><p>' + esc(it.text || "（无中文台词文本）") + '</p><em>▶ 播放语音 ' + (i + 1) + '</em></button>'; }).join("");
+    var failed = cache.filter(function (x) { return !x.audio; }).length;
+    return head + '<div class="voice-layout"><div class="voice-list ark-voice-list">' + list + '</div><div class="voice-side"><div class="voice-now"><span class="voice-kicker">' + esc(name) + ' · 官方语音 ' + cache.length + ' 条</span><h3 id="ark-voice-title">点击左侧任意语音</h3><p class="ark-muted">台词来自 PRTS 干员页实时解析；音频来自 PRTS 官方语音资源。</p><audio id="ark-voice-audio" controls preload="none" style="width:100%;margin-top:8px"></audio><div class="voice-status" id="ark-voice-status">点击左侧语音条目播放</div><a class="btn-ghost" href="https://prts.wiki/w/' + encodeURIComponent(name) + '" target="_blank" rel="noopener noreferrer">在 PRTS 查看该干员语音页 ↗</a></div>' + (failed ? '<p class="ark-note">部分条目暂无音频。</p>' : '') + '</div></div>';
   };
   var arkEncyLoading = false, arkEncyTimer = null;
   function loadArkEnemyData(cb) {
@@ -2185,6 +2239,8 @@
     if (t.closest("[data-ark-skill-more]")) { A.skillLimit = (Number(A.skillLimit) || 40) + 40; render("charskills"); return; }
     var skCard = t.closest("[data-ark-skin]"); if (skCard) { openArkSkinModal(skCard.getAttribute("data-ark-skin")); return; }
     if (t.closest("[data-ark-skin-close]")) { var skm = document.getElementById("ark-skin-modal"); if (skm) skm.hidden = true; return; }
+    var arkVoicePlayBtn = t.closest("[data-ark-voice-play]"); if (arkVoicePlayBtn) { arkVoicePlay(arkVoicePlayBtn.getAttribute("data-ark-voice-play")); return; }
+    if (t.closest("[data-ark-voice-reload]")) { var vn = A.voiceOp || "阿米娅"; if (A.voiceCache) delete A.voiceCache[vn]; A.voiceError = ""; render("voice"); return; }
     var arkArc = t.closest("[data-ark-archive-open]"); if (arkArc) { openArkArchiveModal(arkArc.getAttribute("data-ark-archive-open")); return; }
     if (t.closest("[data-ark-archive-close]")) { var aam = document.getElementById("ark-archive-modal"); if (aam) aam.hidden = true; return; }
     if (t.closest("[data-ark-arc-more]")) { A.arcLimit = (Number(A.arcLimit) || 48) + 48; render("story"); return; }

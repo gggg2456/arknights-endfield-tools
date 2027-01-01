@@ -2184,19 +2184,33 @@
     { area: "供能高地", modeLabel: "送货索道", title: "【终末地物流】可能是供能高地送货索道的最优解", author: "涂山周周", bv: "BV1XT6iBREm1", date: "2026-01-30", note: "供能高地送货索道摆放思路。" },
     { area: "枢纽区", modeLabel: "美观 / 无穿模", title: "【无穿模】全网最美观的 枢纽区 滑索攻略 片叶不沾身 全程带拉 放置简单", author: "时空旅鼠", bv: "BV1VoQdBVEXn", date: "2026-03-23", note: "枢纽区美观无穿模滑索摆放，全程带拉。" }
   ];
+  var GUIDES_LIVE = null, guidesLiveBusy = false, guidesLiveLast = 0;
+  function refreshGuidesLive(force) {
+    if (guidesLiveBusy) return; if (!force && Date.now() - guidesLiveLast < 60000) return;
+    guidesLiveBusy = true;
+    fetch("guides.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      guidesLiveBusy = false; guidesLiveLast = Date.now();
+      if (!j) return; GUIDES_LIVE = j;
+      if (Array.isArray(j.defense) && j.defense.length) ENDFIELD_DEFENSE_VIDEOS = j.defense;
+      if (Array.isArray(j.zip) && j.zip.length) ENDFIELD_ZIP_GUIDES = j.zip;
+      if (state.view === "blueprints") renderBlueprints();
+    }).catch(function () { guidesLiveBusy = false; guidesLiveLast = Date.now(); });
+  }
   function zipGuideHTML() {
+    var live = GUIDES_LIVE && Array.isArray(GUIDES_LIVE.zip) && GUIDES_LIVE.zip.length ? ' · 已实时更新（多UP主）' : '';
     var cards = ENDFIELD_ZIP_GUIDES.map(function (x) {
       return '<div class="defense-card"><div class="defense-meta"><span>' + esc(x.area) + '</span><span>' + esc(x.modeLabel) + '</span><span>' + esc(x.date) + '</span></div>' +
         '<h4>' + esc(x.title) + '</h4><p class="defense-note">' + esc(x.note) + '</p>' +
         '<div class="defense-foot"><span>UP：' + esc(x.author) + '</span><a class="btn-ghost" href="https://www.bilibili.com/video/' + esc(x.bv) + '/" target="_blank" rel="noopener">在 Bilibili 观看 ↗</a></div></div>';
     }).join("");
-    return '<div class="defense-sec"><h3 class="home-sec">滑索摆放攻略</h3><p class="plan-note">收录实机滑索点位/路线攻略视频；滑索摆放没有通用蓝图码，按视频点位在游戏中摆放即可。</p>' +
+    return '<div class="defense-sec"><h3 class="home-sec">滑索摆放攻略</h3><p class="plan-note">收录实机滑索点位/路线攻略视频（多 UP 主、按热度排序，自动更新）' + live + '；滑索摆放没有通用蓝图码，按视频点位在游戏中摆放即可。</p>' +
       '<div class="ark-toolbar"><a class="btn-ghost" href="https://search.bilibili.com/all?keyword=' + encodeURIComponent("终末地 滑索摆放") + '" target="_blank" rel="noopener">更多 B 站滑索攻略搜索 ↗</a></div>' +
       '<div class="defense-grid">' + cards + '</div></div>';
   }
   var bpDefenseOnly = false;
   function defenseGuideHTML() {
     var tabs = [["all", "全部"], ["auto", "自动防御"], ["intervene", "干员介入"]];
+    var live = GUIDES_LIVE && Array.isArray(GUIDES_LIVE.defense) && GUIDES_LIVE.defense.length ? ' · 已实时更新（多UP主）' : '';
     var list = ENDFIELD_DEFENSE_VIDEOS.filter(function (v) { return bpDefenseFilter === "all" || v.mode === "all" || v.mode === bpDefenseFilter; });
     var cards = list.map(function (v) {
       return '<div class="defense-card"><div class="defense-meta"><span>' + esc(v.area) + '</span><span>' + esc(v.level) + '</span><span>' + esc(v.duration) + '</span></div>' +
@@ -2227,7 +2241,8 @@
     }).join("");
     var done = 0, total = ACTIVITY_MAPS.length * 2;
     ACTIVITY_MAPS.forEach(function (m) { if (col[m.alias + "|ether"]) done++; if (col[m.alias + "|chest"]) done++; });
-    return '<div class="act-guide"><p class="plan-note">资料库按地图收集 <b>醚质（谜质）</b> 与 <b>宝箱</b> 点位入口：可在地图工具中按资源筛选定位，也可直接看对应地图的 B 站收集攻略。当前覆盖四号谷地 / 武陵 / 应龙关 / 北部禁区；不编造点位数量，具体以地图工具与游戏内为准。</p>' +
+    var actLive = (GUIDES_LIVE && Array.isArray(GUIDES_LIVE.activity) && GUIDES_LIVE.activity.length) ? '<div class="defense-sec"><h3 class="home-sec">B 站最新活动 / 收集攻略（多 UP 主）</h3><div class="defense-grid">' + GUIDES_LIVE.activity.slice(0, 12).map(function (x) { return '<div class="defense-card"><div class="defense-meta"><span>' + esc(x.area || "终末地") + '</span><span>' + esc(x.modeLabel || "攻略") + '</span><span>' + esc(x.date || "") + '</span></div><h4>' + esc(x.title) + '</h4><p class="defense-note">' + esc(x.note || "") + '</p><div class="defense-foot"><span>UP：' + esc(x.author) + '</span><a class="btn-ghost" href="https://www.bilibili.com/video/' + esc(x.bv) + '/" target="_blank" rel="noopener">在 Bilibili 观看 ↗</a></div></div>'; }).join("") + '</div></div>' : '';
+    return '<div class="act-guide">' + actLive + '<p class="plan-note">资料库按地图收集 <b>醚质（谜质）</b> 与 <b>宝箱</b> 点位入口：可在地图工具中按资源筛选定位，也可直接看对应地图的 B 站收集攻略。当前覆盖四号谷地 / 武陵 / 应龙关 / 北部禁区；不编造点位数量，具体以地图工具与游戏内为准。</p>' +
       '<div class="act-progress"><b>我的收集打卡：' + done + ' / ' + total + '</b><span>仅保存在本机浏览器，勾选不代表游戏内真实进度</span></div>' +
       '<div class="act-map-grid">' + maps + '</div>' +
       '<p class="ark-note">地图工具：官方森空岛地图、ZMDMAP、OpenEndfieldMap；攻略搜索跳转 Bilibili。若某地图暂未收录独立点位页，可先用地图工具筛选“醚质/宝箱”查看。</p></div>';
@@ -2244,7 +2259,7 @@
     else if (bpFilters.category === "重建禁区阶段") qActive = "rebuild";
     else if (bpFilters.map === "武陵") qActive = "wuling";
     else if (bpFilters.map === "四号谷地") qActive = "valley";
-    var ups = ["魔法ZC目录", "流星飞", "萧然Q", "金乌___", "Bio-Hazard", "夏后曦和"];
+    var ups = (function () { var cnt = {}; BLUEPRINT_LIST.forEach(function (b) { var a = b.up || b.sourceAuthor || ""; if (a) cnt[a] = (cnt[a] || 0) + 1; }); var arr = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 12); return arr.length ? arr : ["魔法ZC目录", "流星飞", "萧然Q"]; })();
     var headHtml = '<div class="inv-head"><h2>攻略</h2><span class="arch-en">GUIDES</span></div>' +
       '<div class="guide-tabs" role="tablist" aria-label="攻略分类"><button class="btn-ghost' + (bpGuideTab === "blueprint" ? " is-active" : "") + '" type="button" role="tab" aria-selected="' + (bpGuideTab === "blueprint" ? "true" : "false") + '" data-bp-guide-tab="blueprint">蓝图攻略</button><button class="btn-ghost' + (bpGuideTab === "activity" ? " is-active" : "") + '" type="button" role="tab" aria-selected="' + (bpGuideTab === "activity" ? "true" : "false") + '" data-bp-guide-tab="activity">活动攻略 · 醚质 &amp; 宝箱</button></div>';
     if (bpGuideTab === "activity") { view.innerHTML = headHtml + activityGuideHTML(); return; }
@@ -2280,6 +2295,7 @@
     renderBlueprintsList();
     renderFollow();
     try { refreshBlueprintsLive(false); } catch (e) {}
+    try { refreshGuidesLive(false); } catch (e) {}
   }
   var bpScanWorker = null, bpScanBusy = false;
   function bpScanCodesFromText(text) {
@@ -5308,7 +5324,7 @@
     }
     var bpExport = t.closest("[data-bp-export]");
     if (bpExport) { exportBlueprintJson(bpExport.getAttribute("data-bp-export")); return; }
-    if (t.closest("[data-bp-live-refresh]")) { refreshBlueprintsLive(true); showToast("正在刷新最新蓝图…"); return; }
+    if (t.closest("[data-bp-live-refresh]")) { refreshBlueprintsLive(true); refreshGuidesLive(true); showToast("正在刷新最新蓝图与攻略…"); return; }
     if (t.closest("[data-bp-scan]")) { bpScanModal(); return; }
     if (t.closest("[data-bp-scan-close]")) { var bsm = document.getElementById("bp-scan-modal"); if (bsm) bsm.hidden = true; return; }
     if (t.closest("[data-bp-scan-run]")) { var bsi = document.getElementById("bp-scan-preview"); if (bsi && bsi.src) bpScanRecognize(bsi); return; }

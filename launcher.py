@@ -41,7 +41,7 @@ PROBE_TIMEOUT = 0.8
 TOTAL_MS = 1800
 
 # Pages 发布后填这里，例如 "https://<owner>.github.io/endfield-comps-17/"
-SITE_URL = "https://gggg2456.github.io/arknights-endfield-tools/"
+SITE_URL = "https://arknights-endfield-tools-n1kb.netlify.app/"
 
 EDGE_PATHS = [
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",

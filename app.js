@@ -3993,6 +3993,13 @@
     m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-archive-close="1">关闭</button><h3>' + esc(d.title) + '</h3><p class="ark-note">' + esc(d.cat) + ' · 终末地档案库</p><div class="arc-reader">' + esc(d.body) + '</div></div>';
     m.hidden = false;
   }
+  function operatorDemoHTML(game, name) {
+    var D = window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__[game === "arknights" ? "arknights" : "endfield"];
+    var d = D && D[name]; if (!d || !d.bvid) return "";
+    var cls = game === "arknights" ? "is-horizontal" : "is-vertical";
+    return '<div class="op-demo"><div class="op-demo-head"><b>官方演示视频</b><button class="btn-ghost op-demo-btn" type="button" data-op-demo-play="' + esc(d.bvid) + '" data-op-demo-cls="' + cls + '">▶ 播放官方演示</button><a href="https://www.bilibili.com/video/' + esc(d.bvid) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div><div class="op-demo-frame ' + cls + '" data-op-demo-frame></div></div>';
+  }
+  window.__EF_OPERATOR_DEMO_HTML__ = operatorDemoHTML;
   function renderCharSkillsView() {
     var root = document.getElementById("charskills-root"); if (!root) return;
     if (!window.__EF_SKILLS__) {
@@ -4017,6 +4024,7 @@
         return '<button class="ef-skill-btn" type="button" data-ef-skill-op="' + esc(n) + '" data-ef-skill-idx="' + i + '"><img class="ef-skill-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span><b>' + esc(sk.name) + '</b><em>' + esc(sk.type || "技能") + '</em></span></button>';
       }).join("");
       return '<article class="charskill-card"><div class="charskill-head">' + (img ? '<div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(n) + '" onerror="this.style.display=\'none\'"></div>' : '') + '<div><b>' + esc(n) + '</b><span>' + esc(c.rarity || "") + '★ · ' + efClassIcon(c.class || "", true) + (c.element ? ' · ' + efElementIcon(c.element, true) : '') + '</span></div></div>' +
+        operatorDemoHTML("endfield", n) +
         '<div class="ef-skill-grid">' + skills + '</div></article>';
     }).join("");
     root.innerHTML = '<div class="ark-head"><h2>干员技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
@@ -4392,6 +4400,8 @@
     if (ccMusicOpt) { var mg0 = ccMusicOpt.getAttribute("data-cc-music-game") || window.__EF_CC_GAME__; window.__EF_CC_GAME__ = mg0; try { localStorage.setItem(ccMusicKey(mg0), ccMusicOpt.value); } catch (e) {} ccMusicPlay(mg0); return; }
     var ccNav = e.target && e.target.closest ? e.target.closest("[data-nav], [data-ark-view]") : null;
     if (ccNav && !ccNav.matches("[data-nav='cc'], [data-ark-view='cc']")) { try { ccMusicStop(); } catch (e) {} }
+    var opDemo = e.target && e.target.closest ? e.target.closest("[data-op-demo-play]") : null;
+    if (opDemo) { var dvb = opDemo.getAttribute("data-op-demo-play"); var dcls = opDemo.getAttribute("data-op-demo-cls") || "is-horizontal"; var df = opDemo.closest(".op-demo").querySelector("[data-op-demo-frame]"); if (df && dvb) { df.innerHTML = '<iframe src="https://player.bilibili.com/player.html?isOutside=true&bvid=' + encodeURIComponent(dvb) + '&p=1&page=1&high_quality=1&danmaku=0&autoplay=1" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>'; opDemo.textContent = "正在播放官方演示"; opDemo.disabled = true; } return; }
     var efSk = e.target && e.target.closest ? e.target.closest("[data-ef-skill-op]") : null;
     if (efSk) { openEfSkillModal(efSk.getAttribute("data-ef-skill-op"), efSk.getAttribute("data-ef-skill-idx")); return; }
     if (e.target && e.target.closest && e.target.closest("[data-ef-skill-close]")) { var esm = document.getElementById("ef-skill-modal"); if (esm) esm.hidden = true; return; }

@@ -20,6 +20,8 @@
   var LAYOUTS = { "243": { mfg: 2, trade: 4, power: 3 }, "153": { mfg: 1, trade: 5, power: 3 }, "252": { mfg: 2, trade: 5, power: 2 }, "333": { mfg: 3, trade: 3, power: 3 }, "342": { mfg: 3, trade: 4, power: 2 }, "423": { mfg: 4, trade: 2, power: 3 } };
   var ROOM_LABEL = { "制造站": "制造站", "贸易站": "贸易站", "发电站": "发电站", "控制中枢": "控制中枢", "会客室": "会客室", "办公室": "办公室", "训练室": "训练室", "加工站": "加工站", "宿舍": "宿舍" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function isIsOnly(o) { return !!(o && /^预备干员[-－]/.test(String(o.name || ""))); }
+  function isModeOp(o) { return isIsOnly(o); }
   function load() {
     try { var b = JSON.parse(localStorage.getItem("ark_box_v1") || "[]"); if (Array.isArray(b)) A.box = b.filter(function (n) { return BY[n]; }); } catch (e) {}
     try { var l = localStorage.getItem("ark_layout_v1"); if (l && LAYOUTS[l]) A.layout = l; } catch (e) {}
@@ -602,7 +604,7 @@
     var MAX_LV = { 6: 90, 5: 80, 4: 70, 3: 55, 2: 30, 1: 30 };
     var b = [], seenB = {}, maxedN = 0, rawN = 0;
     (A.arkOps || []).forEach(function (op) {
-      var o = op && BY[op.name]; if (!o || seenB[o.name]) return; seenB[o.name] = 1; rawN++;
+      var o = op && BY[op.name]; if (!o || seenB[o.name] || isIsOnly(o)) return; seenB[o.name] = 1; rawN++;
       var lv = Number(op.level); var elite = Number(op.elite != null ? op.elite : 0);
       var isMax = isFinite(lv) && lv > 0 && elite >= 2 && lv >= (MAX_LV[Number(o.rarity)] || 90);
       if (isMax) { maxedN++; return; }
@@ -808,6 +810,22 @@
     window.__EF_CC_GAME__ = "arknights";
     try { if (window.__EF_CC_MUSIC__) window.__EF_CC_MUSIC__.sync("arknights"); } catch (e) {}
     return '<div class="ark-head"><h2>危机合约</h2><span class="arch-en">ARKNIGHTS · CONTINGENCY CONTRACT</span></div>' + (window.__EF_CC_PANEL__ ? window.__EF_CC_PANEL__("arknights") : "");
+  };
+  R.rogue = function () {
+    var br = window.__SKLAND_BRIDGE__; var logged = !!(br && br.loggedIn && br.loggedIn());
+    if (logged && br.rememberToken && br.rememberToken() && !A.arkOps && !A.arkOpsLoading && !A.arkOpsError) fetchArkOps();
+    var isOps = OPS.filter(isIsOnly);
+    var owned = {}; (A.arkOps || []).forEach(function (x) { if (x && x.name) owned[x.name] = x; });
+    var rows = isOps.slice().sort(function (a, b) { return (b.rarity - a.rarity) || String(a.name).localeCompare(String(b.name)); }).map(function (o) {
+      var so = owned[o.name]; var ownTxt = logged ? (so ? '森空岛 Box 已拥有' : '森空岛 Box 未拥有') : '森空岛未同步';
+      return '<article class="ark-archive-card is-static"><span class="ark-archive-ava"><img loading="lazy" src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt="" onerror="this.style.visibility=\'hidden\'"></span><span class="ark-archive-meta"><b>' + esc(o.name) + '</b><em><span class="ark-star">' + esc(String(o.rarity || "")) + '★</span> ' + arkClassIcon(o.profession) + ' ' + esc(o.profession || "") + '</em><em>' + esc(ownTxt) + '</em></span></article>';
+    }).join("");
+    var syncN = Object.keys(owned).length;
+    return '<div class="ark-head"><h2>集成战略</h2><span class="arch-en">ARKNIGHTS · INTEGRATED STRATEGIES</span></div>' +
+      '<p class="plan-note">活动 · 集成战略专区：收录集成战略专属预备干员，显示星级与职业；森空岛同步后读取你的 Box 拥有状态。集成战略主题与结局数据以森空岛后续公开接口为准。</p>' +
+      '<div class="ark-card"><b>森空岛数据</b>：' + (logged ? (A.arkOpsLoading && !A.arkOps ? '正在读取云端 Box…' : '已同步 Box，共 ' + syncN + ' 名干员') : '尚未完成森空岛同步') + (A.arkOpsError ? ' · ' + esc(A.arkOpsError) : '') + '<div class="ark-toolbar">' + (logged ? '<button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">刷新森空岛 Box</button>' : '<button class="btn-ghost" type="button" data-ark-login="1">森空岛同步（扫码 / 凭证）</button>') + '</div></div>' +
+      '<h3 class="home-sec">集会干员 · 预备干员（' + isOps.length + ' 名）</h3><div class="ark-archive-grid">' + (rows || '<div class="ark-card">暂无集成战略预备干员</div>') + '</div>' +
+      '<p class="ark-note">说明：预备干员为集成战略临时招募干员，不属于常规干员列表；已从角色技能、剧情专区干员档案报道等常规列表中移除，统一放在此处。</p>';
   };
   R.wiki = function () {
     var q = A.wikiQ || ""; var rar = A.wikiRar || "all"; var cls = A.wikiCls || "all"; var room = A.wikiRoom || "all"; var tag = A.wikiTag || "all"; var unlock = A.wikiUnlock || "all";
@@ -1649,7 +1667,7 @@
     function finish(res) { if (done) return; done = true; try { delete window[cbn]; } catch (e) {} var sc = document.getElementById("ark-prts-" + seq); if (sc) sc.remove(); cb(res); }
     window[cbn] = function (j) { finish(j); };
     var sc = document.createElement("script"); sc.charset = "utf-8"; sc.id = "ark-prts-" + seq;
-    sc.src = "https://prts.wiki/api.php?action=parse&page=" + encodeURIComponent(title) + "&prop=text&format=json&formatversion=2&origin=*&callback=" + cbn;
+    sc.src = "https://prts.wiki/api.php?action=parse&page=" + encodeURIComponent(title) + "&prop=text&format=json&formatversion=2&origin=*&callback=" + cbn + "&t=" + Date.now();
     sc.onerror = function () { finish(null); };
     sc.onload = function () { setTimeout(function () { finish(null); }, 1500); };
     document.body.appendChild(sc);
@@ -1780,9 +1798,57 @@
       '<div class="stage-grid">' + cards + '</div>' +
       '<p class="ark-note">来源：' + esc(D.source || "") + ' · 更新 ' + esc(D.generated || "") + '；关卡图片暂以敌人图鉴与活动资料为主，点击敌人查看大图与 Wiki 页面。</p>';
   };
+  function arkArchiveTextFromHtml(html) {
+    var doc = null; try { doc = new DOMParser().parseFromString(html || "", "text/html"); } catch (e) { return ""; }
+    if (!doc) return "";
+    var all = doc.body ? String(doc.body.innerText || "") : "";
+    var start = all.search(/基础档案|档案资料一|档案资料/);
+    if (start < 0) return all.slice(0, 2500);
+    var chunk = all.slice(start);
+    var end = chunk.search(/语音记录|相关道具|干员语音|时装|招聘合同/);
+    if (end > 300) chunk = chunk.slice(0, end);
+    return chunk.slice(0, 5200).trim();
+  }
+  function arkArchiveSectionHTML() {
+    var q = String(A.arcQ || "").trim().toLowerCase();
+    var list = OPS.filter(function (o) { return !isModeOp(o) && (!q || ((o.name || "") + " " + (o.profession || "") + " " + (o.rarity || "")).toLowerCase().indexOf(q) >= 0); });
+    var limit = Number(A.arcLimit) || 48; var shown = list.slice(0, limit);
+    var cards = shown.map(function (o) {
+      return '<button class="ark-archive-card" type="button" data-ark-archive-open="' + esc(o.name) + '"><span class="ark-archive-ava"><img loading="lazy" src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt="" onerror="this.style.visibility=\'hidden\'"></span><span class="ark-archive-meta"><b>' + esc(o.name) + '</b><em><span class="ark-star">' + esc(String(o.rarity || "")) + '★</span> ' + arkClassIcon(o.profession) + ' ' + esc(o.profession || "") + '</em></span></button>';
+    }).join("");
+    return '<div class="ark-card ark-archive-sec"><h3 class="home-sec">干员档案报道</h3><p class="plan-note">收录明日方舟干员档案报道：显示星级与职业；点击干员实时从 PRTS 拉取该干员档案资料，打开时更新，不写死旧内容。</p>' +
+      '<div class="ark-toolbar"><input type="search" data-ark-arc-q placeholder="搜索干员名 / 星级 / 职业…" value="' + esc(A.arcQ || "") + '"><span class="ark-muted">共 ' + list.length + ' 名干员</span></div>' +
+      '<div class="ark-archive-grid">' + (cards || '<div class="ark-card">没有匹配的干员</div>') + '</div>' +
+      (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-arc-more="1">加载更多（剩余 ' + (list.length - limit) + '）</button></div>' : '') +
+      '<p class="ark-note">档案来源：PRTS 干员页面实时解析；网络受限时请在弹窗中打开 PRTS 原页查看。</p></div>';
+  }
+  function openArkArchiveModal(name) {
+    var o = BY[name] || {}; var m = document.getElementById("ark-archive-modal");
+    if (!m) { m = document.createElement("div"); m.id = "ark-archive-modal"; m.className = "modal"; document.body.appendChild(m); }
+    var head = '<div class="ef-skill-detail-head"><span class="ark-archive-ava is-big"><img src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt=""></span><div><span class="ark-star">' + esc(String(o.rarity || "")) + '★</span><h3>' + esc(name) + '</h3><p class="ark-note">' + arkClassIcon(o.profession) + ' ' + esc(o.profession || "") + ' · 干员档案报道</p></div></div>';
+    m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-ark-archive-close="1">关闭</button>' + head + '<div id="ark-archive-body" class="arc-reader">正在从 PRTS 实时读取 ' + esc(name) + ' 的干员档案…</div><div class="ark-toolbar"><a class="btn-ghost" href="https://prts.wiki/w/' + encodeURIComponent("干员/" + name) + '" target="_blank" rel="noopener noreferrer">在 PRTS 查看原页 ↗</a></div></div>';
+    m.hidden = false;
+    function applyArchive(text) {
+      var body = document.getElementById("ark-archive-body"); if (!body) return false;
+      if (text) { body.textContent = text; return true; }
+      return false;
+    }
+    function fallbackJsonp() {
+      arkPrtsJsonp("干员/" + name, function (j) {
+        var text = j && j.parse && j.parse.text ? arkArchiveTextFromHtml(j.parse.text["*"] || j.parse.text) : "";
+        if (!applyArchive(text)) {
+          var body = document.getElementById("ark-archive-body"); if (body) body.innerHTML = '实时读取失败或 PRTS 暂未返回该干员档案，请点击下方「在 PRTS 查看原页」。<br><br>已读取到的基础信息：' + esc((o.rarity || "") + "★ " + (o.profession || ""));
+        }
+      });
+    }
+    fetch("/api/prts-archive?name=" + encodeURIComponent(name) + "&t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.ok && j.html) { if (applyArchive(arkArchiveTextFromHtml(j.html))) return; }
+      fallbackJsonp();
+    }).catch(function () { fallbackJsonp(); });
+  }
   R.story = function () {
     return '<div class="ark-head riic-head"><div><h2>泰拉纪年 · 明日方舟剧情地图</h2><span class="arch-en">TERRA CHRONICLE</span></div><div class="riic-head-actions"><button class="btn-ghost" type="button" data-ark-story-reload="1">重新加载</button><a class="btn-ghost" href="https://arknights.luosky.net/" target="_blank" rel="noopener">在新窗口打开 ↗</a></div></div>' +
-      '<p class="plan-note">明日方舟剧情专区已切换为外链「泰拉纪年」剧情地图（非官方爱好者作品）：包含故事 / 人物 / 地点 / 年表 / 解读，可直接在下方浏览。</p>' +
+      '<p class="plan-note">明日方舟剧情专区已切换为外链「泰拉纪年」剧情地图（非官方爱好者作品）：包含故事 / 人物 / 地点 / 年表 / 解读，可直接在下方浏览。</p>' + arkArchiveSectionHTML() +
       '<div class="story-embed"><div id="ark-story-loading" class="story-loading">正在加载泰拉纪年剧情地图…</div><iframe id="ark-story-frame" src="https://arknights.luosky.net/" title="泰拉纪年 · 明日方舟剧情地图" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen onload="var l=document.getElementById(\'ark-story-loading\'); if(l) l.style.display=\'none\';"></iframe></div>';
   };
   var arkSkinLoading = false;
@@ -1852,7 +1918,7 @@
         var ico = arkSkillIcon(sk.id);
         return '<button class="ef-skill-btn" type="button" data-ark-sk-op="' + esc(x.name) + '" data-ark-sk-idx="' + si + '">' + arkSkillIconHTML(sk.id, "ef-skill-ico") + '<span><b>' + esc(sk.name) + '</b><em>' + esc(sk.type || "技能") + (sk.sp && sk.sp.spCost ? " · " + esc(String(sk.sp.spCost)) + " SP" : "") + '</em></span></button>';
       }).join("") + '</div>';
-      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/' + esc(x.id) + '.png\';"></div><div><b>' + esc(x.name) + '</b><span><span class="ark-star">' + esc(String(x.rar || "").replace("★", "")) + '★</span> · ' + arkClassIcon(x.cls) + ' ' + esc(x.cls) + '</span></div></div>' + sks + '</article>';
+      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/' + esc(x.id) + '.png\';"></div><div><b>' + esc(x.name) + '</b><span><span class="ark-star">' + esc(String(x.rar || "").replace("★", "")) + '★</span> · ' + arkClassIcon(x.cls) + ' ' + esc(x.cls) + '</span></div></div>' + (window.__EF_OPERATOR_DEMO_HTML__ ? window.__EF_OPERATOR_DEMO_HTML__("arknights", x.name) : "") + sks + '</article>';
     }).join("");
     var rars = ["all","6★","5★","4★","3★","2★","1★"];
     return '<div class="ark-head"><h2>角色技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
@@ -1987,7 +2053,7 @@
     ["home", "首页"],
     ["riic", "基建计算器"], ["grow", "练卡建议"],
     ["check", "账号体检"], ["cost", "养成计算"], ["mastery", "专精规划"], ["recruit", "公招计算"],
-    ["cc", "危机合约"], ["wiki", "基建技能"], ["charskills", "角色技能"], ["stages", "关卡"], ["story", "剧情"], ["gallery", "插图册"], ["skins", "皮肤"], ["encyclopedia", "百科全书"], ["music", "音乐"], ["fun", "卫戍协议"],
+    ["cc", "危机合约"], ["rogue", "集成战略"], ["wiki", "基建技能"], ["charskills", "角色技能"], ["stages", "关卡"], ["story", "剧情"], ["gallery", "插图册"], ["skins", "皮肤"], ["encyclopedia", "百科全书"], ["music", "音乐"], ["fun", "卫戍协议"],
     ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"]
   ];
   function ensure() {
@@ -2000,7 +2066,7 @@
       nav.innerHTML = navBtn("home") +
         '<div class="ark-nav-group">基建排班</div>' + ["riic", "grow"].map(navBtn).join("") +
         '<div class="ark-nav-group">养成规划</div>' + ["check", "cost", "mastery", "recruit"].map(navBtn).join("") +
-        '<div class="ark-nav-group">活动</div>' + ["cc", "fun"].map(navBtn).join("") +
+        '<div class="ark-nav-group">活动</div>' + ["cc", "fun", "rogue"].map(navBtn).join("") +
         '<div class="ark-nav-group">技能资料</div>' + ["wiki", "charskills", "stages", "story", "gallery", "skins", "encyclopedia", "music"].map(navBtn).join("") +
         '<div class="ark-nav-group">智能助理</div><button class="nav-item" type="button" data-ai-open="1">' + nico("voice") + '阿米娅助理</button>' +
         '<div class="ark-nav-group">我的账号</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("");
@@ -2099,6 +2165,9 @@
     if (t.closest("[data-ark-skill-more]")) { A.skillLimit = (Number(A.skillLimit) || 40) + 40; render("charskills"); return; }
     var skCard = t.closest("[data-ark-skin]"); if (skCard) { openArkSkinModal(skCard.getAttribute("data-ark-skin")); return; }
     if (t.closest("[data-ark-skin-close]")) { var skm = document.getElementById("ark-skin-modal"); if (skm) skm.hidden = true; return; }
+    var arkArc = t.closest("[data-ark-archive-open]"); if (arkArc) { openArkArchiveModal(arkArc.getAttribute("data-ark-archive-open")); return; }
+    if (t.closest("[data-ark-archive-close]")) { var aam = document.getElementById("ark-archive-modal"); if (aam) aam.hidden = true; return; }
+    if (t.closest("[data-ark-arc-more]")) { A.arcLimit = (Number(A.arcLimit) || 48) + 48; render("story"); return; }
     var arkSkOpen = t.closest("[data-ark-sk-op]"); if (arkSkOpen) { openArkSkillModal(arkSkOpen.getAttribute("data-ark-sk-op"), arkSkOpen.getAttribute("data-ark-sk-idx")); return; }
     if (t.closest("[data-ark-skill-close]")) { var aksm = document.getElementById("ark-skill-modal"); if (aksm) aksm.hidden = true; return; }
     if (t.closest("[data-ark-skin-more]")) { A.skinLimit = (Number(A.skinLimit) || 60) + 60; render("skins"); return; }
@@ -2197,6 +2266,7 @@
     if (t.matches && t.matches("[data-ark-cost-op]")) { A.costOp = t.value; render(A.view); return; }
 
     if (t.matches && t.matches("[data-ark-skill-q]")) { clearTimeout(A.skillT); var skq = t.value; A.skillT = setTimeout(function () { A.skillQ = skq; A.skillLimit = 40; render("charskills"); }, 220); return; }
+    if (t.matches && t.matches("[data-ark-arc-q]")) { clearTimeout(A.arcT); var aq = t.value; A.arcT = setTimeout(function () { A.arcQ = aq; A.arcLimit = 48; render("story"); }, 220); return; }
     if (t.matches && t.matches("[data-ark-skin-q]")) { clearTimeout(A.skinT); var sq = t.value; A.skinT = setTimeout(function () { A.skinQ = sq; A.skinLimit = 60; render("skins"); }, 220); return; }
     if (t.matches && t.matches("[data-ark-ency-level]")) { A.encyLevel = t.value || "all"; A.encyLimit = 60; render("encyclopedia"); return; }
     if (t.matches && t.matches("[data-ark-ency-q]")) { clearTimeout(arkEncyTimer); var eq = t.value; arkEncyTimer = setTimeout(function () { A.encyQ = eq; A.encyLimit = 60; render("encyclopedia"); }, 220); return; }

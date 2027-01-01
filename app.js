@@ -3988,7 +3988,7 @@
         '<div class="ef-skill-grid">' + skills + '</div></article>';
     }).join("");
     root.innerHTML = '<div class="ark-head"><h2>干员技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
-      '<p class="plan-note">收录终末地干员完整战斗技能（普通攻击 / 战技 / 连携技 / 终结技），技能图标来自 fz.wiki 官方素材；点击技能查看完整说明与演示视频搜索入口。</p>' +
+      '<p class="plan-note">收录终末地干员完整战斗技能（普通攻击 / 战技 / 连携技 / 终结技），技能图标来自 fz.wiki 官方素材；点击技能查看完整说明。</p>' +
       '<div class="ark-toolbar"><input type="search" data-charskill-q placeholder="搜索干员 / 技能名 / 技能效果…" value="' + esc(charSkillQ || "") + '"><span class="ark-muted">共 ' + names.length + ' 名干员 · ' + names.reduce(function (n, x) { return n + (data[x] || []).length; }, 0) + ' 个技能</span></div>' +
       '<div class="charskill-grid">' + (cards || '<div class="ark-card">没有匹配的干员技能</div>') + '</div>';
   }
@@ -3996,7 +3996,7 @@
     var data = window.__EF_SKILLS__ && window.__EF_SKILLS__.chars || {}; var sk = (data[op] || [])[Number(idx)]; if (!sk) return;
     var m = document.getElementById("ef-skill-modal"); if (!m) { m = document.createElement("div"); m.id = "ef-skill-modal"; m.className = "modal"; document.body.appendChild(m); }
     var q = encodeURIComponent("明日方舟终末地 " + op + " " + sk.name + " 技能 演示");
-    m.innerHTML = '<div class="modal-box ef-skill-modal-box"><button class="modal-close" type="button" data-ef-skill-close="1">关闭</button><div class="ef-skill-detail-head"><img class="ef-skill-detail-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '"><div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(op) + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div><div class="ark-toolbar"><a class="btn-ghost" href="https://search.bilibili.com/all?keyword=' + q + '" target="_blank" rel="noopener noreferrer">搜索该技能演示视频 ↗</a></div><p class="ark-note">演示视频：暂未收录逐个技能的固定官方视频，可点击上方搜索 B 站对应演示；技能图标与说明来自 fz.wiki。</p></div>';
+    m.innerHTML = '<div class="modal-box ef-skill-modal-box"><button class="modal-close" type="button" data-ef-skill-close="1">关闭</button><div class="ef-skill-detail-head"><img class="ef-skill-detail-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '"><div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(op) + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div><p class="ark-note">技能图标与说明来自 fz.wiki 官方资料。</p></div>';
     m.hidden = false;
   }
   function portalAuthHTML() {

@@ -4340,7 +4340,7 @@
     var rows = efVgState(); var k = t.getAttribute("data-ef-vg");
     rows.forEach(function (x) { if (x.key === k) x.draws = Number(t.value) || 0; });
     efVgSave(rows);
-    var box = document.getElementById("ef-vg-result"); if (box) { var total = efVgTotal(rows); box.innerHTML = '<b>2.0 版本合计约 ' + total + ' 抽</b><span>登录即领 37 抽已计入；其余项目请按实际填写。</span><em>1 抽按游戏内寻访凭证/嵌晶玉实际消耗计算；本工具不换算武库配额。</em>'; }
+    var box = document.getElementById("ef-vg-result"); if (box) { var total = efVgTotal(rows); box.innerHTML = '<b>该版本合计约 ' + total + ' 抽</b><span>登录奖励已计入；其余项目请按实际填写。</span><em>1 抽按游戏内寻访凭证/嵌晶玉实际消耗计算；本工具不换算武库配额。</em>'; }
   });
   document.addEventListener("change", function (e) {
     var t = e.target; if (!t || !t.matches) return;
@@ -7007,7 +7007,7 @@
       '<p class="ark-note">战争回响战绩来自森空岛同步；未登录时不会显示或编造个人数据。</p>';
   }
   var EF_VG_DEFAULT = [
-    { key: "login", name: "登录即领", draws: 37, note: "2.0 周年庆登录奖励参考" },
+    { key: "login", name: "登录 / 版本登录奖励", draws: 37, note: "当前版本登录奖励参考，可修改" },
     { key: "daily", name: "日活 / 每日任务", draws: 0, note: "按版本天数填写" },
     { key: "pass", name: "通行证", draws: 0, note: "通行证奖励抽数" },
     { key: "events", name: "版本活动 / 新玩法", draws: 0, note: "活动、新玩法奖励" },
@@ -7026,7 +7026,7 @@
   function efVgHTML() {
     var rows = efVgState(); var total = efVgTotal(rows);
     var trs = rows.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b><em class="ark-muted">' + esc(x.note) + '</em></td><td><input type="number" min="0" step="1" data-ef-vg="' + x.key + '" value="' + esc(String(x.draws)) + '" aria-label="' + esc(x.name) + ' 抽数"></td></tr>'; }).join("");
-    return '<h3 class="home-sec">2.0 版本该版本可获得多少抽</h3><p class="plan-note">参考 2.0 版本资源统计：登录即领 37 抽；其余日活、通行证、版本活动、新玩法、补偿、问卷、签到、任务、地图探索、基建升级与月卡等按自己实际情况填写。未公开部分可按期望估算，只在本机保存。</p><div class="ark-table-wrap"><table class="ark-table ef-vg-table"><thead><tr><th>来源</th><th>可获得抽数</th></tr></thead><tbody>' + trs + '</tbody></table></div><div class="ark-version-total" id="ef-vg-result"><b>2.0 版本合计约 ' + total + ' 抽</b><span>登录即领 37 抽已计入；其余项目请按实际填写。</span><em>1 抽按游戏内寻访凭证/嵌晶玉实际消耗计算；本工具不换算武库配额。</em></div>';
+    return '<h3 class="home-sec">该版本可获得多少抽</h3><p class="plan-note">参考当前版本资源统计：登录奖励默认 37 抽；其余日活、通行证、版本活动、新玩法、补偿、问卷、签到、任务、地图探索、基建升级与月卡等按自己实际情况填写。未公开部分可按期望估算，只在本机保存。</p><div class="ark-table-wrap"><table class="ark-table ef-vg-table"><thead><tr><th>来源</th><th>可获得抽数</th></tr></thead><tbody>' + trs + '</tbody></table></div><div class="ark-version-total" id="ef-vg-result"><b>该版本合计约 ' + total + ' 抽</b><span>登录奖励已计入；其余项目请按实际填写。</span><em>1 抽按游戏内寻访凭证/嵌晶玉实际消耗计算；本工具不换算武库配额。</em></div>';
   }
   function renderGacha() {
     var root = document.getElementById("gacha-root");

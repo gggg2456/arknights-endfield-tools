@@ -1542,6 +1542,7 @@
   });
   document.addEventListener("change", function (e) {
     var f = e.target && e.target.matches && e.target.matches("[data-bp-scan-file]") ? e.target.files && e.target.files[0] : null; if (f) { bpScanRun(f); return; }
+    if (e.target && e.target.matches && e.target.matches("[data-ef-medal-cat]")) { window.__EF_MEDAL_CAT__ = e.target.value; if (state.view === "medals") renderEndfieldMedalsView(); return; }
     var t = e.target; if (!t || !t.matches) return;
     if (t.matches("[data-cc-music-select]")) { var mg1 = t.getAttribute("data-cc-music-game") || window.__EF_CC_GAME__; window.__EF_CC_GAME__ = mg1; try { localStorage.setItem(ccMusicKey(mg1), t.value); } catch (er) {} ccMusicPlay(mg1); return; }
     if (!t.matches("[data-act-collect]")) return;
@@ -4262,27 +4263,44 @@
     });
     return out;
   }
+  function efMedalNorm(v) { return String(v == null ? "" : v).replace(/[“”"「」『』·\s]/g, "").toLowerCase(); }
+  function efMedalOwnedKeys() {
+    var acc = sklandState.achieve || null; var list = acc && Array.isArray(acc.achieveMedals) ? acc.achieveMedals : (Array.isArray(acc && acc.medals) ? acc.medals : []);
+    var keys = {}; list.forEach(function (m) { if (!m) return; ["achieveId", "id", "medalId", "name", "medalName", "title"].forEach(function (k) { var v = m[k]; if (v) keys[efMedalNorm(v)] = 1; }); });
+    return { keys: keys, count: (acc && acc.count != null ? Number(acc.count) : list.length) || 0, has: list.length > 0 || !!acc };
+  }
   function renderEndfieldMedalsView() {
     var root = document.getElementById("medals-root"); if (!root) return;
-    var off = window.__ENDFIELD_ARCHIVE__ ? null : null;
-    var acc = sklandState.achieve || null;
-    var list = acc && Array.isArray(acc.achieveMedals) ? acc.achieveMedals : (Array.isArray(acc && acc.medals) ? acc.medals : []);
-    var count = (acc && (acc.count != null ? acc.count : list.length)) || 0;
-    var head = '<div class="ark-head"><h2>蚀刻章</h2><span class="arch-en">ENDFIELD · MEDALS</span></div><p class="plan-note">终末地蚀刻章由森空岛同步实时抓取（achieve.achieveMedals）；这里是当前账号的蚀刻章汇总，数据来自森空岛，不伪造。</p>';
-    if (!acc) {
-      root.innerHTML = head + '<div class="ark-card">尚未从森空岛读取到蚀刻章数据。请先完成森空岛同步，并刷新后重新同步。</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步</button><button class="btn-ghost" type="button" data-skland-action="refresh">刷新森空岛数据</button></div><p class="ark-note">说明：需要森空岛返回 achieve 字段；若当前森空岛账号未绑定终末地角色，也不会返回蚀刻章。</p>';
-      return;
-    }
-    function mName(m, i) { return String((m && (m.medalName || m.name || m.title || m.cnName || m.medal_name)) || ("蚀刻章 " + (i + 1))); }
-    function mIcon(m) { return String((m && (m.icon || m.iconUrl || m.medalIcon || m.img || m.medal_icon || m.pic)) || ""); }
-    function mDesc(m) { return String((m && (m.description || m.desc || m.medalDesc || m.getMethod)) || ""); }
+    var D = window.__ENDFIELD_MEDALS__ || { medals: [] }; var all = D.medals || [];
+    var own = efMedalOwnedKeys();
+    var cat = (window.__EF_MEDAL_CAT__ || "all"), q = String(window.__EF_MEDAL_Q__ || "").trim().toLowerCase();
+    var cats = []; all.forEach(function (m) { if (m.categoryName && cats.indexOf(m.categoryName) < 0) cats.push(m.categoryName); });
+    var list = all.filter(function (m) {
+      if (cat !== "all" && m.categoryName !== cat) return false;
+      if (q && ((m.name || "") + " " + (m.desc || "") + " " + (m.groupName || "") + " " + (m.categoryName || "")).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    function isOwned(m) { var ids = [m.achieveId, m.id, m.name, m.title]; return ids.some(function (x) { return x && own.keys[efMedalNorm(x)]; }); }
+    var ownedShown = all.filter(isOwned).length;
     var cards = list.map(function (m, i) {
-      var ic = mIcon(m); var nm = mName(m, i); var ds = mDesc(m);
-      return '<article class="medal-card"><div class="medal-ico">' + (ic ? '<img loading="lazy" src="' + esc(ic) + '" alt="' + esc(nm) + '" onerror="this.style.display=\'none\'">' : '<span>章</span>') + '</div><div class="medal-body"><b>' + esc(nm) + '</b>' + (ds ? '<p>' + esc(ds) + '</p>' : '') + '</div></article>';
+      var on = isOwned(m);
+      return '<button class="medal-card ef-medal-card' + (on ? " is-owned" : "") + '" type="button" data-ef-medal-open="' + esc(m.name) + '"><div class="medal-ico">' + (m.icon ? '<img loading="lazy" src="' + esc(m.icon) + '" alt="' + esc(m.name) + '" onerror="this.style.display=\'none\'">' : '<span>章</span>') + '</div><div class="medal-body"><em>' + esc(m.categoryName || "") + ' · ' + esc(m.groupName || "") + '</em><b>' + esc(m.name || "") + '</b><p>' + esc(m.desc || "") + '</p>' + (on ? '<span class="medal-owned-tag">已拥有</span>' : '') + '</div></button>';
     }).join("");
-    root.innerHTML = head + '<div class="ark-mastery-summary"><div class="ark-card"><span>已获得蚀刻章</span><b>' + esc(String(count)) + '</b><em>森空岛抓取汇总</em></div><div class="ark-card"><span>可展示条目</span><b>' + esc(String(list.length)) + '</b><em>achieveMedals</em></div></div>' +
-      (list.length ? '<div class="medal-grid">' + cards + '</div>' : '<div class="ark-card">已获取蚀刻章计数 ' + esc(String(count)) + '，但森空岛未返回明细列表；可重新同步后再试。</div>') +
-      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-skland-action="refresh">刷新森空岛数据</button></div><p class="ark-note">来源：森空岛 EndfieldDetails.achieve；明细字段按接口实际返回显示，未返回时只显示汇总数量。</p>';
+    var head = '<div class="ark-head"><h2>蚀刻章</h2><span class="arch-en">ENDFIELD · MEDALS</span></div><p class="plan-note">终末地蚀刻章汇总：总览 190 枚官方蚀刻章（来自 fz.wiki 蚀刻章资料），已拥有状态由森空岛 achieve.achieveMedals 实时抓取匹配；金色边框表示已拥有，点击任意蚀刻章查看详细内容。</p>';
+    var syncBox = own.has
+      ? '<div class="ark-mastery-summary"><div class="ark-card"><span>蚀刻章总数</span><b>' + all.length + '</b><em>fz.wiki 汇总</em></div><div class="ark-card"><span>森空岛已拥有</span><b>' + esc(String(own.count)) + '</b><em>匹配到 ' + ownedShown + ' 枚</em></div><div class="ark-card"><span>当前筛选</span><b>' + list.length + '</b><em>' + esc(cat === "all" ? "全部" : cat) + '</em></div></div>'
+      : '<div class="ark-card"><b>尚未同步森空岛</b>：已加载 190 枚蚀刻章总览；同步森空岛后会自动高亮你已拥有的蚀刻章。</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步</button></div>';
+    root.innerHTML = head + syncBox +
+      '<div class="ark-toolbar"><input type="search" data-ef-medal-q placeholder="搜索蚀刻章名称 / 描述…" value="' + esc(window.__EF_MEDAL_Q__ || "") + '"><select data-ef-medal-cat><option value="all">全部类别</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '"' + (cat === c ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select><button class="btn-ghost" type="button" data-ef-medal-refresh>刷新森空岛</button></div>' +
+      '<div class="medal-grid ef-medal-grid">' + (cards || '<div class="ark-card">没有匹配的蚀刻章</div>') + '</div>' +
+      '<p class="ark-note">来源：fz.wiki 蚀刻章总览（190 枚）；拥有状态：森空岛；未同步时仅显示总览。点击卡片查看内容。</p>';
+  }
+  function openEfMedalModal(name) {
+    var D = window.__ENDFIELD_MEDALS__ || { medals: [] }; var m = (D.medals || []).filter(function (x) { return x.name === name; })[0]; if (!m) return;
+    var own = efMedalOwnedKeys(); var on = [m.achieveId, m.id, m.name, m.title].some(function (x) { return x && own.keys[efMedalNorm(x)]; });
+    var modal = document.getElementById("ef-medal-modal"); if (!modal) { modal = document.createElement("div"); modal.id = "ef-medal-modal"; modal.className = "modal"; document.body.appendChild(modal); }
+    modal.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ef-medal-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big">' + (m.icon ? '<img src="' + esc(m.icon) + '" alt="' + esc(m.name) + '">' : '<span>章</span>') + '</div><div><span class="v20-tag">' + esc(m.categoryName || "") + ' · ' + esc(m.groupName || "") + '</span><h3>' + esc(m.name || "") + '</h3><p class="ark-note">' + esc(m.plateable || "") + (on ? ' · 已拥有' : ' · 未拥有/未同步') + '</p></div></div><div class="ef-medal-desc"><b>简介</b><p>' + esc(m.desc || "暂无简介") + '</p></div><div class="ef-medal-content"><b>蚀刻章内容</b><pre>' + esc(m.detail || "暂无更多内容") + '</pre></div><div class="ark-toolbar"><a class="btn-ghost" href="https://www.fz.wiki/' + encodeURI("wiki/" + (m.title || ("蚀刻章/" + (m.categoryName || "") + "/" + m.name))) + '" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看原页 ↗</a></div></div>';
+    modal.hidden = false;
   }
   function renderEndfieldArchivesView() {
     var root = document.getElementById("archives-root"); if (!root) return;
@@ -5356,6 +5374,10 @@
     var bpExport = t.closest("[data-bp-export]");
     if (bpExport) { exportBlueprintJson(bpExport.getAttribute("data-bp-export")); return; }
     if (t.closest("[data-bp-live-refresh]")) { refreshBlueprintsLive(true); refreshGuidesLive(true); showToast("正在刷新最新蓝图与攻略…"); return; }
+    if (t.closest("[data-ef-medal-open]")) { openEfMedalModal(t.closest("[data-ef-medal-open]").getAttribute("data-ef-medal-open")); return; }
+    if (t.closest("[data-ef-medal-close]")) { var emm = document.getElementById("ef-medal-modal"); if (emm) emm.hidden = true; return; }
+    if (t.closest("[data-ef-medal-refresh]")) { try { sklandTryAutoRestore(); showToast("正在刷新森空岛蚀刻章…"); } catch (e) {} return; }
+    if (t.closest('[data-skland-action="refresh"]')) { try { sklandTryAutoRestore(); showToast("正在刷新森空岛数据…"); } catch (e) {} return; }
     if (t.closest("[data-bp-scan]")) { bpScanModal(); return; }
     if (t.closest("[data-bp-scan-close]")) { var bsm = document.getElementById("bp-scan-modal"); if (bsm) bsm.hidden = true; return; }
     if (t.closest("[data-bp-scan-run]")) { var bsi = document.getElementById("bp-scan-preview"); if (bsi && bsi.src) bpScanRecognize(bsi); return; }
@@ -7298,6 +7320,9 @@
 
   window.addEventListener("load", function () { try { if (typeof loadLatestPv === "function") loadLatestPv(false); } catch (e) {} });
   // pv-data-late-apply
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.matches && e.target.matches("[data-ef-medal-q]")) { clearTimeout(window.__EF_MEDAL_T__); var v = e.target.value; window.__EF_MEDAL_T__ = setTimeout(function () { window.__EF_MEDAL_Q__ = v; if (state.view === "medals") renderEndfieldMedalsView(); }, 200); }
+  });
   document.addEventListener("paste", function (e) {
     var m = document.getElementById("bp-scan-modal"); if (!m || m.hidden) return;
     var items = (e.clipboardData && e.clipboardData.items) || [];

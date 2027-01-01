@@ -1721,6 +1721,15 @@
       (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-gallery-more="1">加载更多（剩余 ' + (list.length - limit) + ' 张）</button></div>' : '') +
       '<p class="ark-note">来源：' + esc(G.source || "PRTS 剧情资源概览") + ' · 更新 ' + esc(G.generated || "") + (A.galleryLiveMsg ? ' · ' + esc(A.galleryLiveMsg) : (arkPrtsGalleryLoading ? ' · 正在尝试从 PRTS 实时同步最新插图…' : '')) + '；图片版权归鹰角网络所有，本站仅作索引外链展示。</p>';
   };
+  function arkMedalOwnedMap() { try { return JSON.parse(localStorage.getItem("ef_ark_medals_owned_v1") || "{}") || {}; } catch (e) { return {}; } }
+  function arkMedalOwnedSave(o) { try { localStorage.setItem("ef_ark_medals_owned_v1", JSON.stringify(o)); } catch (e) {} }
+  function openArkMedalModal(key) {
+    var x = window.__ARK_MEDAL_MAP__ && window.__ARK_MEDAL_MAP__[key]; if (!x) return;
+    var owned = arkMedalOwnedMap(); var on = !!owned[key];
+    var m = document.getElementById("ark-medal-modal"); if (!m) { m = document.createElement("div"); m.id = "ark-medal-modal"; m.className = "modal"; document.body.appendChild(m); }
+    m.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ark-medal-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big"><span>章</span></div><div><span class="v20-tag">' + esc(x.g.name || "") + ' · ' + esc(x.sub.name || "") + '</span><h3>' + esc(x.m.name || "") + '</h3><p class="ark-note">' + (on ? "已拥有（本机标记）" : "未标记拥有") + ' · 森空岛不提供明日方舟个人蚀刻章</p></div></div><div class="ef-medal-desc"><b>获取方式</b><p>' + esc(x.m.get || "暂无") + '</p></div><div class="ef-medal-content"><b>描述</b><pre>' + esc(x.m.desc || "暂无描述") + '</pre></div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-medal-toggle="' + esc(key) + '">' + (on ? "取消标记已拥有" : "标记为已拥有（仅本机）") + '</button></div></div>';
+    m.hidden = false;
+  }
   R.medals = function () {
     var D = window.__ARK_MEDALS__;
     if (!D) return '<div class="ark-card">正在加载明日方舟蚀刻章汇总数据…</div>';
@@ -1743,11 +1752,14 @@
       });
     });
     var limit = q ? 120 : 80; var shown = matches.slice(0, limit);
+    var owned = arkMedalOwnedMap();
+    window.__ARK_MEDAL_MAP__ = {};
     var listHtml = shown.map(function (x) {
-      return '<article class="medal-card"><div class="medal-ico"><span>章</span></div><div class="medal-body"><em>' + esc(x.g.name || "") + ' · ' + esc(x.sub.name || "") + '</em><b>' + esc(x.m.name || "") + '</b>' + (x.m.get ? '<p>' + esc(x.m.get) + '</p>' : '') + (x.m.desc ? '<p class="ark-muted">' + esc(x.m.desc) + '</p>' : '') + '</div></article>';
+      var key = x.g.id + "|" + x.sub.name + "|" + x.m.name; window.__ARK_MEDAL_MAP__[key] = x; var on = !!owned[key];
+      return '<button class="medal-card ark-medal-card' + (on ? " is-owned" : "") + '" type="button" data-ark-medal-open="' + esc(key) + '"><div class="medal-ico"><span>章</span></div><div class="medal-body"><em>' + esc(x.g.name || "") + ' · ' + esc(x.sub.name || "") + '</em><b>' + esc(x.m.name || "") + '</b>' + (x.m.get ? '<p>' + esc(x.m.get) + '</p>' : '') + (on ? '<span class="medal-owned-tag">已拥有（本机标记）</span>' : '') + '</div></button>';
     }).join("");
     return '<div class="ark-head"><h2>蚀刻章</h2><span class="arch-en">ARKNIGHTS · MEDALS</span></div><p class="plan-note">明日方舟蚀刻章汇总：来自官方 gamedata medal_table 数据，按类型/子类统计；森空岛当前不提供明日方舟个人蚀刻章拥有状态，因此这里展示全量汇总与获取方式，不伪造个人进度。</p>' +
-      '<div class="ark-mastery-summary"><div class="ark-card"><span>收录蚀刻章</span><b>' + total + '</b><em>官方 medal_table</em></div><div class="ark-card"><span>分类</span><b>' + groups.length + '</b><em>类型分组</em></div></div>' +
+      '<div class="ark-mastery-summary"><div class="ark-card"><span>收录蚀刻章</span><b>' + total + '</b><em>官方 medal_table</em></div><div class="ark-card"><span>分类</span><b>' + groups.length + '</b><em>类型分组</em></div><div class="ark-card"><span>本机已拥有标记</span><b>' + Object.keys(arkMedalOwnedMap()).length + '</b><em>可点击标记</em></div></div>' +
       '<div class="ark-toolbar"><input type="search" data-ark-medal-q placeholder="搜索蚀刻章名称 / 获取方式…" value="' + esc(A.medalQ || "") + '"><button class="btn-ghost' + (sel === "all" ? " is-active" : "") + '" type="button" data-ark-medal-group="all">全部分类</button></div>' +
       '<div class="medal-group-grid">' + cards + '</div>' +
       '<h3 class="home-sec">' + (sel === "all" ? "全部蚀刻章" : "选中分类") + '（匹配 ' + matches.length + ' 枚，显示前 ' + shown.length + ' 枚）</h3>' +
@@ -2273,6 +2285,9 @@
     if (t.closest("[data-ark-skill-more]")) { A.skillLimit = (Number(A.skillLimit) || 40) + 40; render("charskills"); return; }
     var skCard = t.closest("[data-ark-skin]"); if (skCard) { openArkSkinModal(skCard.getAttribute("data-ark-skin")); return; }
     if (t.closest("[data-ark-skin-close]")) { var skm = document.getElementById("ark-skin-modal"); if (skm) skm.hidden = true; return; }
+    var arkMedalOpen = t.closest("[data-ark-medal-open]"); if (arkMedalOpen) { openArkMedalModal(arkMedalOpen.getAttribute("data-ark-medal-open")); return; }
+    if (t.closest("[data-ark-medal-close]")) { var amm = document.getElementById("ark-medal-modal"); if (amm) amm.hidden = true; return; }
+    var arkMedalToggle = t.closest("[data-ark-medal-toggle]"); if (arkMedalToggle) { var key0 = arkMedalToggle.getAttribute("data-ark-medal-toggle"); var oo = arkMedalOwnedMap(); if (oo[key0]) delete oo[key0]; else oo[key0] = 1; arkMedalOwnedSave(oo); var am2 = document.getElementById("ark-medal-modal"); if (am2) am2.hidden = true; render("medals"); return; }
     var arkMedalGroup = t.closest("[data-ark-medal-group]"); if (arkMedalGroup) { A.medalGroup = arkMedalGroup.getAttribute("data-ark-medal-group") || "all"; render("medals"); return; }
     var arkVoicePlayBtn = t.closest("[data-ark-voice-play]"); if (arkVoicePlayBtn) { arkVoicePlay(arkVoicePlayBtn.getAttribute("data-ark-voice-play")); return; }
     if (t.closest("[data-ark-voice-reload]")) { var vn = A.voiceOp || "阿米娅"; if (A.voiceCache) delete A.voiceCache[vn]; A.voiceError = ""; render("voice"); return; }

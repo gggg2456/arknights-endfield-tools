@@ -1523,6 +1523,13 @@
     showGreeting(game);
   }
   window.__EF_GREET__ = maybeGreet;
+  document.addEventListener("input", function (e) {
+    var t = e.target; if (!t || !t.matches || !t.matches("[data-ef-vg]")) return;
+    var rows = efVgState(); var k = t.getAttribute("data-ef-vg");
+    rows.forEach(function (x) { if (x.key === k) x.draws = Number(t.value) || 0; });
+    efVgSave(rows);
+    var box = document.getElementById("ef-vg-result"); if (box) { var total = efVgTotal(rows); box.innerHTML = '<b>2.0 版本合计约 ' + total + ' 抽</b><span>登录即领 37 抽已计入；其余项目请按实际填写。</span><em>1 抽按游戏内寻访凭证/嵌晶玉实际消耗计算；本工具不换算武库配额。</em>'; }
+  });
   document.addEventListener("change", function (e) {
     var t = e.target; if (!t || !t.matches) return;
     if (t.matches("[data-cc-music-select]")) { var mg1 = t.getAttribute("data-cc-music-game") || window.__EF_CC_GAME__; window.__EF_CC_GAME__ = mg1; try { localStorage.setItem(ccMusicKey(mg1), t.value); } catch (er) {} ccMusicPlay(mg1); return; }
@@ -4187,10 +4194,32 @@
       efWarHTML() +
       '<p class="ark-note">战争回响战绩来自森空岛同步；未登录时不会显示或编造个人数据。</p>';
   }
+  var EF_VG_DEFAULT = [
+    { key: "login", name: "登录即领", draws: 37, note: "2.0 周年庆登录奖励参考" },
+    { key: "daily", name: "日活 / 每日任务", draws: 0, note: "按版本天数填写" },
+    { key: "pass", name: "通行证", draws: 0, note: "通行证奖励抽数" },
+    { key: "events", name: "版本活动 / 新玩法", draws: 0, note: "活动、新玩法奖励" },
+    { key: "comp", name: "前瞻 / 更新补偿 / 问卷 / 签到", draws: 0, note: "各类补偿与签到" },
+    { key: "quest", name: "新版本任务 / 地图探索 / 基建升级", draws: 0, note: "版本任务与探索奖励" },
+    { key: "monthly", name: "大小月卡（可选）", draws: 0, note: "购买月卡后填写" },
+    { key: "other", name: "其他", draws: 0, note: "其他来源" }
+  ];
+  function efVgState() {
+    var rows = EF_VG_DEFAULT.map(function (x) { return { key: x.key, name: x.name, note: x.note, draws: x.draws }; });
+    try { var saved = JSON.parse(localStorage.getItem("ef_version_gain_v1") || "null"); if (saved) rows.forEach(function (x) { if (saved[x.key] != null) x.draws = Number(saved[x.key]) || 0; }); } catch (e) {}
+    return rows;
+  }
+  function efVgSave(rows) { try { var o = {}; rows.forEach(function (x) { o[x.key] = Number(x.draws) || 0; }); localStorage.setItem("ef_version_gain_v1", JSON.stringify(o)); } catch (e) {} }
+  function efVgTotal(rows) { return rows.reduce(function (n, x) { return n + (Number(x.draws) || 0); }, 0); }
+  function efVgHTML() {
+    var rows = efVgState(); var total = efVgTotal(rows);
+    var trs = rows.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b><em class="ark-muted">' + esc(x.note) + '</em></td><td><input type="number" min="0" step="1" data-ef-vg="' + x.key + '" value="' + esc(String(x.draws)) + '" aria-label="' + esc(x.name) + ' 抽数"></td></tr>'; }).join("");
+    return '<h3 class="home-sec">2.0 版本该版本可获得多少抽</h3><p class="plan-note">参考 2.0 版本资源统计：登录即领 37 抽；其余日活、通行证、版本活动、新玩法、补偿、问卷、签到、任务、地图探索、基建升级与月卡等按自己实际情况填写。未公开部分可按期望估算，只在本机保存。</p><div class="ark-table-wrap"><table class="ark-table ef-vg-table"><thead><tr><th>来源</th><th>可获得抽数</th></tr></thead><tbody>' + trs + '</tbody></table></div><div class="ark-version-total" id="ef-vg-result"><b>2.0 版本合计约 ' + total + ' 抽</b><span>登录即领 37 抽已计入；其余项目请按实际填写。</span><em>1 抽按游戏内寻访凭证/嵌晶玉实际消耗计算；本工具不换算武库配额。</em></div>';
+  }
   function renderGacha() {
     var root = document.getElementById("gacha-root");
     if (!root) return;
-    var head = '<div class="inv-head"><h2>抽卡分析</h2><span class="arch-en">GACHA ANALYSIS</span></div><p class="plan-note">数据来自森空岛同步：统计六星数、出率、各卡池分布与当前保底进度；不上传抽卡记录。</p>';
+    var head = '<div class="inv-head"><h2>抽卡分析</h2><span class="arch-en">GACHA ANALYSIS</span></div><p class="plan-note">数据来自森空岛同步：统计六星数、出率、各卡池分布与当前保底进度；不上传抽卡记录。</p>' + efVgHTML();
     var logged = !!sklandState.account && !!sklandRememberToken();
     if (!sklandState.account) {
       if (sklandRememberToken()) {

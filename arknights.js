@@ -1217,12 +1217,51 @@
           '<p class="ark-note">参考花费 = 各材料参考理智价值 × 数量之和；不含龙门币、经验、技能 1–7 级与强度收益，高花费不等于弱，仅作培养成本参考。</p>';
       })();
   };
+  var PULL_VERSION_DEFAULT = [
+    { key: "daily", name: "每日任务", jade: 2100, originite: 0, single: 0, note: "按 21 天 × 100 玉参考" },
+    { key: "weekly", name: "每周任务", jade: 1500, originite: 0, single: 0, note: "按 3 周 × 500 玉参考" },
+    { key: "annihilation", name: "剿灭作战", jade: 5400, originite: 0, single: 0, note: "按 3 周 × 1800 玉参考" },
+    { key: "maint", name: "更新 / 维护补偿", jade: 200, originite: 5, single: 0, note: "参考值，可修改" },
+    { key: "event", name: "版本活动关卡", jade: 0, originite: 24, single: 0, note: "活动关卡源石参考值" },
+    { key: "shop", name: "活动商店 / 签到", jade: 0, originite: 0, single: 2, note: "单抽凭证参考值" },
+    { key: "other", name: "问卷 / 直播兑换 / 其他福利", jade: 300, originite: 0, single: 1, note: "参考值，可修改" },
+    { key: "monthly", name: "月卡（可选）", jade: 0, originite: 0, single: 0, note: "如购买月卡可填写 6000 玉等" }
+  ];
+  function pullVersionState() {
+    var out = PULL_VERSION_DEFAULT.map(function (x) { return { key: x.key, name: x.name, note: x.note, jade: x.jade, originite: x.originite, single: x.single }; });
+    try {
+      var saved = JSON.parse(localStorage.getItem("ark_pull_version_v1") || "null");
+      if (saved && typeof saved === "object") out.forEach(function (x) { var v = saved[x.key]; if (v) { x.jade = Number(v.jade) || 0; x.originite = Number(v.originite) || 0; x.single = Number(v.single) || 0; } });
+    } catch (e) {}
+    return out;
+  }
+  function pullVersionSave(rows) { try { var o = {}; rows.forEach(function (x) { o[x.key] = { jade: x.jade, originite: x.originite, single: x.single }; }); localStorage.setItem("ark_pull_version_v1", JSON.stringify(o)); } catch (e) {} }
+  function pullVersionTotals(rows) {
+    var jade = 0, originite = 0, single = 0;
+    rows.forEach(function (x) { jade += Number(x.jade) || 0; originite += Number(x.originite) || 0; single += Number(x.single) || 0; });
+    var draws = (jade + originite * 180) / 600 + single;
+    return { jade: jade, originite: originite, single: single, draws: draws };
+  }
+  function pullVersionResultHTML(rows) {
+    var t = pullVersionTotals(rows);
+    return '<div class="ark-card ark-version-total"><b>本版本可获得约 ' + t.draws.toFixed(1) + ' 抽</b><span>合成玉 ' + t.jade + ' · 源石 ' + t.originite + '（折 ' + (t.originite * 180) + ' 玉）· 单抽凭证 ' + t.single + '</span><em>按 1 抽 = 600 合成玉、1 源石 = 180 合成玉估算；可修改表格中任意数值。</em></div>';
+  }
+  function pullVersionHTML() {
+    var rows = pullVersionState();
+    var trs = rows.map(function (x) {
+      var draws = ((Number(x.jade) || 0) + (Number(x.originite) || 0) * 180) / 600 + (Number(x.single) || 0);
+      return '<tr><td><b>' + esc(x.name) + '</b><em class="ark-muted">' + esc(x.note || "") + '</em></td><td><input type="number" min="0" data-pull-vg="' + x.key + '|jade" value="' + esc(String(x.jade)) + '"></td><td><input type="number" min="0" data-pull-vg="' + x.key + '|originite" value="' + esc(String(x.originite)) + '"></td><td><input type="number" min="0" data-pull-vg="' + x.key + '|single" value="' + esc(String(x.single)) + '"></td><td>' + draws.toFixed(1) + '</td></tr>';
+    }).join("");
+    return '<h3 class="home-sec">该版本可获得多少抽</h3><p class="plan-note">参考该版本资源统计：日活、周常、剿灭、维护补偿、版本活动、商店 / 签到、其他福利与月卡等；默认是常规版本参考值，请按自己实际情况修改，数据只保存在本地。</p>' +
+      '<div class="ark-table-wrap"><table class="ark-table ark-vg-table"><thead><tr><th>来源</th><th>合成玉</th><th>源石</th><th>单抽凭证</th><th>折合抽数</th></tr></thead><tbody>' + trs + '</tbody></table></div>' +
+      '<div id="ark-version-gain-result">' + pullVersionResultHTML(rows) + '</div><p class="ark-note">未公开或版本差异较大的部分按参考值列出，可自行修改；本版本可获得抽数 =（合成玉 + 源石×180）÷600 + 单抽凭证。月卡/礼包等付费部分默认 0，购买后自行填写。</p>';
+  }
   R.pull = function () {
     var v = A.pull || {};
     var f = function (k, ph) { return '<label class="ark-pull-field">' + ph + '<input type="number" min="0" data-ark-pull="' + k + '" value="' + esc(String(v[k] == null ? 0 : v[k])) + '"></label>'; };
     return '<div class="ark-head"><h2>攒抽计算器</h2><span class="arch-en">PULL PLANNER</span></div><p class="plan-note">按当前合成玉、源石、寻访凭证和预计周收入估算可抽数、300 抽限定井进度与六星保底概率；纯本地计算。</p>' +
       '<div class="ark-pull-grid">' + f("jade", "合成玉") + f("originite", "源石（1 源石 = 180 玉）") + f("single", "单抽凭证") + f("ten", "十连凭证") + f("weekly", "每周预计合成玉") + f("weeks", "计划攒几周") + f("pity", "当前垫抽（距上次六星）") + '</div>' +
-      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="pull-calc">重新计算</button><span class="ark-muted">单抽券按 1 抽、十连券按 10 抽计；1 源石按 180 合成玉计</span></div><div id="ark-pull-result">' + pullResultHTML(v) + '</div>';
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="pull-calc">重新计算</button><span class="ark-muted">单抽券按 1 抽、十连券按 10 抽计；1 源石按 180 合成玉计</span></div><div id="ark-pull-result">' + pullResultHTML(v) + '</div>' + pullVersionHTML();
   };
   R.data = function () {
     return '<div class="ark-head"><h2>数据工具</h2><span class="arch-en">LOCAL DATA</span></div><p class="plan-note">明日方舟数据与终末地隔离：独立文件 arknights-data.js + 独立本地存储 ark_*；下方可导入/导出/清理本地 Box 与规划数据。</p>' +
@@ -2183,6 +2222,13 @@
     var t = ev.target; if (!t) return;
     if (t.matches && t.matches("[data-ark-pack-search]")) { clearTimeout(A.packT); var pq = t.value; A.packT = setTimeout(function () { A.packQ = pq; render("mat"); }, 220); return; }
     if (t.matches && t.matches("[data-ark-mat-q]")) { clearTimeout(A.matT); A.matT = setTimeout(function () { A.matQ = t.value; render("mat"); }, 250); return; }
+    if (t.matches && t.matches("[data-pull-vg]")) {
+      var pv = String(t.getAttribute("data-pull-vg") || "").split("|"); var rows = pullVersionState();
+      rows.forEach(function (x) { if (x.key === pv[0]) { x[pv[1]] = Number(t.value) || 0; } });
+      pullVersionSave(rows);
+      var vbox = document.getElementById("ark-version-gain-result"); if (vbox) vbox.innerHTML = pullVersionResultHTML(rows);
+      return;
+    }
     if (t.matches && t.matches("[data-ark-pull]")) {
       var k = t.getAttribute("data-ark-pull"); A.pull[k] = t.value;
       var vals = {}; $$("[data-ark-pull]").forEach(function (inp) { vals[inp.getAttribute("data-ark-pull")] = inp.value; });

@@ -2631,6 +2631,13 @@
   .bp-scan-hit .bp-scan-code{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .bp-scan-raw{white-space:pre-wrap;word-break:break-all;font:10px var(--mono);color:var(--dim);max-height:220px;overflow:auto}
 
+
+  .bp-scan-layout-title{font-size:11px;color:#F0CE8A;margin:6px 0 2px}
+  .bp-layout-hit-head{display:flex;gap:8px;align-items:flex-start}
+  .bp-layout-hit-head img{width:140px;max-height:90px;object-fit:cover;border:1px solid var(--line);flex:0 0 140px}
+  .bp-layout-hit-head b{font-size:12px;display:block}
+  .bp-layout-hit-head span{font-size:10px;display:block;margin-top:2px}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -2838,6 +2845,7 @@
 <noscript><p style="padding:20px;color:#FFB4A8">本页需要 JavaScript 才能读取并展示 <code>comps.json</code>。</p></noscript>
 
 <script src="operator-demo-videos.js?v=20270101a" charset="utf-8"></script>
+<script src="blueprint-layout-data.js?v=20270101a" charset="utf-8"></script>
 <script>
 (function () {
   function tune(img) {
@@ -5157,7 +5165,7 @@
         bpSelectOptions("bp-filter-status", "全部核验状态", ["pending", "partial", "complete"], bpFilters.status) +
         '<input id="bp-search" class="bp-search" type="search" placeholder="搜索标题 / 作者 / 蓝图码 / 简介…" aria-label="搜索蓝图" value="' + esc(bpFilters.query) + '">' +
         '<select id="bp-sort" data-bp-sort><option value="hot"' + (bpSort === "hot" ? " selected" : "") + '>按热度排序</option><option value="content"' + (bpSort === "content" ? " selected" : "") + '>按内容/地区排序</option><option value="latest"' + (bpSort === "latest" ? " selected" : "") + '>按最新排序</option></select>' +
-        '<button class="btn-ghost" type="button" data-bp-live-refresh="1">实时刷新蓝图</button><button class="btn-ghost" type="button" data-bp-share="1">一图流分享</button><button class="btn-ghost" type="button" data-bp-scan="1">识图找蓝图码</button><span id="bp-count" class="bp-count"></span>' +
+        '<button class="btn-ghost" type="button" data-bp-live-refresh="1">实时刷新蓝图</button><button class="btn-ghost" type="button" data-bp-share="1">一图流分享</button><button class="btn-ghost" type="button" data-bp-scan="1">识图找蓝图码</button><button class="btn-ghost" type="button" data-bp-scan="1">以图找布局</button><span id="bp-count" class="bp-count"></span>' +
       '</div></details>' +
       ((!bpFilters.query && bpFilters.category === "all" && bpFilters.map === "all" && (!bpFilters.author || bpFilters.author === "all")) ? '<div id="bp-defense-guide" class="defense-sec">' + defenseGuideHTML() + '</div>' : '') +
       '<div id="bp-content"></div>' +
@@ -5203,9 +5211,9 @@
   function bpScanModal() {
     var m = document.getElementById("bp-scan-modal");
     if (!m) { m = document.createElement("div"); m.id = "bp-scan-modal"; m.className = "modal"; document.body.appendChild(m); }
-    m.innerHTML = '<div class="modal-box bp-scan-box"><button class="modal-close" type="button" data-bp-scan-close="1">关闭</button><h3>识图找蓝图码</h3><p class="plan-note">上传、拖拽或 Ctrl+V 粘贴蓝图截图，本地 OCR 识别 EF01/EFO01 蓝图码；图片不会上传服务器，不消耗后端额度。</p>' +
+    m.innerHTML = '<div class="modal-box bp-scan-box"><button class="modal-close" type="button" data-bp-scan-close="1">关闭</button><h3>识图找蓝图 / 以图找布局</h3><p class="plan-note">上传、拖拽或 Ctrl+V 粘贴截图：本地 OCR 识别 EF01/EFO01 蓝图码，同时用图像相似度匹配蓝图库参考图。图片不会上传服务器，不消耗后端额度。</p>' +
       '<div class="bp-scan-actions"><label class="btn-ghost ark-file">选择图片<input type="file" accept="image/*" data-bp-scan-file="1"></label><button class="btn-ghost" type="button" data-bp-scan-run="1">重新识别</button><span class="ark-muted" data-bp-scan-status>请选择截图，或直接粘贴图片</span></div>' +
-      '<div class="bp-scan-drop" data-bp-scan-drop="1"><img id="bp-scan-preview" alt="待识别蓝图截图预览"><span>拖拽图片到此处，或 Ctrl+V 粘贴截图</span></div><div id="bp-scan-result" class="bp-scan-result"></div>' +
+      '<div class="bp-scan-drop" data-bp-scan-drop="1"><img id="bp-scan-preview" alt="待识别蓝图截图预览"><span>拖拽图片到此处，或 Ctrl+V 粘贴截图</span></div><div id="bp-layout-result" class="bp-scan-result"></div><div id="bp-scan-result" class="bp-scan-result"></div>' +
       '<p class="ark-note">仅识别截图中的蓝图分享码；布局识别暂未开放。识别后请核对蓝图码，必要时可手动复制修改。</p></div>';
     m.hidden = false;
   }
@@ -5220,6 +5228,44 @@
       ctx.putImageData(d, 0, 0);
     } catch (e) {}
     return c;
+  }
+  function bpLayoutLoadRefs() {
+    if (window.__BP_LAYOUT_REFS__) return Promise.resolve(window.__BP_LAYOUT_REFS__);
+    return new Promise(function (resolve, reject) {
+      var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "blueprint-layout-data.js?v=20270101a";
+      sc.onload = function () { resolve(window.__BP_LAYOUT_REFS__ || { refs: [] }); };
+      sc.onerror = function () { reject(new Error("参考图数据加载失败")); };
+      document.body.appendChild(sc);
+    });
+  }
+  function bpRawCanvas(img) {
+    var maxW = 480, scale = Math.min(1, maxW / Math.max(1, img.naturalWidth || img.width || 1));
+    var w = Math.max(1, Math.round((img.naturalWidth || img.width || 1) * scale)), h = Math.max(1, Math.round((img.naturalHeight || img.height || 1) * scale));
+    var c = document.createElement("canvas"); c.width = w; c.height = h; var ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h); return c;
+  }
+  function bpAhashFromCanvas(c) {
+    var t = document.createElement("canvas"); t.width = 16; t.height = 16; var x = t.getContext("2d"); x.drawImage(c, 0, 0, 16, 16);
+    var d = x.getImageData(0, 0, 16, 16).data; var vals = [];
+    for (var i = 0; i < d.length; i += 4) vals.push(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+    var avg = vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+    return vals.map(function (v) { return v >= avg ? "1" : "0"; }).join("");
+  }
+  function bpHashDist(a, b) { var d = 0; for (var i = 0; i < 256; i++) if (a[i] !== b[i]) d++; return d; }
+  function bpLayoutMatch(imgEl) {
+    var box = document.getElementById("bp-layout-result"); if (!box) return;
+    box.innerHTML = '<div class="ark-card">正在匹配蓝图库布局参考图…</div>';
+    bpLayoutLoadRefs().then(function (data) {
+      var refs = (data && data.refs) || []; if (!refs.length) { box.innerHTML = '<div class="ark-card">暂无布局参考图（网上参考图还在收集中）</div>'; return; }
+      var hash = bpAhashFromCanvas(bpRawCanvas(imgEl)); var ranked = refs.map(function (r) { var d = bpHashDist(hash, r.hash); return { r: r, score: Math.max(0, Math.round((1 - d / 256) * 100)) }; }).sort(function (a, b) { return b.score - a.score; });
+      var bestByBv = {}, out = [];
+      ranked.forEach(function (x) { var k = x.r.bv; if (!bestByBv[k] && out.length < 6) { bestByBv[k] = 1; out.push(x); } });
+      out = out.filter(function (x) { return x.score >= 45; }).slice(0, 4);
+      if (!out.length) { box.innerHTML = '<div class="ark-card">未找到足够相似的蓝图库布局参考图；可能该蓝图暂无参考帧，或截图角度/缩放差异较大。</div>'; return; }
+      box.innerHTML = '<div class="bp-scan-layout-title">可能布局匹配（仅供参考，请人工确认）</div>' + out.map(function (x) {
+        var r = x.r; var bp = (BLUEPRINT_LIST || []).filter(function (b) { return b.bvId === r.bv; })[0] || {};
+        return '<div class="ark-card bp-layout-hit"><div class="bp-layout-hit-head"><img loading="lazy" src="' + esc(r.image) + '" alt="布局参考图"><div><b>' + esc(bp.title || r.title || "蓝图视频") + '</b><span class="ark-muted">匹配度 ' + x.score + '% · ' + esc(bp.region || r.region || "") + ' · ' + esc(bp.output || r.output || "") + '</span><div class="ark-toolbar"><a class="btn-ghost" href="https://www.bilibili.com/video/' + esc(r.bv) + '/" target="_blank" rel="noopener noreferrer">查看原视频 ↗</a>' + (bp.id ? '<button class="btn-ghost" type="button" data-bp-open-btn="' + esc(bp.id) + '">查看蓝图详情</button>' : '') + '</div></div></div></div>';
+      }).join("");
+    }).catch(function (e) { box.innerHTML = '<div class="ark-card">布局匹配失败：' + esc(e.message || e) + '</div>'; });
   }
   function bpScanSetStatus(t) { var e = document.querySelector("[data-bp-scan-status]"); if (e) e.textContent = t; }
   function bpScanShowResult(codes, rawText, err) {
@@ -5243,6 +5289,7 @@
   }
   function bpScanRecognize(imgEl) {
     if (bpScanBusy) return; bpScanBusy = true;
+    try { bpLayoutMatch(imgEl); } catch (e) {}
     var box = document.getElementById("bp-scan-result"); if (box) box.innerHTML = '<div class="ark-card">正在本地识别蓝图码…首次使用需加载 OCR 模型（约 7MB）</div>';
     bpScanSetStatus("正在本地识别，首次加载模型可能需要几秒…");
     function run() {

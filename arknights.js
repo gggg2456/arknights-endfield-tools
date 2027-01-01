@@ -2184,13 +2184,10 @@
       nav = document.createElement("nav"); nav.id = "ark-nav"; nav.className = "site-nav ark-nav"; nav.hidden = true; nav.setAttribute("aria-label", "明日方舟导航");
       var nico = (typeof window.__EF_NAV_ICON__ === "function") ? window.__EF_NAV_ICON__ : function (k) { return ""; };
       function navBtn(k) { return '<button class="nav-item" type="button" data-ark-view="' + k + '">' + nico(k) + labelOf(k) + '</button>'; }
-      nav.innerHTML = navBtn("home") +
-        '<div class="ark-nav-group">基建排班</div>' + ["riic", "grow"].map(navBtn).join("") +
-        '<div class="ark-nav-group">养成规划</div>' + ["check", "cost", "mastery", "recruit"].map(navBtn).join("") +
-        '<div class="ark-nav-group">活动</div>' + ["cc", "fun", "rogue"].map(navBtn).join("") +
-        '<div class="ark-nav-group">技能资料</div>' + ["wiki", "charskills", "stages", "story", "gallery", "skins", "encyclopedia", "music"].map(navBtn).join("") +
-        '<div class="ark-nav-group">智能助理</div><button class="nav-item" type="button" data-ai-open="1">' + nico("voice") + '阿米娅助理</button>' +
-        '<div class="ark-nav-group">我的账号</div>' + ["skland", "gacha", "pull", "mat", "data", "medals"].map(navBtn).join("");
+      nav.innerHTML = '<div class="ark-nav-group">浏览</div>' + navBtn("home") +
+        '<div class="ark-nav-group">内容分类</div>' + ["charskills", "riic", "grow", "check", "cost", "mastery", "recruit", "stages", "story", "gallery", "skins", "wiki", "encyclopedia", "music", "voice", "medals", "cc", "rogue", "fun"].map(navBtn).join("") +
+        '<div class="ark-nav-group">账号与工具</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("") +
+        '<div class="ark-nav-group">帮助</div><button class="nav-item" type="button" data-ai-open="1">' + nico("voice") + '阿米娅助理</button>';
       var siteNav = document.getElementById("site-nav"); if (siteNav && siteNav.parentNode) siteNav.parentNode.insertBefore(nav, siteNav.nextSibling); else (document.getElementById("admin-sidebar") || document.body).appendChild(nav);
     }
     VIEWS.forEach(function (v) {

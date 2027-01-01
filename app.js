@@ -1084,16 +1084,16 @@
     var featured = isArk ? arkOps.slice(-2).reverse().map(function (o) { return { name: o.name, img: (function () { try { return typeof window.__EF_IMG_PROXY__ === "function" ? window.__EF_IMG_PROXY__(o.avatar) : o.avatar; } catch (e) { return o.avatar; } })(), meta: (o.rarity || "") + "★ · " + (o.profession || "") }; }) : newEf.slice(0, 2).map(function (c) { return { name: c.name, img: c.avatarLocal || c.avatar, meta: (c.rarity || "") + "★ · " + (c.class || "") }; });
     var stats = isArk ? [["干员", arkOps.length], ["公共招募", (W.recruit || []).length], ["数据条目", Object.keys(W.items || {}).length], ["蚀刻章", 1059]] : [["干员", chars.length], ["蓝图", ((window.__BUILD_STATIC__ && window.__BUILD_STATIC__.blueprints) || []).length], ["档案", Object.keys(window.__ENDFIELD_ARCHIVE__ || {}).length], ["蚀刻章", 190]];
     var entries = isArk ? [
-      ["干员技能", "CHARSKILLS", "charskills", "⚔"], ["基建排班", "RIIC", "riic", "🏗"], ["养成计算", "GROW", "grow", "📈"], ["账号体检", "CHECK", "check", "🩺"], ["专精规划", "MASTERY", "mastery", "🎯"], ["公招计算", "RECRUIT", "recruit", "🔎"],
-      ["关卡", "STAGES", "stages", "🗺"], ["剧情", "STORY", "story", "📖"], ["插图册", "GALLERY", "gallery", "🖼"], ["皮肤", "SKINS", "skins", "👕"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚"], ["角色语音", "VOICES", "voice", "🎙"],
-      ["危机合约", "CC", "cc", "⚡"], ["集成战略", "ROGUE", "rogue", "🎲"], ["卫戍协议", "AUTO CHESS", "fun", "♟"], ["蚀刻章", "MEDALS", "medals", "🎖"], ["抽卡分析", "GACHA", "gacha", "🎴"], ["攒抽计算器", "PULL PLANNER", "pull", "💎"]
+      ["干员技能", "CHARSKILLS", "charskills", "⚔", "images/icons/ark-class/guard.png"], ["基建排班", "RIIC", "riic", "🏗", "images/icons/ark-room/control.png"], ["养成计算", "GROW", "grow", "📈", "images/icons/ark-class/supporter.png"], ["账号体检", "CHECK", "check", "🩺", "images/icons/ark-class/medic.png"], ["专精规划", "MASTERY", "mastery", "🎯", "images/icons/ark-class/caster.png"], ["公招计算", "RECRUIT", "recruit", "🔎", "images/icons/ark-class/vanguard.png"],
+      ["关卡", "STAGES", "stages", "🗺", "images/game-arknights.png"], ["剧情", "STORY", "story", "📖", "images/game-arknights.png"], ["插图册", "GALLERY", "gallery", "🖼", "images/game-arknights.png"], ["皮肤", "SKINS", "skins", "👕", "images/game-arknights.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/icons/ark-class/defender.png"], ["角色语音", "VOICES", "voice", "🎙", "images/icons/ark-class/supporter.png"],
+      ["危机合约", "CC", "cc", "⚡", "images/icons/ark-class/guard.png"], ["集成战略", "ROGUE", "rogue", "🎲", "images/icons/ark-class/special.png"], ["卫戍协议", "AUTO CHESS", "fun", "♟", "images/icons/ark-class/vanguard.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/game-arknights.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/icons/ark-class/sniper.png"], ["攒抽计算器", "PULL PLANNER", "pull", "💎", "images/icons/ark-class/caster.png"]
     ] : [
-      ["角色技能", "CHARSKILLS", "charskills", "⚔"], ["配队", "COMPS", "comps", "🧩"], ["技能 Wiki", "WIKI", "wiki", "🛠"], ["基建蓝图库", "BLUEPRINTS", "blueprints", "📐"], ["基建排班", "RIIC", "riic", "🏗"], ["据点升级", "OUTPOST", "outpost", "🏕"],
-      ["地图", "MAP", "map", "🗺"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚"], ["危机合约", "CC", "cc", "⚡"], ["档案库", "ARCHIVES", "archives", "📖"], ["蚀刻章", "MEDALS", "medals", "🎖"], ["角色剪影", "SILHOUETTE", "silhouette", "👤"],
-      ["音乐", "MUSIC", "music", "🎵"], ["角色语音", "VOICES", "voice", "🎙"], ["抽卡分析", "GACHA", "gacha", "🎴"], ["BOX & 库存", "INVENTORY", "inventory", "📦"], ["战争回响", "WAR ECHOES", "fun", "♟"], ["2.0 汇总", "VERSION 2.0", "version20", "✨"]
+      ["角色技能", "CHARSKILLS", "charskills", "⚔", "images/icons/class/guard.png"], ["配队", "COMPS", "comps", "🧩", "images/game-endfield.png"], ["技能 Wiki", "WIKI", "wiki", "🛠", "images/icons/class/supporter.png"], ["基建蓝图库", "BLUEPRINTS", "blueprints", "📐", "images/icons/class/defender.png"], ["基建排班", "RIIC", "riic", "🏗", "images/icons/class/vanguard.png"], ["据点升级", "OUTPOST", "outpost", "🏕", "images/icons/class/assault.png"],
+      ["地图", "MAP", "map", "🗺", "images/game-endfield.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/favicon.png"], ["危机合约", "CC", "cc", "⚡", "images/icons/element/heat.png"], ["档案库", "ARCHIVES", "archives", "📖", "images/icons/class/caster.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/icons/class/guard.png"], ["角色剪影", "SILHOUETTE", "silhouette", "👤", "images/assistant/perlica.png"],
+      ["音乐", "MUSIC", "music", "🎵", "images/favicon.png"], ["角色语音", "VOICES", "voice", "🎙", "images/assistant/perlica.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/game-endfield.png"], ["BOX & 库存", "INVENTORY", "inventory", "📦", "images/icons/class/assault.png"], ["战争回响", "WAR ECHOES", "fun", "♟", "images/icons/class/vanguard.png"], ["2.0 汇总", "VERSION 2.0", "version20", "✨", "images/favicon.png"]
     ];
     var attrView = isArk ? "data-ark-view" : "data-home-go";
-    var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + x[3] + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
+    var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + (x[4] ? '<img loading="lazy" src="' + esc(x[4]) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">' + x[3] + '</span>' : x[3]) + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
     var news = [];
     if (isArk) {
       var st = (window.__ARK_STAGES__ && window.__ARK_STAGES__.stages) || [];
@@ -1949,7 +1949,7 @@
     try { localStorage.setItem(key, d.key); } catch (e) {}
     var old = document.getElementById("ef-game-intro"); if (old) old.remove();
     var ov = document.createElement("div"); ov.id = "ef-game-intro"; ov.className = "ef-game-intro is-" + game; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
-    ov.innerHTML = '<div class="gi-bg" style="background-image:url(\'' + esc(d.img || "") + '\')"></div><div class="gi-shade"></div><div class="gi-top"><span class="gi-game">' + esc(d.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + '</span><span class="gi-kicker">' + esc(d.kicker) + '</span></div>' +
+    ov.innerHTML = '<div class="gi-bg" style="background-image:url(\'' + esc(d.img || "") + '\')"></div><div class="gi-shade"></div><div class="gi-grid"></div><div class="gi-scan"></div><div class="gi-progress"></div><div class="gi-top"><span class="gi-logo">' + (d.game === "arknights" ? "明日方舟WIKI" : "终末地WIKI") + ' <b>BETA</b></span><span class="gi-game">' + esc(d.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + '</span><span class="gi-kicker">' + esc(d.kicker) + '</span></div>' +
       '<div class="gi-center"><div class="gi-line"></div><h1 class="gi-name">' + esc(d.name) + '</h1><p class="gi-meta">' + esc(d.meta) + '</p><div class="gi-line"></div><p class="gi-tagline">' + esc(d.title) + ' · ' + esc(d.tagline) + '</p></div>' +
       '<div class="gi-bottom"><span>点击任意处跳过</span><button class="gi-enter" type="button">进入' + esc(d.title) + ' →</button></div>';
     document.body.appendChild(ov);
@@ -6646,6 +6646,8 @@
     var t = e.target; if (!t || !t.closest) return;
     var mi = t.closest("[data-music-idx]");
     if (mi) { musicViewIdx = Number(mi.getAttribute("data-music-idx")) || 0; renderMusicView(musicViewGame); return; }
+    if (t.closest("[data-sidebar-collapse]")) { document.body.classList.toggle("sidebar-collapsed"); return; }
+    if (t.closest("[data-sidebar-expand]")) { document.body.classList.remove("sidebar-collapsed"); return; }
     var pg = t.closest("[data-portal-game]");
     if (pg) { var g = pg.getAttribute("data-portal-game"); playGameIntro(g, function () { if (g === "arknights") { setGame("arknights"); if (typeof maybeGreet === "function") maybeGreet("arknights"); } else { setGame("endfield"); state.view = "portal"; switchView("home", function () { renderHome(); document.title = TITLE; }, "home"); if (typeof maybeGreet === "function") maybeGreet("endfield"); } }); return; }
     var ms = t.closest("[data-map-source]");

@@ -2832,6 +2832,30 @@
   .fz-home::before{content:"";position:absolute;right:-10px;top:-20px;width:520px;height:420px;pointer-events:none;background:radial-gradient(circle,rgba(216,191,0,.12),transparent 66%);z-index:0}
   .fz-home>*{position:relative;z-index:1}
 
+
+  /* ---------- sidebar collapse + home icon + cinematic intro layers ---------- */
+  .side-collapse-btn{position:absolute;left:0;right:0;bottom:0;background:#181818;border:0;border-top:1px solid #2b3136;color:#8a8a8a;font:10px var(--mono);padding:9px 14px;text-align:left;cursor:pointer;z-index:2}
+  .side-collapse-btn:hover{color:#d8bf00}
+  .sidebar-expand{display:none;position:fixed;left:0;top:72px;z-index:70;width:26px;height:52px;background:#1e1e1e;border:1px solid #2b3136;border-left:0;color:#d8bf00;cursor:pointer;border-radius:0 6px 6px 0}
+  body.sidebar-collapsed .admin-sidebar{transform:translateX(-100%)!important}
+  body.sidebar-collapsed .fz-header{left:0!important}
+  body.sidebar-collapsed #main{margin-left:0!important}
+  body.sidebar-collapsed .sidebar-expand{display:block}
+  .admin-sidebar{transition:transform .2s ease}
+  .fz-entry-ico img{width:34px;height:34px;object-fit:contain;display:block;margin:0 auto}
+  .fz-entry-ico{height:34px;display:flex;align-items:center;justify-content:center}
+  #ef-game-intro .gi-logo{font-size:12px;letter-spacing:.06em;color:#fff;font-weight:700}
+  #ef-game-intro .gi-logo b{font-size:8px;color:#d8bf00;border:1px solid #4a4300;padding:1px 4px;margin-left:4px;vertical-align:middle;font-weight:400}
+  #ef-game-intro.is-arknights .gi-logo b{color:#7fc1ff;border-color:#24415c}
+  #ef-game-intro .gi-grid{position:absolute;inset:0;z-index:1;opacity:.25;background-image:linear-gradient(rgba(255,255,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.09) 1px,transparent 1px);background-size:40px 40px;mask-image:linear-gradient(180deg,transparent,#000 35%,#000 70%,transparent)}
+  #ef-game-intro .gi-scan{position:absolute;left:0;right:0;top:0;height:2px;z-index:1;background:linear-gradient(90deg,transparent,rgba(216,191,0,.7),transparent);animation:giScan 2.2s linear infinite}
+  #ef-game-intro.is-arknights .gi-scan{background:linear-gradient(90deg,transparent,rgba(127,193,255,.7),transparent)}
+  #ef-game-intro .gi-progress{position:absolute;left:0;bottom:0;height:2px;z-index:3;background:#d8bf00;width:0;animation:giProg 4.2s linear forwards}
+  #ef-game-intro.is-arknights .gi-progress{background:#7fc1ff}
+  @keyframes giScan{0%{top:0;opacity:0}15%{opacity:1}85%{opacity:1}100%{top:100%;opacity:0}}
+  @keyframes giProg{to{width:100%}}
+  @media (max-width:900px){body.sidebar-collapsed .fz-header{left:0!important}}
+
 </style>
 </head>
 <body>
@@ -2903,7 +2927,10 @@
   </div>
 
   <button id="docs-entry" class="side-bottom-link docs-entry" type="button" data-docs-page="1" data-nav="docs">使用文档</button>
+
+  <button class="side-collapse-btn" type="button" data-sidebar-collapse="1">‹ 收起侧栏</button>
 </aside>
+<button id="sidebar-expand" class="sidebar-expand" type="button" data-sidebar-expand="1" aria-label="展开侧栏">›</button>
 <header class="fz-header" id="fz-header"><div class="fz-head-logo">终末地WIKI <span>BETA</span></div><div class="fz-head-search"><input id="fz-search" type="search" placeholder="搜索条目、干员、武器、蓝图…" aria-label="搜索"></div><div class="fz-head-actions"><button class="fz-login-btn" type="button" data-site-auth-open="login">登录</button></div></header>
 <header class="site-head">
   <div class="brand">
@@ -5274,13 +5301,10 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
       nav = document.createElement("nav"); nav.id = "ark-nav"; nav.className = "site-nav ark-nav"; nav.hidden = true; nav.setAttribute("aria-label", "明日方舟导航");
       var nico = (typeof window.__EF_NAV_ICON__ === "function") ? window.__EF_NAV_ICON__ : function (k) { return ""; };
       function navBtn(k) { return '<button class="nav-item" type="button" data-ark-view="' + k + '">' + nico(k) + labelOf(k) + '</button>'; }
-      nav.innerHTML = navBtn("home") +
-        '<div class="ark-nav-group">基建排班</div>' + ["riic", "grow"].map(navBtn).join("") +
-        '<div class="ark-nav-group">养成规划</div>' + ["check", "cost", "mastery", "recruit"].map(navBtn).join("") +
-        '<div class="ark-nav-group">活动</div>' + ["cc", "fun", "rogue"].map(navBtn).join("") +
-        '<div class="ark-nav-group">技能资料</div>' + ["wiki", "charskills", "stages", "story", "gallery", "skins", "encyclopedia", "music"].map(navBtn).join("") +
-        '<div class="ark-nav-group">智能助理</div><button class="nav-item" type="button" data-ai-open="1">' + nico("voice") + '阿米娅助理</button>' +
-        '<div class="ark-nav-group">我的账号</div>' + ["skland", "gacha", "pull", "mat", "data", "medals"].map(navBtn).join("");
+      nav.innerHTML = '<div class="ark-nav-group">浏览</div>' + navBtn("home") +
+        '<div class="ark-nav-group">内容分类</div>' + ["charskills", "riic", "grow", "check", "cost", "mastery", "recruit", "stages", "story", "gallery", "skins", "wiki", "encyclopedia", "music", "voice", "medals", "cc", "rogue", "fun"].map(navBtn).join("") +
+        '<div class="ark-nav-group">账号与工具</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("") +
+        '<div class="ark-nav-group">帮助</div><button class="nav-item" type="button" data-ai-open="1">' + nico("voice") + '阿米娅助理</button>';
       var siteNav = document.getElementById("site-nav"); if (siteNav && siteNav.parentNode) siteNav.parentNode.insertBefore(nav, siteNav.nextSibling); else (document.getElementById("admin-sidebar") || document.body).appendChild(nav);
     }
     VIEWS.forEach(function (v) {
@@ -6665,16 +6689,16 @@ window.__ENDFIELD_MEDALS__ = {"source": "fz.wiki 蚀刻章总览", "updated": "2
     var featured = isArk ? arkOps.slice(-2).reverse().map(function (o) { return { name: o.name, img: (function () { try { return typeof window.__EF_IMG_PROXY__ === "function" ? window.__EF_IMG_PROXY__(o.avatar) : o.avatar; } catch (e) { return o.avatar; } })(), meta: (o.rarity || "") + "★ · " + (o.profession || "") }; }) : newEf.slice(0, 2).map(function (c) { return { name: c.name, img: c.avatarLocal || c.avatar, meta: (c.rarity || "") + "★ · " + (c.class || "") }; });
     var stats = isArk ? [["干员", arkOps.length], ["公共招募", (W.recruit || []).length], ["数据条目", Object.keys(W.items || {}).length], ["蚀刻章", 1059]] : [["干员", chars.length], ["蓝图", ((window.__BUILD_STATIC__ && window.__BUILD_STATIC__.blueprints) || []).length], ["档案", Object.keys(window.__ENDFIELD_ARCHIVE__ || {}).length], ["蚀刻章", 190]];
     var entries = isArk ? [
-      ["干员技能", "CHARSKILLS", "charskills", "⚔"], ["基建排班", "RIIC", "riic", "🏗"], ["养成计算", "GROW", "grow", "📈"], ["账号体检", "CHECK", "check", "🩺"], ["专精规划", "MASTERY", "mastery", "🎯"], ["公招计算", "RECRUIT", "recruit", "🔎"],
-      ["关卡", "STAGES", "stages", "🗺"], ["剧情", "STORY", "story", "📖"], ["插图册", "GALLERY", "gallery", "🖼"], ["皮肤", "SKINS", "skins", "👕"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚"], ["角色语音", "VOICES", "voice", "🎙"],
-      ["危机合约", "CC", "cc", "⚡"], ["集成战略", "ROGUE", "rogue", "🎲"], ["卫戍协议", "AUTO CHESS", "fun", "♟"], ["蚀刻章", "MEDALS", "medals", "🎖"], ["抽卡分析", "GACHA", "gacha", "🎴"], ["攒抽计算器", "PULL PLANNER", "pull", "💎"]
+      ["干员技能", "CHARSKILLS", "charskills", "⚔", "images/icons/ark-class/guard.png"], ["基建排班", "RIIC", "riic", "🏗", "images/icons/ark-room/control.png"], ["养成计算", "GROW", "grow", "📈", "images/icons/ark-class/supporter.png"], ["账号体检", "CHECK", "check", "🩺", "images/icons/ark-class/medic.png"], ["专精规划", "MASTERY", "mastery", "🎯", "images/icons/ark-class/caster.png"], ["公招计算", "RECRUIT", "recruit", "🔎", "images/icons/ark-class/vanguard.png"],
+      ["关卡", "STAGES", "stages", "🗺", "images/game-arknights.png"], ["剧情", "STORY", "story", "📖", "images/game-arknights.png"], ["插图册", "GALLERY", "gallery", "🖼", "images/game-arknights.png"], ["皮肤", "SKINS", "skins", "👕", "images/game-arknights.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/icons/ark-class/defender.png"], ["角色语音", "VOICES", "voice", "🎙", "images/icons/ark-class/supporter.png"],
+      ["危机合约", "CC", "cc", "⚡", "images/icons/ark-class/guard.png"], ["集成战略", "ROGUE", "rogue", "🎲", "images/icons/ark-class/special.png"], ["卫戍协议", "AUTO CHESS", "fun", "♟", "images/icons/ark-class/vanguard.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/game-arknights.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/icons/ark-class/sniper.png"], ["攒抽计算器", "PULL PLANNER", "pull", "💎", "images/icons/ark-class/caster.png"]
     ] : [
-      ["角色技能", "CHARSKILLS", "charskills", "⚔"], ["配队", "COMPS", "comps", "🧩"], ["技能 Wiki", "WIKI", "wiki", "🛠"], ["基建蓝图库", "BLUEPRINTS", "blueprints", "📐"], ["基建排班", "RIIC", "riic", "🏗"], ["据点升级", "OUTPOST", "outpost", "🏕"],
-      ["地图", "MAP", "map", "🗺"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚"], ["危机合约", "CC", "cc", "⚡"], ["档案库", "ARCHIVES", "archives", "📖"], ["蚀刻章", "MEDALS", "medals", "🎖"], ["角色剪影", "SILHOUETTE", "silhouette", "👤"],
-      ["音乐", "MUSIC", "music", "🎵"], ["角色语音", "VOICES", "voice", "🎙"], ["抽卡分析", "GACHA", "gacha", "🎴"], ["BOX & 库存", "INVENTORY", "inventory", "📦"], ["战争回响", "WAR ECHOES", "fun", "♟"], ["2.0 汇总", "VERSION 2.0", "version20", "✨"]
+      ["角色技能", "CHARSKILLS", "charskills", "⚔", "images/icons/class/guard.png"], ["配队", "COMPS", "comps", "🧩", "images/game-endfield.png"], ["技能 Wiki", "WIKI", "wiki", "🛠", "images/icons/class/supporter.png"], ["基建蓝图库", "BLUEPRINTS", "blueprints", "📐", "images/icons/class/defender.png"], ["基建排班", "RIIC", "riic", "🏗", "images/icons/class/vanguard.png"], ["据点升级", "OUTPOST", "outpost", "🏕", "images/icons/class/assault.png"],
+      ["地图", "MAP", "map", "🗺", "images/game-endfield.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/favicon.png"], ["危机合约", "CC", "cc", "⚡", "images/icons/element/heat.png"], ["档案库", "ARCHIVES", "archives", "📖", "images/icons/class/caster.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/icons/class/guard.png"], ["角色剪影", "SILHOUETTE", "silhouette", "👤", "images/assistant/perlica.png"],
+      ["音乐", "MUSIC", "music", "🎵", "images/favicon.png"], ["角色语音", "VOICES", "voice", "🎙", "images/assistant/perlica.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/game-endfield.png"], ["BOX & 库存", "INVENTORY", "inventory", "📦", "images/icons/class/assault.png"], ["战争回响", "WAR ECHOES", "fun", "♟", "images/icons/class/vanguard.png"], ["2.0 汇总", "VERSION 2.0", "version20", "✨", "images/favicon.png"]
     ];
     var attrView = isArk ? "data-ark-view" : "data-home-go";
-    var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + x[3] + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
+    var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + (x[4] ? '<img loading="lazy" src="' + esc(x[4]) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">' + x[3] + '</span>' : x[3]) + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
     var news = [];
     if (isArk) {
       var st = (window.__ARK_STAGES__ && window.__ARK_STAGES__.stages) || [];
@@ -7530,7 +7554,7 @@ window.__ENDFIELD_MEDALS__ = {"source": "fz.wiki 蚀刻章总览", "updated": "2
     try { localStorage.setItem(key, d.key); } catch (e) {}
     var old = document.getElementById("ef-game-intro"); if (old) old.remove();
     var ov = document.createElement("div"); ov.id = "ef-game-intro"; ov.className = "ef-game-intro is-" + game; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
-    ov.innerHTML = '<div class="gi-bg" style="background-image:url(\'' + esc(d.img || "") + '\')"></div><div class="gi-shade"></div><div class="gi-top"><span class="gi-game">' + esc(d.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + '</span><span class="gi-kicker">' + esc(d.kicker) + '</span></div>' +
+    ov.innerHTML = '<div class="gi-bg" style="background-image:url(\'' + esc(d.img || "") + '\')"></div><div class="gi-shade"></div><div class="gi-grid"></div><div class="gi-scan"></div><div class="gi-progress"></div><div class="gi-top"><span class="gi-logo">' + (d.game === "arknights" ? "明日方舟WIKI" : "终末地WIKI") + ' <b>BETA</b></span><span class="gi-game">' + esc(d.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + '</span><span class="gi-kicker">' + esc(d.kicker) + '</span></div>' +
       '<div class="gi-center"><div class="gi-line"></div><h1 class="gi-name">' + esc(d.name) + '</h1><p class="gi-meta">' + esc(d.meta) + '</p><div class="gi-line"></div><p class="gi-tagline">' + esc(d.title) + ' · ' + esc(d.tagline) + '</p></div>' +
       '<div class="gi-bottom"><span>点击任意处跳过</span><button class="gi-enter" type="button">进入' + esc(d.title) + ' →</button></div>';
     document.body.appendChild(ov);
@@ -12227,6 +12251,8 @@ window.__ENDFIELD_MEDALS__ = {"source": "fz.wiki 蚀刻章总览", "updated": "2
     var t = e.target; if (!t || !t.closest) return;
     var mi = t.closest("[data-music-idx]");
     if (mi) { musicViewIdx = Number(mi.getAttribute("data-music-idx")) || 0; renderMusicView(musicViewGame); return; }
+    if (t.closest("[data-sidebar-collapse]")) { document.body.classList.toggle("sidebar-collapsed"); return; }
+    if (t.closest("[data-sidebar-expand]")) { document.body.classList.remove("sidebar-collapsed"); return; }
     var pg = t.closest("[data-portal-game]");
     if (pg) { var g = pg.getAttribute("data-portal-game"); playGameIntro(g, function () { if (g === "arknights") { setGame("arknights"); if (typeof maybeGreet === "function") maybeGreet("arknights"); } else { setGame("endfield"); state.view = "portal"; switchView("home", function () { renderHome(); document.title = TITLE; }, "home"); if (typeof maybeGreet === "function") maybeGreet("endfield"); } }); return; }
     var ms = t.closest("[data-map-source]");

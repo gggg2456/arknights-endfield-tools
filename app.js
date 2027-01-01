@@ -1877,6 +1877,38 @@
     m.innerHTML = '<div class="modal-box legal-modal-box"><button class="modal-close" type="button" data-legal-close="1">' + (docLang() === "en" ? "Close" : "关闭") + '</button><h3>' + esc(L.title) + '</h3><p class="legal-date">' + esc(L.date) + '</p>' + docLangTabs("legal:" + key) + L.body.map(function (x) { return '<h4>' + esc(x[0]) + '</h4><p>' + esc(x[1]) + '</p>'; }).join("") + '</div>';
     m.hidden = false;
   }
+  function gameIntroFeatured(game) {
+    if (game === "arknights") {
+      var D = window.__ARK_DATA__ || {}; var ops = Array.isArray(D.operators) ? D.operators : [];
+      var o = ops.length ? ops[ops.length - 1] : null;
+      if (!o) return null;
+      var img = o.avatar || "";
+      if (img && typeof window.__EF_IMG_PROXY__ === "function") { try { img = window.__EF_IMG_PROXY__(img); } catch (e) {} }
+      return { game: "arknights", key: "ark:" + String(o.name || ""), name: o.name || "", img: img, meta: (o.rarity ? o.rarity + "★ · " : "") + (o.profession || ""), kicker: "ARKNIGHTS · 当期干员", title: "明日方舟", tagline: "基建排班 / 养成 / 公招 / 角色技能 / 剧情" };
+    }
+    var cs = (state.data && Array.isArray(state.data.characters)) ? state.data.characters : [];
+    var news = cs.filter(function (c) { return c && c.isNew; });
+    var c = news[0] || cs[cs.length - 1] || null;
+    if (!c) return null;
+    return { game: "endfield", key: "ef:" + news.map(function (x) { return x.name; }).join(","), name: c.name || "", img: c.avatarLocal || c.avatar || "", meta: (c.rarity ? c.rarity + "★ · " : "") + (c.class || "") + (c.element ? " · " + ({ physical: "物理", heat: "灼热", electric: "电磁", cryo: "寒冷", natura: "自然" }[c.element] || c.element) : ""), kicker: "ENDFIELD · 当期干员", title: "终末地", tagline: "配队 / 帝江号排班 / 蓝图 / 据点 / 角色技能 / 档案" };
+  }
+  function playGameIntro(game, next) {
+    var key = "ef_game_intro_seen_v1_" + game;
+    var d = null; try { d = gameIntroFeatured(game); } catch (e) {}
+    var seen = ""; try { seen = localStorage.getItem(key) || ""; } catch (e) {}
+    if (!d || !d.key || seen === d.key) { try { next(); } catch (e) {} return; }
+    try { localStorage.setItem(key, d.key); } catch (e) {}
+    var old = document.getElementById("ef-game-intro"); if (old) old.remove();
+    var ov = document.createElement("div"); ov.id = "ef-game-intro"; ov.className = "ef-game-intro is-" + game; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = '<div class="gi-bg" style="background-image:url(\'' + esc(d.img || "") + '\')"></div><div class="gi-shade"></div><div class="gi-top"><span class="gi-game">' + esc(d.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + '</span><span class="gi-kicker">' + esc(d.kicker) + '</span></div>' +
+      '<div class="gi-center"><div class="gi-line"></div><h1 class="gi-name">' + esc(d.name) + '</h1><p class="gi-meta">' + esc(d.meta) + '</p><div class="gi-line"></div><p class="gi-tagline">' + esc(d.title) + ' · ' + esc(d.tagline) + '</p></div>' +
+      '<div class="gi-bottom"><span>点击任意处跳过</span><button class="gi-enter" type="button">进入' + esc(d.title) + ' →</button></div>';
+    document.body.appendChild(ov);
+    var closed = false;
+    function close() { if (closed) return; closed = true; clearTimeout(timer); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { next(); } catch (e) {} }, 280); }
+    var timer = setTimeout(close, 4200);
+    ov.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest(".gi-enter")) { e.stopPropagation(); close(); return; } close(); });
+  }
   function setGame(game) {
     if (game === "arknights") {
       captureEndfieldShell();
@@ -6566,7 +6598,7 @@
     var mi = t.closest("[data-music-idx]");
     if (mi) { musicViewIdx = Number(mi.getAttribute("data-music-idx")) || 0; renderMusicView(musicViewGame); return; }
     var pg = t.closest("[data-portal-game]");
-    if (pg) { var g = pg.getAttribute("data-portal-game"); if (g === "arknights") { setGame("arknights"); if (typeof maybeGreet === "function") maybeGreet("arknights"); } else { setGame("endfield"); state.view = "portal"; switchView("home", function () { renderHome(); document.title = TITLE; }, "home"); if (typeof maybeGreet === "function") maybeGreet("endfield"); } return; }
+    if (pg) { var g = pg.getAttribute("data-portal-game"); playGameIntro(g, function () { if (g === "arknights") { setGame("arknights"); if (typeof maybeGreet === "function") maybeGreet("arknights"); } else { setGame("endfield"); state.view = "portal"; switchView("home", function () { renderHome(); document.title = TITLE; }, "home"); if (typeof maybeGreet === "function") maybeGreet("endfield"); } }); return; }
     var ms = t.closest("[data-map-source]");
     if (ms) { state.mapSource = ms.getAttribute("data-map-source") || "official"; try { localStorage.setItem("ef_map_source", state.mapSource); } catch (er) {} renderMapView(); return; }
     var mc = t.closest("[data-map-copy]");
@@ -6985,7 +7017,6 @@
     try { applyUiLang(); } catch (e) {}
     try { updateCcHighlight(); setInterval(updateCcHighlight, 1500); } catch (e) {}
     document.body.dataset.ready = "1";
-    try { maybeShowOpening(); } catch (e) {}
     try {
       var q = new URLSearchParams(location.search || "");
       if (q.get("dev") === "1" || location.hash === "#dev") { try { history.replaceState(null, "", location.pathname); } catch (e) {} }

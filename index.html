@@ -2671,6 +2671,30 @@
   .ef-medal-desc b,.ef-medal-content b{display:block;font-size:11px;color:#d8bf00;margin-bottom:4px}
   .ef-medal-desc p,.ef-medal-content pre{margin:0;font-size:12px;line-height:1.65;white-space:pre-wrap;word-break:break-word;font-family:inherit;color:#ccc}
 
+
+  /* ---------- per-game first-entry intro ---------- */
+  #ef-game-intro{position:fixed;inset:0;z-index:10000;background:#050505;color:#fff;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;transition:opacity .26s ease}
+  #ef-game-intro.is-closing{opacity:0;pointer-events:none}
+  #ef-game-intro .gi-bg{position:absolute;inset:-6%;background-position:center top;background-size:cover;opacity:0;filter:saturate(.85) contrast(1.05);animation:giBg 4.2s ease-out forwards}
+  #ef-game-intro .gi-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.08) 40%,rgba(0,0,0,.82)),radial-gradient(ellipse at 50% 35%,transparent 25%,rgba(0,0,0,.55) 100%)}
+  #ef-game-intro .gi-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:26px 34px;font-size:11px;letter-spacing:.22em;color:#d8bf00}
+  #ef-game-intro .gi-kicker{color:#ddd;letter-spacing:.12em}
+  #ef-game-intro .gi-center{position:relative;z-index:2;text-align:center;padding:0 20px;margin-top:auto;margin-bottom:auto;animation:giCenter 1.1s cubic-bezier(.2,.8,.2,1) both}
+  #ef-game-intro .gi-line{width:0;height:1px;background:linear-gradient(90deg,transparent,#d8bf00,transparent);margin:14px auto;animation:giLine 1.4s .25s ease forwards}
+  #ef-game-intro .gi-name{font-size:clamp(34px,6vw,74px);line-height:1.1;margin:0;font-weight:800;letter-spacing:.08em;text-shadow:0 4px 30px rgba(0,0,0,.8);animation:giName 1.5s .1s ease both}
+  #ef-game-intro .gi-meta{font-size:13px;letter-spacing:.18em;color:#d8bf00;margin:10px 0 0}
+  #ef-game-intro .gi-tagline{font-size:12px;color:#bbb;letter-spacing:.08em;margin-top:14px}
+  #ef-game-intro .gi-bottom{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:22px 34px;font-size:11px;color:#999;letter-spacing:.08em}
+  #ef-game-intro .gi-enter{background:#d8bf00;color:#111;border:0;border-radius:4px;padding:9px 18px;font-weight:700;cursor:pointer}
+  #ef-game-intro.is-arknights .gi-top,#ef-game-intro.is-arknights .gi-meta{color:#7fc1ff}
+  #ef-game-intro.is-arknights .gi-enter{background:#7fc1ff}
+  #ef-game-intro.is-arknights .gi-line{background:linear-gradient(90deg,transparent,#7fc1ff,transparent)}
+  @keyframes giBg{0%{opacity:0;transform:scale(1.1)}18%{opacity:.72}100%{opacity:.5;transform:scale(1)}}
+  @keyframes giCenter{0%{opacity:0;transform:translateY(18px)}100%{opacity:1;transform:none}}
+  @keyframes giLine{to{width:min(320px,70vw)}}
+  @keyframes giName{0%{opacity:0;letter-spacing:.3em;filter:blur(8px)}100%{opacity:1;letter-spacing:.08em;filter:none}}
+  @media (max-width:679px){#ef-game-intro .gi-top,#ef-game-intro .gi-bottom{padding:16px 18px}#ef-game-intro .gi-bottom{flex-direction:column;gap:10px}}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -7342,6 +7366,38 @@ window.__ENDFIELD_MEDALS__ = {"source": "fz.wiki 蚀刻章总览", "updated": "2
     var m = document.getElementById("legal-modal"); if (!m) { m = document.createElement("div"); m.id = "legal-modal"; m.className = "modal"; document.body.appendChild(m); }
     m.innerHTML = '<div class="modal-box legal-modal-box"><button class="modal-close" type="button" data-legal-close="1">' + (docLang() === "en" ? "Close" : "关闭") + '</button><h3>' + esc(L.title) + '</h3><p class="legal-date">' + esc(L.date) + '</p>' + docLangTabs("legal:" + key) + L.body.map(function (x) { return '<h4>' + esc(x[0]) + '</h4><p>' + esc(x[1]) + '</p>'; }).join("") + '</div>';
     m.hidden = false;
+  }
+  function gameIntroFeatured(game) {
+    if (game === "arknights") {
+      var D = window.__ARK_DATA__ || {}; var ops = Array.isArray(D.operators) ? D.operators : [];
+      var o = ops.length ? ops[ops.length - 1] : null;
+      if (!o) return null;
+      var img = o.avatar || "";
+      if (img && typeof window.__EF_IMG_PROXY__ === "function") { try { img = window.__EF_IMG_PROXY__(img); } catch (e) {} }
+      return { game: "arknights", key: "ark:" + String(o.name || ""), name: o.name || "", img: img, meta: (o.rarity ? o.rarity + "★ · " : "") + (o.profession || ""), kicker: "ARKNIGHTS · 当期干员", title: "明日方舟", tagline: "基建排班 / 养成 / 公招 / 角色技能 / 剧情" };
+    }
+    var cs = (state.data && Array.isArray(state.data.characters)) ? state.data.characters : [];
+    var news = cs.filter(function (c) { return c && c.isNew; });
+    var c = news[0] || cs[cs.length - 1] || null;
+    if (!c) return null;
+    return { game: "endfield", key: "ef:" + news.map(function (x) { return x.name; }).join(","), name: c.name || "", img: c.avatarLocal || c.avatar || "", meta: (c.rarity ? c.rarity + "★ · " : "") + (c.class || "") + (c.element ? " · " + ({ physical: "物理", heat: "灼热", electric: "电磁", cryo: "寒冷", natura: "自然" }[c.element] || c.element) : ""), kicker: "ENDFIELD · 当期干员", title: "终末地", tagline: "配队 / 帝江号排班 / 蓝图 / 据点 / 角色技能 / 档案" };
+  }
+  function playGameIntro(game, next) {
+    var key = "ef_game_intro_seen_v1_" + game;
+    var d = null; try { d = gameIntroFeatured(game); } catch (e) {}
+    var seen = ""; try { seen = localStorage.getItem(key) || ""; } catch (e) {}
+    if (!d || !d.key || seen === d.key) { try { next(); } catch (e) {} return; }
+    try { localStorage.setItem(key, d.key); } catch (e) {}
+    var old = document.getElementById("ef-game-intro"); if (old) old.remove();
+    var ov = document.createElement("div"); ov.id = "ef-game-intro"; ov.className = "ef-game-intro is-" + game; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = '<div class="gi-bg" style="background-image:url(\'' + esc(d.img || "") + '\')"></div><div class="gi-shade"></div><div class="gi-top"><span class="gi-game">' + esc(d.game === "arknights" ? "ARKNIGHTS" : "ENDFIELD") + '</span><span class="gi-kicker">' + esc(d.kicker) + '</span></div>' +
+      '<div class="gi-center"><div class="gi-line"></div><h1 class="gi-name">' + esc(d.name) + '</h1><p class="gi-meta">' + esc(d.meta) + '</p><div class="gi-line"></div><p class="gi-tagline">' + esc(d.title) + ' · ' + esc(d.tagline) + '</p></div>' +
+      '<div class="gi-bottom"><span>点击任意处跳过</span><button class="gi-enter" type="button">进入' + esc(d.title) + ' →</button></div>';
+    document.body.appendChild(ov);
+    var closed = false;
+    function close() { if (closed) return; closed = true; clearTimeout(timer); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { next(); } catch (e) {} }, 280); }
+    var timer = setTimeout(close, 4200);
+    ov.addEventListener("click", function (e) { if (e.target && e.target.closest && e.target.closest(".gi-enter")) { e.stopPropagation(); close(); return; } close(); });
   }
   function setGame(game) {
     if (game === "arknights") {
@@ -12032,7 +12088,7 @@ window.__ENDFIELD_MEDALS__ = {"source": "fz.wiki 蚀刻章总览", "updated": "2
     var mi = t.closest("[data-music-idx]");
     if (mi) { musicViewIdx = Number(mi.getAttribute("data-music-idx")) || 0; renderMusicView(musicViewGame); return; }
     var pg = t.closest("[data-portal-game]");
-    if (pg) { var g = pg.getAttribute("data-portal-game"); if (g === "arknights") { setGame("arknights"); if (typeof maybeGreet === "function") maybeGreet("arknights"); } else { setGame("endfield"); state.view = "portal"; switchView("home", function () { renderHome(); document.title = TITLE; }, "home"); if (typeof maybeGreet === "function") maybeGreet("endfield"); } return; }
+    if (pg) { var g = pg.getAttribute("data-portal-game"); playGameIntro(g, function () { if (g === "arknights") { setGame("arknights"); if (typeof maybeGreet === "function") maybeGreet("arknights"); } else { setGame("endfield"); state.view = "portal"; switchView("home", function () { renderHome(); document.title = TITLE; }, "home"); if (typeof maybeGreet === "function") maybeGreet("endfield"); } }); return; }
     var ms = t.closest("[data-map-source]");
     if (ms) { state.mapSource = ms.getAttribute("data-map-source") || "official"; try { localStorage.setItem("ef_map_source", state.mapSource); } catch (er) {} renderMapView(); return; }
     var mc = t.closest("[data-map-copy]");
@@ -12451,7 +12507,6 @@ window.__ENDFIELD_MEDALS__ = {"source": "fz.wiki 蚀刻章总览", "updated": "2
     try { applyUiLang(); } catch (e) {}
     try { updateCcHighlight(); setInterval(updateCcHighlight, 1500); } catch (e) {}
     document.body.dataset.ready = "1";
-    try { maybeShowOpening(); } catch (e) {}
     try {
       var q = new URLSearchParams(location.search || "");
       if (q.get("dev") === "1" || location.hash === "#dev") { try { history.replaceState(null, "", location.pathname); } catch (e) {} }

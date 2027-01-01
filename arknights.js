@@ -796,12 +796,12 @@
       if (boxMap[name]) return { owned: true, txt: "已拥有 · 潜能未同步" };
       return { owned: false, txt: "未拥有 · New" };
     }
-    var rows = cands.map(function (o) { var oi = ownInfo(o.name); return [esc(o.name), o.rarity + "★", '<span class="recruit-own ' + (oi.owned === true ? "is-owned" : oi.owned === false ? "is-new" : "") + '">' + esc(oi.txt) + '</span>', '<span class="recruit-pot">' + (oi.owned === true ? esc(oi.txt.indexOf("潜") >= 0 ? oi.txt.split("· ").pop() : "—") : "—") + '</span>', esc(o.tags.join(" / "))]; });
+    var rows = cands.map(function (o) { var oi = ownInfo(o.name); var op = BY[o.name] || OPS.find(function (x) { return x.name === o.name; }) || {}; var pic = op.avatar ? '<span class="recruit-ava"><img loading="lazy" src="' + esc(arkAssetUrl(op.avatar)) + '" alt="' + esc(o.name) + '" onerror="this.style.visibility=\'hidden\'"></span>' : ''; return [pic, esc(o.name), o.rarity + "★", '<span class="recruit-own ' + (oi.owned === true ? "is-owned" : oi.owned === false ? "is-new" : "") + '">' + esc(oi.txt) + '</span>', '<span class="recruit-pot">' + (oi.owned === true ? esc(oi.txt.indexOf("潜") >= 0 ? oi.txt.split("· ").pop() : "—") : "—") + '</span>', esc(o.tags.join(" / "))]; });
     var newN = 0, ownedN = 0; cands.forEach(function (o) { var oi = ownInfo(o.name); if (oi.owned === false) newN++; else if (oi.owned === true) ownedN++; });
     var summary = sel.length ? '<div class="ark-card"><b>公招候选分析</b>：共 ' + cands.length + ' 名 · 已拥有 ' + ownedN + ' 名 · 未拥有（可 New）' + newN + ' 名' + (synced ? '' : ' · 当前未同步 Box，无法判断拥有/潜能') + '</div>' : '';
     return '<div class="ark-head"><h2>公招计算</h2><span class="arch-en">RECRUITMENT</span></div><p class="plan-note">勾选标签（本地内置 PRTS 公开招募标签数据）计算可能干员与星级；高资/资深需 9 小时，4★及以下组合待补。</p>' +
       '<div class="ark-tag-list">' + opts + '</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-act="recruit-clear">清空标签</button></div>' + summary +
-      (sel.length ? (rows.length ? table(["可能干员", "星级", "拥有情况", "潜能", "全部标签"], rows) : '<div class="ark-card">当前本地数据未收录该组合；4★及以下或组合结果待补。</div>') : '<div class="ark-card">请选择标签；仅选择「高级资深干员」可列出 6★ 候选，仅选择「资深干员」列出 5★ 候选。</div>') +
+      (sel.length ? (rows.length ? table(["照片", "可能干员", "星级", "拥有情况", "潜能", "全部标签"], rows) : '<div class="ark-card">当前本地数据未收录该组合；4★及以下或组合结果待补。</div>') : '<div class="ark-card">请选择标签；仅选择「高级资深干员」可列出 6★ 候选，仅选择「资深干员」列出 5★ 候选。</div>') +
       '<p class="ark-note">当前本地公招库 ' + REC.length + ' 名（5★/6★，来自 PRTS 公开招募页面）；4★及以下待补。已拥有/New/潜能来自森空岛同步的干员 Box（潜能=潜能等级+1，0 潜能显示 1 潜）。</p>';
   };
   R.cc = function () {

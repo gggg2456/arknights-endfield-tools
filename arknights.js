@@ -628,7 +628,7 @@
       var o = x.o; var pr = tier(x);
       var baseHtml = (o.base || []).length ? (o.base || []).map(function (q) { return '<span class="grow-skill is-base"><i class="grow-skill-ico has-img">' + arkRoomIcon(q.room) + '</i><span><b>' + esc(q.name || "基建技能") + '</b><em>' + esc(q.room || "") + (q.unlock ? " · " + esc(q.unlock) : "") + '</em></span></span>'; }).join("") : '<span class="fun-note">暂无基建技能</span>';
       var combatHtml = x.cs.icons.length ? x.cs.icons.slice(0, 3).map(function (ic) {
-        var img = ic.id ? '<img class="grow-skill-img" src="https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@master/skill/skill_icon_' + esc(ic.id) + '.png" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'"><i class="grow-skill-glyph">⚔</i>' : '<i class="grow-skill-glyph">⚔</i>';
+        var img = ic.id ? '<img class="grow-skill-img" src="' + esc(arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@master/skill/skill_icon_" + ic.id + ".png")) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\'"><i class="grow-skill-glyph">⚔</i>' : '<i class="grow-skill-glyph">⚔</i>';
         return '<span class="grow-skill is-combat"><i class="grow-skill-ico has-img">' + img + '</i><span><b>' + esc(ic.name) + '</b><em>战斗技能</em></span></span>';
       }).join("") : '<span class="fun-note">暂无战斗技能数据</span>';
       var lvTxt = (isFinite(x.o._cloudLevel) && x.o._cloudLevel > 0) ? (' · Lv.' + x.o._cloudLevel) : "";
@@ -1784,15 +1784,29 @@
     sc.onerror = function () { arkSkillLoading = false; if (A.view === "charskills") render("charskills"); };
     document.body.appendChild(sc);
   }
+  function arkAssetUrl(u) { return window.__EF_IMG_PROXY__ ? window.__EF_IMG_PROXY__(u) : u; }
+  function arkSkillIcon(id) { return id ? arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@master/skill/skill_icon_" + encodeURIComponent(id) + ".png") : ""; }
+  function openArkSkillModal(opName, idx) {
+    var all = (window.__ARK_SKILLS__ && window.__ARK_SKILLS__.items) || []; var x = all.filter(function (o) { return o.name === opName; })[0]; if (!x) return;
+    var sk = (x.skills || [])[Number(idx)]; if (!sk) return;
+    var m = document.getElementById("ark-skill-modal"); if (!m) { m = document.createElement("div"); m.id = "ark-skill-modal"; m.className = "modal"; document.body.appendChild(m); }
+    var icon = arkSkillIcon(sk.id); var q = encodeURIComponent("明日方舟 " + opName + " " + sk.name + " 技能 演示");
+    var spTxt = sk.sp ? (sk.sp.spCost != null ? "消耗 " + sk.sp.spCost + " SP" : "") + (sk.sp.initSp != null ? " · 初始 " + sk.sp.initSp + " SP" : "") : "";
+    m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ark-skill-close="1">关闭</button><div class="ef-skill-detail-head">' + (icon ? '<img class="ef-skill-detail-ico" src="' + esc(icon) + '" alt="' + esc(sk.name) + '" onerror="this.style.visibility=\'hidden\'">' : '') + '<div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(opName) + (spTxt ? " · " + esc(spTxt) : "") + (sk.duration ? " · 持续 " + esc(String(sk.duration)) + " 秒" : "") + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div><div class="ark-toolbar"><a class="btn-ghost" href="https://search.bilibili.com/all?keyword=' + q + '" target="_blank" rel="noopener noreferrer">搜索该技能演示视频 ↗</a></div><p class="ark-note">技能说明与图标来自 PRTS / ArknightsGameResource；演示视频暂未逐个收录，可点击上方搜索 B 站演示。</p></div>';
+    m.hidden = false;
+  }
   R.charskills = function () {
     if (!window.__ARK_SKILLS__) { loadArkCharSkillData(); return '<div class="ark-head"><h2>角色技能</h2><span class="arch-en">OPERATOR SKILLS</span></div><div class="ark-card">正在加载角色技能数据…</div>'; }
     var D = window.__ARK_SKILLS__; var all = D.items || []; var q = (A.skillQ || "").trim().toLowerCase(); var rar = A.skillRar || "all";
     var list = all.filter(function (x) { if (rar !== "all" && x.rar !== rar) return false; if (q && ((x.name || "") + " " + (x.cls || "") + " " + x.skills.map(function (sk) { return sk.name + " " + sk.desc; }).join(" ")).toLowerCase().indexOf(q) < 0) return false; return true; });
     var limit = Number(A.skillLimit) || 40; var shown = list.slice(0, limit);
     var cards = shown.map(function (x) {
-      var img = "https://ghproxy.net/https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/" + x.id + ".png";
-      var sks = x.skills.map(function (sk) { return '<div class="charskill-item"><b>' + esc(sk.name) + '</b><span class="charskill-meta">' + esc(sk.type || "") + (sk.sp && sk.sp.spCost ? ' · 消耗 ' + esc(String(sk.sp.spCost)) + ' SP' : '') + '</span><p>' + esc(sk.desc || "") + '</p></div>'; }).join("");
-      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.style.display=\'none\'"></div><div><b>' + esc(x.name) + '</b><span>' + esc(x.rar) + ' · ' + esc(x.cls) + '</span></div></div>' + sks + '</article>';
+      var img = arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/avatar/" + encodeURIComponent(x.id) + ".png");
+      var sks = '<div class="ef-skill-grid ark-skill-grid">' + x.skills.map(function (sk, si) {
+        var ico = arkSkillIcon(sk.id);
+        return '<button class="ef-skill-btn" type="button" data-ark-sk-op="' + esc(x.name) + '" data-ark-sk-idx="' + si + '">' + (ico ? '<img class="ef-skill-ico" src="' + esc(ico) + '" alt="' + esc(sk.name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '') + '<span><b>' + esc(sk.name) + '</b><em>' + esc(sk.type || "技能") + (sk.sp && sk.sp.spCost ? " · " + esc(String(sk.sp.spCost)) + " SP" : "") + '</em></span></button>';
+      }).join("") + '</div>';
+      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/' + esc(x.id) + '.png\';"></div><div><b>' + esc(x.name) + '</b><span>' + esc(x.rar) + ' · ' + esc(x.cls) + '</span></div></div>' + sks + '</article>';
     }).join("");
     var rars = ["all","6★","5★","4★","3★","2★","1★"];
     return '<div class="ark-head"><h2>角色技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
@@ -2039,6 +2053,8 @@
     if (t.closest("[data-ark-skill-more]")) { A.skillLimit = (Number(A.skillLimit) || 40) + 40; render("charskills"); return; }
     var skCard = t.closest("[data-ark-skin]"); if (skCard) { openArkSkinModal(skCard.getAttribute("data-ark-skin")); return; }
     if (t.closest("[data-ark-skin-close]")) { var skm = document.getElementById("ark-skin-modal"); if (skm) skm.hidden = true; return; }
+    var arkSkOpen = t.closest("[data-ark-sk-op]"); if (arkSkOpen) { openArkSkillModal(arkSkOpen.getAttribute("data-ark-sk-op"), arkSkOpen.getAttribute("data-ark-sk-idx")); return; }
+    if (t.closest("[data-ark-skill-close]")) { var aksm = document.getElementById("ark-skill-modal"); if (aksm) aksm.hidden = true; return; }
     if (t.closest("[data-ark-skin-more]")) { A.skinLimit = (Number(A.skinLimit) || 60) + 60; render("skins"); return; }
     var amEncy = t.closest("[data-ark-ency]"); if (amEncy) { openArkEnemyModal(amEncy.getAttribute("data-ark-ency")); return; }
     if (t.closest("[data-ark-ency-close]")) { var aem = document.getElementById("ark-ency-modal"); if (aem) aem.hidden = true; return; }

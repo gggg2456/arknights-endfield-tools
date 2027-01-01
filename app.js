@@ -3895,21 +3895,37 @@
   }
   function renderCharSkillsView() {
     var root = document.getElementById("charskills-root"); if (!root) return;
+    if (!window.__EF_SKILLS__) { root.innerHTML = '<div class="ark-head"><h2>干员技能</h2></div><div class="ark-card">正在加载干员技能数据…</div>'; return; }
+    var data = window.__EF_SKILLS__.chars || {};
     var chars = (state.data && state.data.characters) || [];
+    var byName = {}; chars.forEach(function (c) { byName[c.name] = c; });
+    byName["女管理员"] = byName["管理员"] || { name: "管理员·女", rarity: "6", class: "近卫", element: "physical" };
+    byName["男管理员"] = byName["管理员"] || { name: "管理员·男", rarity: "6", class: "近卫", element: "physical" };
     var q = (charSkillQ || "").trim().toLowerCase();
-    var list = chars.filter(function (c) { return !q || ((c.name || "") + " " + (c.coreMechanic || "") + " " + (c.skillPriority || "") + " " + (c.tags || []).join(" ")).toLowerCase().indexOf(q) >= 0; });
-    var cards = list.map(function (c) {
-      var img = c.file ? ('images/characters/' + c.file + '.png') : '';
-      return '<article class="charskill-card"><div class="charskill-head">' + (img ? '<div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(c.name) + '" onerror="this.style.display=\'none\'"></div>' : '') + '<div><b>' + esc(c.name) + '</b><span>' + esc(c.rarity || "") + '★ · ' + efClassIcon(c.class || "", true) + '</span></div></div>' +
-        '<div class="charskill-item"><b>核心机制 / 技能循环</b><p>' + esc(c.coreMechanic || "待补") + '</p></div>' +
-        '<div class="charskill-item"><b>技能优先级</b><p>' + esc(c.skillPriority || "待补") + '</p></div>' +
-        (c.tags && c.tags.length ? '<div class="charskill-tags">' + c.tags.map(function (t) { return '<span class="wiki-tag">#' + esc(t) + '</span>'; }).join("") + '</div>' : '') +
-        '<div class="charskill-item"><b>获取方式</b><p>' + esc(c.obtain || "以游戏内为准") + '</p></div></article>';
+    var names = Object.keys(data).filter(function (n) {
+      if (!q) return true; var text = n + " " + (data[n] || []).map(function (sk) { return sk.name + " " + sk.type + " " + sk.desc; }).join(" ");
+      return text.toLowerCase().indexOf(q) >= 0;
+    });
+    var cards = names.map(function (n) {
+      var c = byName[n] || { name: n }; var img = c.file ? ('images/characters/' + c.file + '.png') : (n.indexOf("女管理员") >= 0 ? "images/characters/Endmin.png" : n.indexOf("男管理员") >= 0 ? "images/characters/Endmin.png" : "");
+      if (n === "女管理员" || n === "男管理员") img = "images/characters/" + (n === "女管理员" ? "Endmin" : "Endmin") + ".png";
+      var skills = (data[n] || []).map(function (sk, i) {
+        return '<button class="ef-skill-btn" type="button" data-ef-skill-op="' + esc(n) + '" data-ef-skill-idx="' + i + '"><img class="ef-skill-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span><b>' + esc(sk.name) + '</b><em>' + esc(sk.type || "技能") + '</em></span></button>';
+      }).join("");
+      return '<article class="charskill-card"><div class="charskill-head">' + (img ? '<div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(n) + '" onerror="this.style.display=\'none\'"></div>' : '') + '<div><b>' + esc(n) + '</b><span>' + esc(c.rarity || "") + '★ · ' + efClassIcon(c.class || "", true) + (c.element ? ' · ' + efElementIcon(c.element, true) : '') + '</span></div></div>' +
+        '<div class="ef-skill-grid">' + skills + '</div></article>';
     }).join("");
-    root.innerHTML = '<div class="inv-head"><h2>角色技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
-      '<p class="plan-note">终末地角色战斗技能与核心机制：展示干员的核心机制、技能升级优先级、功能标签与获取方式；数据来自现有干员档案，随版本数据更新。</p>' +
-      '<div class="ark-toolbar"><input type="search" data-charskill-q placeholder="搜索干员 / 技能机制 / 标签…" value="' + esc(charSkillQ || "") + '"><span class="ark-muted">共 ' + list.length + ' 名干员</span></div>' +
-      '<div class="charskill-grid">' + (cards || '<div class="ark-card">没有匹配的干员</div>') + '</div>';
+    root.innerHTML = '<div class="ark-head"><h2>干员技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
+      '<p class="plan-note">收录终末地干员完整战斗技能（普通攻击 / 战技 / 连携技 / 终结技），技能图标来自 fz.wiki 官方素材；点击技能查看完整说明与演示视频搜索入口。</p>' +
+      '<div class="ark-toolbar"><input type="search" data-charskill-q placeholder="搜索干员 / 技能名 / 技能效果…" value="' + esc(charSkillQ || "") + '"><span class="ark-muted">共 ' + names.length + ' 名干员 · ' + names.reduce(function (n, x) { return n + (data[x] || []).length; }, 0) + ' 个技能</span></div>' +
+      '<div class="charskill-grid">' + (cards || '<div class="ark-card">没有匹配的干员技能</div>') + '</div>';
+  }
+  function openEfSkillModal(op, idx) {
+    var data = window.__EF_SKILLS__ && window.__EF_SKILLS__.chars || {}; var sk = (data[op] || [])[Number(idx)]; if (!sk) return;
+    var m = document.getElementById("ef-skill-modal"); if (!m) { m = document.createElement("div"); m.id = "ef-skill-modal"; m.className = "modal"; document.body.appendChild(m); }
+    var q = encodeURIComponent("明日方舟终末地 " + op + " " + sk.name + " 技能 演示");
+    m.innerHTML = '<div class="modal-box ef-skill-modal-box"><button class="modal-close" type="button" data-ef-skill-close="1">关闭</button><div class="ef-skill-detail-head"><img class="ef-skill-detail-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '"><div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(op) + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div><div class="ark-toolbar"><a class="btn-ghost" href="https://search.bilibili.com/all?keyword=' + q + '" target="_blank" rel="noopener noreferrer">搜索该技能演示视频 ↗</a></div><p class="ark-note">演示视频：暂未收录逐个技能的固定官方视频，可点击上方搜索 B 站对应演示；技能图标与说明来自 fz.wiki。</p></div>';
+    m.hidden = false;
   }
   function portalAuthHTML() {
     if (!SITE_ACCOUNT_ENABLED) return "";
@@ -4244,6 +4260,9 @@
     var el = document.getElementById(rootId); if (el) el.innerHTML = gachaResultHTML(game, data);
   };
   document.addEventListener("click", function (e) {
+    var efSk = e.target && e.target.closest ? e.target.closest("[data-ef-skill-op]") : null;
+    if (efSk) { openEfSkillModal(efSk.getAttribute("data-ef-skill-op"), efSk.getAttribute("data-ef-skill-idx")); return; }
+    if (e.target && e.target.closest && e.target.closest("[data-ef-skill-close]")) { var esm = document.getElementById("ef-skill-modal"); if (esm) esm.hidden = true; return; }
     var arCat = e.target && e.target.closest ? e.target.closest("[data-archive-cat]") : null;
     if (arCat) { archiveFilter = arCat.getAttribute("data-archive-cat") || "all"; renderEndfieldArchivesView(); return; }
     var arCard = e.target && e.target.closest ? e.target.closest("[data-archive-id]") : null;

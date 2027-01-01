@@ -4249,7 +4249,12 @@
     ((state.data && state.data.characters) || []).forEach(function (c) {
       if (!c || !c.name) return;
       var el = silElementInfo(c.element || ""); var cls = c.class || "";
-      out.push({ id: "op-" + (c.file || c.name), cat: "干员档案", title: c.name + " · 干员档案", summary: (c.rarity ? c.rarity + "★ " : "") + cls + (el ? " · " + el.full : "") + " · " + (c.lore || "").slice(0, 80), body: "【基础情报】\n" + (c.rarity || "") + "★ " + (cls || "") + (el ? " · " + el.full : "") + "\n\n【档案记录】\n" + (c.lore || "暂无档案记录") + "\n\n【核心机制】\n" + (c.coreMechanic || "暂无记录") + "\n\n【技能优先级】\n" + (c.skillPriority || "暂无记录") + "\n\n【获取方式】\n" + (c.obtain || "以游戏内为准") });
+      var off = (window.__ENDFIELD_ARCHIVE__ && window.__ENDFIELD_ARCHIVE__[c.name]) || null;
+      var officialArc = off && (off.archive || off.intro) ? String(off.archive || off.intro).trim() : "";
+      var body = officialArc
+        ? "【基础情报】\n" + (c.rarity || "") + "★ " + (cls || "") + (el ? " · " + el.full : "") + "\n\n【干员档案 · 官方 Wiki 原文】\n" + officialArc + (off && off.intro && off.archive ? "\n\n【干员简介】\n" + off.intro : "") + (off && off.url ? "\n\n来源：" + off.url : "")
+        : "【基础情报】\n" + (c.rarity || "") + "★ " + (cls || "") + (el ? " · " + el.full : "") + "\n\n【档案记录】\n" + (c.lore || "暂无档案记录") + "\n\n【核心机制】\n" + (c.coreMechanic || "暂无记录") + "\n\n【技能优先级】\n" + (c.skillPriority || "暂无记录") + "\n\n【获取方式】\n" + (c.obtain || "以游戏内为准");
+      out.push({ id: "op-" + (c.file || c.name), cat: "干员档案", title: c.name + " · 干员档案", summary: (c.rarity ? c.rarity + "★ " : "") + cls + (el ? " · " + el.full : "") + " · " + (officialArc ? "终末地 Wiki 官方干员档案原文" : (c.lore || "").slice(0, 80)), body: body });
     });
     return out;
   }
@@ -6909,6 +6914,16 @@
     }
   }
 
+  function maybeShowOpening() {
+    try { if (localStorage.getItem("ef_opening_seen_v1")) return; } catch (e) { return; }
+    if (document.getElementById("ef-opening")) return;
+    var ov = document.createElement("div"); ov.id = "ef-opening"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = '<div class="ef-opening-inner"><span class="ef-opening-kicker">ENDFIELD / ARKNIGHTS TOOLS</span><h1>明日方舟 × 终末地<br>工具站</h1><p>配队 · 基建 · 蓝图 · 档案 · 森空岛同步</p><button class="ef-opening-btn" type="button" id="ef-opening-enter">进入主界面</button><span class="ef-opening-hint">首次打开显示 · 点击进入后不再重复</span></div>';
+    document.body.appendChild(ov);
+    function close() { try { localStorage.setItem("ef_opening_seen_v1", "1"); } catch (e) {} ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} }, 260); }
+    var btn = ov.querySelector("#ef-opening-enter"); if (btn) btn.addEventListener("click", close);
+    ov.addEventListener("click", function (e) { if (e.target === ov) close(); });
+  }
   function init(data, source) {
     renderAll(data, source);
     riicEnsureCharFields();
@@ -6922,6 +6937,7 @@
     try { applyUiLang(); } catch (e) {}
     try { updateCcHighlight(); setInterval(updateCcHighlight, 1500); } catch (e) {}
     document.body.dataset.ready = "1";
+    try { maybeShowOpening(); } catch (e) {}
     try {
       var q = new URLSearchParams(location.search || "");
       if (q.get("dev") === "1" || location.hash === "#dev") { try { history.replaceState(null, "", location.pathname); } catch (e) {} }

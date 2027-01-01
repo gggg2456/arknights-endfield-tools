@@ -28,9 +28,9 @@ try:
 except Exception:  # noqa: BLE001
     tk = None
 
-APP_NAME = "ENDFIELD 1.7 配队速查"
-TITLE = "ENDFIELD // 1.7"
-SUBTITLE = "配队速查 · 穿越甚大蘑境与你相逢"
+APP_NAME = "明日方舟 × 终末地 工具站"
+TITLE = "ENDFIELD // ARKNIGHTS TOOLS"
+SUBTITLE = "终末地 · 明日方舟 工具站"
 YELLOW = "#f3ff00"
 BG = "#1a1c1e"
 BORDER = "#33373b"

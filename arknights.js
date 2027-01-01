@@ -1920,9 +1920,10 @@
     var sk = (x.skills || [])[Number(idx)]; if (!sk) return;
     var m = document.getElementById("ark-skill-modal"); if (!m) { m = document.createElement("div"); m.id = "ark-skill-modal"; m.className = "modal"; document.body.appendChild(m); }
     var icon = arkSkillIcon(sk.id); var q = encodeURIComponent("明日方舟 " + opName + " " + sk.name + " 技能 演示");
+    var sg = ((window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__.arknights && window.__OPERATOR_DEMOS__.arknights[opName] && window.__OPERATOR_DEMOS__.arknights[opName].skillGifs) || [])[Number(idx)] || "";
     var spTxt = sk.sp ? (sk.sp.spCost != null ? "消耗 " + sk.sp.spCost + " SP" : "") + (sk.sp.initSp != null ? " · 初始 " + sk.sp.initSp + " SP" : "") : "";
     m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ark-skill-close="1">关闭</button><div class="ef-skill-detail-head">' + (icon ? '<img class="ef-skill-detail-ico" src="' + esc(icon) + '" alt="' + esc(sk.name) + '" onerror="this.style.visibility=\'hidden\'">' : '') + '<div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(opName) + (spTxt ? " · " + esc(spTxt) : "") + (sk.duration ? " · 持续 " + esc(String(sk.duration)) + " 秒" : "") + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div>' +
-      (sk.gif ? '<div class="skill-demo-gif"><b>技能演示动图</b><img src="' + esc(sk.gif) + '" alt="' + esc(sk.name) + ' 技能演示动图" loading="lazy"></div>' : '<p class="ark-note skill-demo-empty">暂无官方技能演示动图</p>') +
+      (sg ? '<div class="skill-demo-gif"><b>官方技能演示动图（取自官方演示视频）</b><img src="' + esc(sg) + '" alt="' + esc(sk.name) + ' 技能演示动图" loading="lazy"></div>' : '<p class="ark-note skill-demo-empty">暂无官方技能演示动图</p>') +
       '<p class="ark-note">技能说明与图标来自 PRTS / ArknightsGameResource。</p></div>';
     m.hidden = false;
   }

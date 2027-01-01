@@ -115,6 +115,7 @@ function toEntry(up, v, codes, cfg, sourceNote) {
     beginner: false,
     notes: notesParts.join("；"),
     sourceDate: pubDate(v.pubdate),
+    hot: v.stat ? { play: v.stat.view, like: v.stat.like, favorite: v.stat.favorite } : null,
   };
 }
 async function run() {
@@ -180,6 +181,45 @@ async function run() {
     }
     console.error("[up]", cfg.up, "entries=", perUp.length);
   }
+  // 全站热度/内容搜索：不只固定 UP 主，按点击与最新排序抓取更多蓝图
+  const broadQueries = ["终末地 蓝图", "终末地 基建 蓝图", "终末地 蓝图 毕业", "终末地 蓝图 重建"];
+  for (const kw0 of broadQueries) {
+    for (const order of ["click", "pubdate"]) {
+      let items = [];
+      try {
+        const kw = encodeURIComponent(kw0);
+        const j = await req("https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=" + kw + "&order=" + order + "&page=1&page_size=20", "https://search.bilibili.com/all?keyword=" + kw);
+        items = ((j.data && j.data.result) || []).map((r) => ({ bv: r.bvid, author: strip(r.author), title: strip(r.title) })).filter((r) => r.bv);
+      } catch (e) { console.error("[broad-search]", kw0, String(e.message || e)); }
+      for (const it of items.slice(0, 15)) {
+        const key0 = it.author + "|" + it.bv;
+        if (seenGlobal.has(key0)) continue;
+        try {
+          const v = await videoDetail(it.bv);
+          if (!v.bvId || !v.owner) continue;
+          const key = v.owner + "|" + v.bvId;
+          if (seenGlobal.has(key)) continue;
+          if (!/蓝图|基建|毕业|重建|武陵|谷地/.test(v.title + " " + v.desc)) continue;
+          const vc = await videoCodes(v);
+          let codes = vc.codes;
+          const old = oldByKey.get(key);
+          if (!codes.length && old && Array.isArray(old.blueprintCodes) && old.blueprintCodes.length) codes = old.blueprintCodes;
+          const entry = toEntry(v.owner, v, codes, null, vc.commentCodes.length ? "含评论区补充 " + vc.commentCodes.length + " 个码；" : "");
+          entry.hot = v.stat ? { play: v.stat.view, like: v.stat.like, favorite: v.stat.favorite } : null;
+          entry.category = /重建|水坝|应龙关/.test(v.title + v.desc) ? "重建禁区阶段" : (/武陵/.test(v.title + v.desc) ? "武陵完整体" : (/谷地/.test(v.title + v.desc) ? "四号谷地完整体" : "单品 / 模块蓝图"));
+          entry.verifyStatus = codes.length ? "pending" : "partial";
+          entry.id = "bp-" + v.bvId;
+          entry.label = v.title;
+          entry.name = v.title;
+          entry.sourceAuthor = v.owner;
+          entry.sourceUrl = entry.videoUrl;
+          entry.sourceSummary = v.desc ? v.desc.slice(0, 160) : "";
+          seenGlobal.add(key); results.push(entry);
+        } catch (e) { console.error("[broad-video]", it.bv, String(e.message || e)); }
+      }
+    }
+  }
+  results.sort((a, b) => ((b.hot && b.hot.play || 0) + 8 * (b.hot && b.hot.like || 0)) - ((a.hot && a.hot.play || 0) + 8 * (a.hot && a.hot.like || 0)));
   if (!results.length) throw new Error("没有抓到任何蓝图数据，保留现有 blueprints.json");
   fs.writeFileSync(OUT, JSON.stringify(results, null, 2) + "\n", "utf8");
   console.log("[blueprints] wrote " + results.length + " entries, requests=" + requests + " -> " + OUT);

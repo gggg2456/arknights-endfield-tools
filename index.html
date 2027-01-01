@@ -2616,6 +2616,11 @@
   .ark-voice-item p{margin:0;font-size:12px;line-height:1.55}
   .ark-voice-item em{font:9px var(--mono);color:var(--dim);font-style:normal}
 
+
+  .bp-region-groups{border:1px solid var(--line);background:var(--panel2);padding:8px 10px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+  .bp-region-group h4{margin:3px 0;font-size:11px;color:#F0CE8A}
+  .bp-region-codes{display:flex;flex-wrap:wrap;gap:4px}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -4965,6 +4970,8 @@
   var BP_STATUS = { pending: { label: "待核验", cls: "pending" }, partial: { label: "部分核验", cls: "partial" }, complete: { label: "已核验", cls: "complete" } };
   var bpView = "card", bpGuideTab = "blueprint", actCollected = null;
   var bpFilters = { category: "all", map: "all", version: "all", author: "all", status: "all", query: "" };
+  var bpSort = "hot";
+  var bpHotCache = null, bpLastLive = 0, bpLiveLoading = false;
   function bpStatus(s) { return BP_STATUS[s] || { label: s || "待核验", cls: "pending" }; }
   function bpUnique(key) {
     var out = [];
@@ -4979,7 +4986,7 @@
   }
   function bpFiltered() {
     var q = (bpFilters.query || "").trim().toLowerCase();
-    return BLUEPRINT_LIST.filter(function (b) {
+    var arr = BLUEPRINT_LIST.filter(function (b) {
       if (bpFilters.category !== "all" && b.category !== bpFilters.category) return false;
       if (bpFilters.map !== "all" && (b.map || b.mapType) !== bpFilters.map) return false;
       if (bpFilters.version !== "all" && b.version !== bpFilters.version) return false;
@@ -4991,6 +4998,38 @@
       }
       return true;
     });
+    function hotScore(b) { var h = b.hot || {}; var play = Number(h.play || 0), like = Number(h.like || 0), fav = Number(h.favorite || 0); return play + like * 8 + fav * 10 + (b.beginner ? 1200 : 0) + (String(b.output || b.title || "").match(/毕业|完整|最终版|全自动|一图流/g) ? 3000 : 0); }
+    if (bpSort === "content") arr.sort(function (a, b) { return String(a.region || a.map || "").localeCompare(String(b.region || b.map || ""), "zh") || String(a.output || "").localeCompare(String(b.output || ""), "zh") || hotScore(b) - hotScore(a); });
+    else if (bpSort === "latest") arr.sort(function (a, b) { return String(b.sourceDate || "").localeCompare(String(a.sourceDate || "")) || hotScore(b) - hotScore(a); });
+    else arr.sort(function (a, b) { return hotScore(b) - hotScore(a) || String(b.sourceDate || "").localeCompare(String(a.sourceDate || "")); });
+    return arr;
+  }
+  function bpRegionGroupsHTML(list) {
+    var map = {};
+    list.forEach(function (b) {
+      var reg = String(b.region || b.map || b.mapType || "未分类地区").trim() || "未分类地区";
+      if (!map[reg]) map[reg] = { codes: [], items: [] };
+      var codes = (b.blueprintCodes && b.blueprintCodes.length) ? b.blueprintCodes : (b.shareCodes || []);
+      codes.forEach(function (c) { if (c && map[reg].codes.indexOf(c) < 0) map[reg].codes.push(c); });
+      map[reg].items.push(b);
+    });
+    var regs = Object.keys(map).filter(function (r) { return map[r].codes.length; });
+    if (!regs.length) return "";
+    return '<div class="bp-region-groups"><b>按地区合并蓝图码</b><span class="ark-muted">同一地区的蓝图码合在一起，不拆开；点击复制</span>' + regs.slice(0, 30).map(function (r) {
+      return '<div class="bp-region-group"><h4>' + esc(r) + '</h4><div class="bp-region-codes">' + map[r].codes.map(function (c) { return '<button class="hc-stat" type="button" data-bp-copy="' + esc(c) + '" title="复制蓝图码">' + esc(c) + ' ⧉</button>'; }).join(" ") + '</div></div>';
+    }).join("") + '</div>';
+  }
+  function refreshBlueprintsLive(force) {
+    if (bpLiveLoading) return;
+    if (!force && Date.now() - bpLastLive < 60000) return;
+    bpLiveLoading = true;
+    fetch("blueprints.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      bpLiveLoading = false; bpLastLive = Date.now();
+      if (!Array.isArray(j) || !j.length) return;
+      BLUEPRINT_LIST = j;
+      try { if (window.__BUILD_STATIC__) window.__BUILD_STATIC__.blueprints = j; window.__BUILD_STATIC__ = window.__BUILD_STATIC__ || { blueprints: j }; } catch (e) {}
+      if (state.view === "blueprints") { var box = document.getElementById("bp-content"); if (box) renderBlueprintsList(); }
+    }).catch(function () { bpLiveLoading = false; bpLastLive = Date.now(); });
   }
   function bpTags(b) {
     var st = bpStatus(b.verifyStatus);
@@ -5106,13 +5145,15 @@
         bpSelectOptions("bp-filter-author", "全部作者", bpUnique("sourceAuthor"), bpFilters.author) +
         bpSelectOptions("bp-filter-status", "全部核验状态", ["pending", "partial", "complete"], bpFilters.status) +
         '<input id="bp-search" class="bp-search" type="search" placeholder="搜索标题 / 作者 / 蓝图码 / 简介…" aria-label="搜索蓝图" value="' + esc(bpFilters.query) + '">' +
-        '<span id="bp-count" class="bp-count"></span>' +
+        '<select id="bp-sort" data-bp-sort><option value="hot"' + (bpSort === "hot" ? " selected" : "") + '>按热度排序</option><option value="content"' + (bpSort === "content" ? " selected" : "") + '>按内容/地区排序</option><option value="latest"' + (bpSort === "latest" ? " selected" : "") + '>按最新排序</option></select>' +
+        '<button class="btn-ghost" type="button" data-bp-live-refresh="1">实时刷新蓝图</button><button class="btn-ghost" type="button" data-bp-share="1">一图流分享</button><span id="bp-count" class="bp-count"></span>' +
       '</div></details>' +
       ((!bpFilters.query && bpFilters.category === "all" && bpFilters.map === "all" && (!bpFilters.author || bpFilters.author === "all")) ? '<div id="bp-defense-guide" class="defense-sec">' + defenseGuideHTML() + '</div>' : '') +
       '<div id="bp-content"></div>' +
       '<div id="bp-follow-panel" class="bp-follow-panel"></div>';
     renderBlueprintsList();
     renderFollow();
+    try { refreshBlueprintsLive(false); } catch (e) {}
   }
   function renderBlueprintsList() {
     var box = document.getElementById("bp-content");
@@ -5127,8 +5168,9 @@
       box.innerHTML = '<p class="bp-empty">' + esc(msg) + '</p>';
       return;
     }
+    var regionHtml = bpRegionGroupsHTML(list);
     if (bpView === "table") {
-      box.innerHTML = '<div class="bp-table-wrap"><table class="bp-table"><thead><tr>' +
+      box.innerHTML = regionHtml + '<div class="bp-table-wrap"><table class="bp-table"><thead><tr>' +
         '<th>标题</th><th>UP 主</th><th>分类</th><th>地图</th><th>版本</th><th>核验状态</th><th>操作</th></tr></thead><tbody>' +
         list.map(function (b) {
           var st = bpStatus(b.verifyStatus);
@@ -5143,7 +5185,7 @@
         }).join("") + '</tbody></table></div>';
       return;
     }
-    box.innerHTML = '<div class="bp-grid">' + list.map(function (b) {
+    box.innerHTML = regionHtml + '<div class="bp-grid">' + list.map(function (b) {
       var codes = (b.blueprintCodes && b.blueprintCodes.length) ? b.blueprintCodes : (b.shareCodes || []);
       var items = (b.items && b.items.length) ? b.items : codes.map(function (c) { return { label: "", code: c, beginner: false }; });
       var videoUrl = b.videoUrl || b.sourceUrl || ("https://www.bilibili.com/video/" + (b.bvId || ""));
@@ -7999,6 +8041,13 @@
     }
     var bpExport = t.closest("[data-bp-export]");
     if (bpExport) { exportBlueprintJson(bpExport.getAttribute("data-bp-export")); return; }
+    if (t.closest("[data-bp-live-refresh]")) { refreshBlueprintsLive(true); showToast("正在刷新最新蓝图…"); return; }
+    if (t.closest("[data-bp-share]")) {
+      var shown = bpFiltered(); var lines = shown.slice(0, 8).map(function (b) { return (b.region || b.map || "") + " · " + (b.title || "").slice(0, 40) + " · " + ((b.blueprintCodes || b.shareCodes || [])[0] || "见视频"); });
+      if (typeof openShareCardModal === "function") openShareCardModal({ kicker: "ENDFIELD · BLUEPRINTS", title: "基建蓝图库一图流", subtitle: "共 " + shown.length + " 条蓝图 · 实时更新", stats: [["蓝图条目", shown.length], ["有码条目", shown.filter(function (b) { return (b.blueprintCodes || b.shareCodes || []).length; }).length]], lines: lines, url: shareUrl() });
+      else showToast("一图流分享暂不可用");
+      return;
+    }
     var bpViewBtn = t.closest("[data-bp-view]");
     if (bpViewBtn) {
       bpView = bpViewBtn.getAttribute("data-bp-view");
@@ -8319,6 +8368,7 @@
       return;
     }
     if (t.id === "bp-filter-category") { bpFilters.category = t.value; renderBlueprintsList(); return; }
+    if (t.id === "bp-sort") { bpSort = t.value; renderBlueprintsList(); return; }
     if (t.id === "bp-filter-map") { bpFilters.map = t.value; renderBlueprintsList(); return; }
     if (t.id === "bp-filter-status") { bpFilters.status = t.value; renderBlueprintsList(); return; }
     if (t.id === "bp-filter-version") { bpFilters.version = t.value; renderBlueprintsList(); return; }
@@ -9593,6 +9643,7 @@
     siteLocalAutoLogin();
     siteLocalAllOwned();
     try { setInterval(function () { if (typeof siteLoggedIn === "function" && siteLoggedIn()) siteCloudPushSnapshot(); }, 20000); } catch (e) {}
+    try { setInterval(function () { if (document.visibilityState !== "hidden") refreshCompsLive(); }, 300000); } catch (e) {}
     try { window.addEventListener("pagehide", function () { if (typeof siteLoggedIn === "function" && siteLoggedIn()) siteCloudPushSnapshot(true); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && typeof siteLoggedIn === "function" && siteLoggedIn()) siteCloudPushSnapshot(true); }); } catch (e) {}
     try { var bgmc = document.getElementById("bgm-ctl"); if (bgmc && bgmc.parentNode !== document.body) document.body.appendChild(bgmc); } catch (e) {}
     try {
@@ -9647,6 +9698,23 @@
   }
   function hideUpdateBanner() { if (updateBannerTimer) { clearTimeout(updateBannerTimer); updateBannerTimer = null; } var b = document.getElementById("update-banner"); if (b) b.hidden = true; var ub = document.getElementById("update-btn"); if (ub) ub.classList.remove("has-update"); }
   function markCurrentRelease(d) { try { if (d) localStorage.setItem(UPDATE_SEEN_KEY, updateReleaseKey(d)); } catch (e) {} }
+  var compsLiveBusy = false, compsLiveLast = 0;
+  function refreshCompsLive() {
+    if (compsLiveBusy || Date.now() - compsLiveLast < 60000) return;
+    compsLiveBusy = true;
+    fetch("./comps.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (next) {
+      compsLiveBusy = false; compsLiveLast = Date.now();
+      if (!next || !Array.isArray(next.archetypes)) return;
+      var sig = dataSignature(next), cur = dataSignature(state.data || {});
+      if (sig === cur) return;
+      state.data = next; window.__EF_CC_DATA__ = { endfieldCC: next.endfieldCC || {}, arknightsCC: next.arknightsCC || {} };
+      try { indexData(next); } catch (e) {}
+      try { renderHome(); } catch (e) {}
+      if (state.view === "comps") { try { renderComps(); } catch (e) {} }
+      if (state.view === "archives") { try { renderEndfieldArchivesView(); } catch (e) {} }
+      showToast("配队与武器/装备推荐已自动更新到最新数据");
+    }).catch(function () { compsLiveBusy = false; compsLiveLast = Date.now(); });
+  }
   function checkRemoteUpdate() {
     fetch("./comps.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (next) {
       if (!next || !Array.isArray(next.archetypes)) { showBroadcast(state.data || {}, false); return; }

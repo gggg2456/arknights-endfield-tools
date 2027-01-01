@@ -43,6 +43,17 @@ async function sendCode(email, code, purpose) {
   if (!r.ok) { let t = ""; try { t = await r.text(); } catch {} return { ok: false, error: "EMAIL_SEND_FAILED", detail: t.slice(0, 200) }; }
   return { ok: true };
 }
+async function dispatchCodeMail(request, context, email, code, purpose) {
+  const task = sendCode(email, code, purpose).catch(function () {});
+  try {
+    if (context && typeof context.waitUntil === "function") { context.waitUntil(task); return; }
+  } catch (e) {}
+  try {
+    const base = new URL(request.url);
+    const bg = base.origin + "/.netlify/functions/auth-mail-background";
+    fetch(bg, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code, purpose }) }).catch(function () {});
+  } catch (e) {}
+}
 async function makeSession(email) {
   const token = crypto.randomUUID() + "-" + crypto.randomBytes(12).toString("hex");
   await store.setJSON(sessKey(token), { email, exp: Date.now() + SESSION_TTL, at: Date.now() });
@@ -62,7 +73,7 @@ async function currentUser(request, tokenOverride) {
 }
 function pub(u) { return { email: u.email, nick: u.nick, emailVerified: !!u.emailVerified, createdAt: u.createdAt }; }
 
-export default async (request) => {
+export default async (request, context) => {
   const origin = request.headers.get("origin") || "";
   const url = new URL(request.url);
   const path = url.pathname.replace(/^\/\.netlify\/functions\/auth/, "").replace(/^\/api\/auth/, "");
@@ -78,9 +89,8 @@ export default async (request) => {
     if (old) return json(409, { error: "该邮箱已注册，请直接登录" }, origin);
     const code = String(crypto.randomInt(100000, 1000000));
     await store.setJSON(codeKey(email), { code, email, nick, pw, exp: Date.now() + CODE_TTL }, { metadata: { ttl: 900 } });
-    const sent = await sendCode(email, code);
-    if (!sent.ok) { await store.delete(codeKey(email)); return json(503, { error: sent.error === "EMAIL_NOT_CONFIGURED" ? "邮箱服务未配置（需在 Netlify 设置 AUTH_FROM，以及 BREVO_API_KEY 或 RESEND_API_KEY）" : "验证码邮件发送失败，请稍后重试", code: sent.error }, origin); }
-    return json(200, { ok: true, message: "验证码已发送，请查收邮箱并在 10 分钟内输入" }, origin);
+    dispatchCodeMail(request, context, email, code, "register");
+    return json(200, { ok: true, queued: true, message: "验证码已发送，请查收邮箱并在 10 分钟内输入" }, origin);
   }
   if (path === "/register/verify" && request.method === "POST") {
     const b = await read(); if (!b) return json(400, { error: "请求体不是合法 JSON" }, origin);
@@ -103,9 +113,8 @@ export default async (request) => {
     if (!u) return json(404, { error: "该邮箱未注册，请先注册账号" }, origin);
     const code = String(crypto.randomInt(100000, 1000000));
     await store.setJSON(resetCodeKey(email), { code, email, exp: Date.now() + CODE_TTL }, { metadata: { ttl: 900 } });
-    const sent = await sendCode(email, code, "reset");
-    if (!sent.ok) { await store.delete(resetCodeKey(email)); return json(503, { error: sent.error === "EMAIL_NOT_CONFIGURED" ? "邮箱服务未配置" : "重置验证码邮件发送失败，请稍后重试", code: sent.error }, origin); }
-    return json(200, { ok: true, message: "重置密码验证码已发送，请查收邮箱" }, origin);
+    dispatchCodeMail(request, context, email, code, "reset");
+    return json(200, { ok: true, queued: true, message: "重置密码验证码已发送，请查收邮箱" }, origin);
   }
   if (path === "/reset/verify" && request.method === "POST") {
     const b = await read(); if (!b) return json(400, { error: "请求体不是合法 JSON" }, origin);

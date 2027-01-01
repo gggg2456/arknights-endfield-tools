@@ -3046,7 +3046,9 @@
   function siteClearSession() { try { localStorage.removeItem(SITE_SESSION_KEY); } catch (e) {} }
   function siteApi(path, opts) {
     opts = opts || {}; var s = siteSession(); var payload = Object.assign({}, opts.body || {}, (s && s.token ? { token: s.token } : {}));
-    return fetch(sklandProxyBase() + path, { method: opts.method || "POST", headers: { "Content-Type": "text/plain" }, body: opts.method === "GET" && !Object.keys(payload).length ? undefined : JSON.stringify(payload) }).then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { ok: r.ok, status: r.status, j: j || {} }; }); }).catch(function (e) { return { ok: false, status: 0, j: { error: "请求失败：" + ((e && e.message) || e) } }; });
+    var ctl = null; try { ctl = new AbortController(); } catch (e) {}
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, Number(opts.timeoutMs) || 20000) : null;
+    return fetch(sklandProxyBase() + path, { method: opts.method || "POST", headers: { "Content-Type": "text/plain" }, body: opts.method === "GET" && !Object.keys(payload).length ? undefined : JSON.stringify(payload), signal: ctl ? ctl.signal : undefined }).then(function (r) { if (timer) clearTimeout(timer); return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { ok: r.ok, status: r.status, j: j || {} }; }); }).catch(function (e) { if (timer) clearTimeout(timer); return { ok: false, status: 0, j: { error: "请求失败：" + ((e && e.name === "AbortError") ? "请求超时，请检查网络后重试" : ((e && e.message) || e)) } }; });
   }
   function siteAccountBarHTML() {
     if (!SITE_ACCOUNT_ENABLED) return "";
@@ -5456,7 +5458,7 @@
     var sao = t.closest("[data-site-auth-open]"); if (sao) { openSiteAuth(sao.getAttribute("data-site-auth-open")); return; }
     if (t.closest("[data-site-auth-close]")) { var sam = document.getElementById("site-auth-modal"); if (sam) sam.hidden = true; return; }
     var sat = t.closest("[data-site-auth-tab]"); if (sat) { var tb = sat.getAttribute("data-site-auth-tab"); var em = document.getElementById("site-auth-email"), nk = document.getElementById("site-auth-nick"), pw = document.getElementById("site-auth-pw"); var vals = [em ? em.value : "", nk ? nk.value : "", pw ? pw.value : ""]; openSiteAuth(tb); var em2 = document.getElementById("site-auth-email"), nk2 = document.getElementById("site-auth-nick"), pw2 = document.getElementById("site-auth-pw"); if (em2) em2.value = vals[0]; if (nk2) nk2.value = vals[1]; if (pw2) pw2.value = vals[2]; return; }
-    var sas = t.closest("[data-site-auth-submit]"); if (sas) { submitSiteAuth(sas.getAttribute("data-site-auth-submit")); return; }
+    var sas = t.closest("[data-site-auth-submit]"); if (sas) { if (sas.disabled) return; var sasOld = sas.textContent; sas.disabled = true; sas.textContent = "处理中…"; submitSiteAuth(sas.getAttribute("data-site-auth-submit")); setTimeout(function () { try { sas.disabled = false; sas.textContent = sasOld; } catch (e) {} }, 18000); return; }
     if (t.closest("[data-side-invite]")) { var invUrl = inviteUrl(); var doneInv = function () { showToast("邀请链接已复制（含你的邀请码），发送给好友即可"); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(invUrl).then(doneInv, function () { showToast("复制失败，请手动复制地址栏"); }); else { showToast("请手动复制地址栏链接分享给好友"); } return; }
     if (t.closest("[data-home-search]")) { var gsInp = document.getElementById("global-search"); if (gsInp) { var sb0 = document.getElementById("admin-sidebar"), ov0 = document.getElementById("nav-overlay"); if (sb0 && sb0.classList.contains("is-open")) { sb0.classList.remove("is-open"); if (ov0) ov0.classList.remove("is-open"); } gsInp.focus(); gsInp.scrollIntoView({ block: "center" }); } return; }
     var homeGo = t.closest("[data-home-go]");

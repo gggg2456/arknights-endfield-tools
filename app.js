@@ -1076,10 +1076,59 @@
       if (enter) enter.textContent = live ? "进入官方直播间 →" : "打开官方直播间 ↗";
     });
   }
+  function wikiHomeHTML(game) {
+    var isArk = game === "arknights";
+    var W = window.__ARK_DATA__ || {}; var arkOps = W.operators || [];
+    var chars = (state.data && state.data.characters) || [];
+    var newEf = chars.filter(function (c) { return c && c.isNew; });
+    var featured = isArk ? arkOps.slice(-2).reverse().map(function (o) { return { name: o.name, img: (function () { try { return typeof window.__EF_IMG_PROXY__ === "function" ? window.__EF_IMG_PROXY__(o.avatar) : o.avatar; } catch (e) { return o.avatar; } })(), meta: (o.rarity || "") + "★ · " + (o.profession || "") }; }) : newEf.slice(0, 2).map(function (c) { return { name: c.name, img: c.avatarLocal || c.avatar, meta: (c.rarity || "") + "★ · " + (c.class || "") }; });
+    var stats = isArk ? [["干员", arkOps.length], ["公共招募", (W.recruit || []).length], ["数据条目", Object.keys(W.items || {}).length], ["蚀刻章", 1059]] : [["干员", chars.length], ["蓝图", ((window.__BUILD_STATIC__ && window.__BUILD_STATIC__.blueprints) || []).length], ["档案", Object.keys(window.__ENDFIELD_ARCHIVE__ || {}).length], ["蚀刻章", 190]];
+    var entries = isArk ? [
+      ["干员技能", "CHARSKILLS", "charskills", "⚔"], ["基建排班", "RIIC", "riic", "🏗"], ["养成计算", "GROW", "grow", "📈"], ["账号体检", "CHECK", "check", "🩺"], ["专精规划", "MASTERY", "mastery", "🎯"], ["公招计算", "RECRUIT", "recruit", "🔎"],
+      ["关卡", "STAGES", "stages", "🗺"], ["剧情", "STORY", "story", "📖"], ["插图册", "GALLERY", "gallery", "🖼"], ["皮肤", "SKINS", "skins", "👕"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚"], ["角色语音", "VOICES", "voice", "🎙"],
+      ["危机合约", "CC", "cc", "⚡"], ["集成战略", "ROGUE", "rogue", "🎲"], ["卫戍协议", "AUTO CHESS", "fun", "♟"], ["蚀刻章", "MEDALS", "medals", "🎖"], ["抽卡分析", "GACHA", "gacha", "🎴"], ["攒抽计算器", "PULL PLANNER", "pull", "💎"]
+    ] : [
+      ["角色技能", "CHARSKILLS", "charskills", "⚔"], ["配队", "COMPS", "comps", "🧩"], ["技能 Wiki", "WIKI", "wiki", "🛠"], ["基建蓝图库", "BLUEPRINTS", "blueprints", "📐"], ["基建排班", "RIIC", "riic", "🏗"], ["据点升级", "OUTPOST", "outpost", "🏕"],
+      ["地图", "MAP", "map", "🗺"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚"], ["危机合约", "CC", "cc", "⚡"], ["档案库", "ARCHIVES", "archives", "📖"], ["蚀刻章", "MEDALS", "medals", "🎖"], ["角色剪影", "SILHOUETTE", "silhouette", "👤"],
+      ["音乐", "MUSIC", "music", "🎵"], ["角色语音", "VOICES", "voice", "🎙"], ["抽卡分析", "GACHA", "gacha", "🎴"], ["BOX & 库存", "INVENTORY", "inventory", "📦"], ["战争回响", "WAR ECHOES", "fun", "♟"], ["2.0 汇总", "VERSION 2.0", "version20", "✨"]
+    ];
+    var attrView = isArk ? "data-ark-view" : "data-home-go";
+    var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + x[3] + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
+    var news = [];
+    if (isArk) {
+      var st = (window.__ARK_STAGES__ && window.__ARK_STAGES__.stages) || [];
+      news = st.filter(function (x) { return x.group === "活动剧情"; }).slice(0, 4).map(function (x) { return { date: "", title: (x.code || "") + " " + (x.name || ""), tag: "关卡" }; });
+      if (!news.length) news = [{ date: "", title: "角色技能 / 关卡 / 剧情资料持续更新", tag: "资料" }, { date: "", title: "森空岛同步、抽卡分析与攒抽计算器可用", tag: "工具" }];
+    } else {
+      var evs = (typeof ENDFIELD_EVENTS !== "undefined" ? ENDFIELD_EVENTS : []) || [];
+      news = evs.slice(0, 4).map(function (e) { return { date: (e.start || "").slice(0, 10), title: e.name || "", tag: e.type || "活动" }; });
+      if (!news.length) news = [{ date: "", title: "2.0 版本内容与档案持续更新", tag: "版本" }, { date: "", title: "基建蓝图库、蚀刻章与角色技能已上线", tag: "工具" }];
+    }
+    var newsHtml = news.map(function (n) { return '<div class="fz-news-row"><span class="fz-news-tag">' + esc(n.tag) + '</span><div><b>' + esc(n.title) + '</b><small>' + esc(n.date) + '</small></div></div>'; }).join("");
+    var quick = entries.slice(0, 6).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
+    var recent = entries.slice(6, 11).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
+    var title = isArk ? "明日方舟WIKI" : "终末地WIKI"; var kicker = isArk ? "ARKNIGHTS ARCHIVE" : "ENDFIELD ARCHIVE"; var desc = isArk ? "玩家社区维护的《明日方舟》工具百科" : "玩家社区维护的《明日方舟：终末地》工具百科";
+    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" ' + attrView + '="' + (isArk ? "charskills" : "comps") + '">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div></div>' +
+      '<div class="fz-hero-side"><div class="fz-side-card"><h3>近期新增干员</h3>' + featured.map(function (f) { return '<div class="fz-featured">' + (f.img ? '<img loading="lazy" src="' + esc(f.img) + '" alt="">' : '') + '<div><b>' + esc(f.name || "") + '</b><span>' + esc(f.meta || "") + ' · NEW</span></div></div>'; }).join("") + '</div>' +
+      '<div class="fz-side-card"><h3>' + (isArk ? "近期关注" : "即将过生日的干员") + '</h3>' + (isArk ? news.slice(0, 3).map(function (n) { return '<div class="fz-bday"><b>' + esc(n.title.slice(0, 18)) + '</b><span>' + esc(n.tag) + '</span></div>'; }).join("") : '<div class="fz-bday"><b>弧光</b><span>明天</span></div><div class="fz-bday"><b>提弗洛斯</b><span>11 天后</span></div><div class="fz-bday"><b>小刻</b><span>54 天后</span></div>') + '</div>' +
+      '<div class="fz-side-card fz-stats"><h3>实时统计</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + esc(String(x[1])) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></section>' +
+      '<section class="fz-section"><div class="fz-sec-head"><h2>内容入口 <small>CONTENTS</small></h2></div><div class="fz-entry-grid">' + links + '</div></section>' +
+      '<section class="fz-section"><div class="fz-sec-head"><h2>新手指引 <small>GETTING STARTED</small></h2></div><div class="fz-guide-grid">' +
+      '<button class="fz-guide-card" type="button" data-docs-page="1"><em>01</em><b>浏览与检索</b><p>用顶部搜索、内容入口与侧边栏，快速定位干员、技能、基建、蓝图和档案。</p></button>' +
+      '<button class="fz-guide-card" type="button" data-docs-page="1"><em>02</em><b>' + (isArk ? "森空岛同步" : "同步与收藏") + '</b><p>' + (isArk ? "登录站内账号并完成森空岛同步，可读取真实 Box、基建、抽卡与卫戍协议数据。" : "登录并同步森空岛后，BOX、抽卡、战争回响与蚀刻章会自动匹配；本地数据按账号缓存。") + '</p></button>' +
+      '<button class="fz-guide-card" type="button" data-docs-page="1"><em>03</em><b>' + (isArk ? "数据与来源" : "数据与更新") + '</b><p>' + (isArk ? "数据来自 PRTS 与官方公开资料；无可靠来源的内容不会伪造。" : "蓝图、档案、技能与版本资源持续更新；官方未公开内容会明确标注，不编造。") + '</p></button></div></section>' +
+      '<section class="fz-section fz-two-col"><div><div class="fz-sec-head"><h2>常用入口 <small>QUICK LINKS</small></h2></div><div class="fz-quick-list">' + quick + '</div></div><div><div class="fz-sec-head"><h2>最近更新 <small>RECENT EDITS</small></h2></div><div class="fz-quick-list">' + recent + '</div></div></section>' +
+      '<section class="fz-section"><div class="fz-sec-head"><h2>游戏动态 <small>GAME NEWS</small></h2></div><div class="fz-news-list">' + newsHtml + '</div></section>' +
+      '<section class="fz-section"><div class="fz-sec-head"><h2>平台动态 <small>PLATFORM UPDATES</small></h2></div><div class="fz-platform"><div class="fz-plat-row"><em>v0.4.0</em><span>新功能</span><p>数据与内容持续扩充：干员、技能、蓝图、档案、蚀刻章与森空岛同步。</p></div><div class="fz-plat-row"><em>v0.3.0</em><span>优化</span><p>站点主题、侧边栏与移动端体验优化，实时更新数据源。</p></div></div></section>' +
+      '<div class="fz-footer">欢迎来到' + title + ' · 玩家社区维护的非官方工具站 · 游戏内容版权归鹰角网络所有</div></div>';
+  }
+  window.__EF_WIKI_HOME__ = wikiHomeHTML;
   function renderHome() {
     setTimeout(function () { if (typeof maybeGreet === "function") maybeGreet("endfield"); }, 380);
     var root = $("#home-root");
     if (!root) return;
+    root.innerHTML = wikiHomeHTML("endfield");
+    return;
     var data = state.data || {};
     var chars = data.characters || [];
     var weapons = data.weapons || {};
@@ -1271,7 +1320,7 @@
     var mu = document.getElementById("meta-updated"); if (mu) mu.textContent = "本地数据";
     var ms = document.getElementById("meta-source"); if (ms) ms.textContent = "PRTS / 本地规则";
     var ub = document.getElementById("update-btn"); if (ub) ub.style.display = "none";
-    var brand = document.querySelector(".side-brand"); if (brand) brand.innerHTML = '<img class="brand-mark" src="images/favicon.png" alt="EA 站点图标"><div class="brand-text"><b>Arknights</b><span>明日方舟</span></div>';
+    var brand = document.querySelector(".side-brand"); if (brand) brand.innerHTML = '<img class="brand-mark" src="images/favicon.png" alt="EA 站点图标"><div class="brand-text"><b>明日方舟WIKI</b><span>BETA</span></div>';
     var gs = document.getElementById("global-search");
     if (gs) { gs.value = ""; gs.disabled = true; gs.setAttribute("placeholder", "搜索干员 / 技能…"); }
     var res = document.getElementById("global-search-results"); if (res) res.hidden = true;

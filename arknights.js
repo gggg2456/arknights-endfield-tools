@@ -329,6 +329,7 @@
   }
   var R = {};
   R.home = function () {
+    if (typeof window.__EF_WIKI_HOME__ === "function") return window.__EF_WIKI_HOME__("arknights");
     setTimeout(function () { if (typeof window.__EF_GREET__ === "function") window.__EF_GREET__("arknights"); }, 380);
     var br = window.__SKLAND_BRIDGE__; var logged = !!(br && br.loggedIn());
     if (!window.__ARK_STAGES__) loadArkStageData(); if (!window.__ARK_SKINS__) loadArkSkinData();

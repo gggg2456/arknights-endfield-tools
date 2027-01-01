@@ -1117,6 +1117,11 @@
     root.innerHTML = html;
   }
 
+  window.__EF_IMG_PROXY__ = function (u) {
+    if (!u || !/^https?:/i.test(String(u))) return u;
+    if (!/\.netlify\.app$/i.test(location.hostname)) return u;
+    return "/api/img?u=" + encodeURIComponent(String(u));
+  };
   var HOME_PVS = {
     endfield: { key: "endfield", bv: "BV1wD2KzxEMY", title: "《明日方舟：终末地》2.0全面革新「苍白的终结者」版本概念CG", desc: "2.0 全面革新「苍白的终结者」官方版本概念 CG · 明日方舟终末地官方", img: "images/pv/endfield.jpg" },
     arknights: { key: "arknights", bv: "BV1bZ2DzbEPD", title: "《明日方舟》SideStory「再造霸迩萨」活动宣传 PV", desc: "SideStory「再造霸迩萨」官方活动宣传 PV · 明日方舟官方", img: "images/pv/arknights.jpg" }
@@ -3736,7 +3741,7 @@
     var all = (data[tab] || []); var q = (encyQ || "").trim().toLowerCase();
     var list = all.filter(function (x) { return !q || (x.name + " " + (x.desc || "")).toLowerCase().indexOf(q) >= 0; });
     var shown = list.slice(0, encyLimit || 60);
-    var cards = shown.map(function (x, i) { return '<button class="ency-card" type="button" data-ency-item="' + tab + '|' + all.indexOf(x) + '"><div class="ency-img"><img loading="lazy" src="' + esc(x.img) + '" alt="' + esc(x.name) + '" onerror="this.style.display=\'none\'"></div><div class="ency-body"><b>' + esc(x.name) + '</b><p>' + esc((x.desc || "").slice(0, 110)) + '</p></div></button>'; }).join("");
+    var cards = shown.map(function (x, i) { return '<button class="ency-card" type="button" data-ency-item="' + tab + '|' + all.indexOf(x) + '"><div class="ency-img"><img loading="lazy" src="' + esc(window.__EF_IMG_PROXY__ ? window.__EF_IMG_PROXY__(x.img) : x.img) + '" alt="' + esc(x.name) + '" onerror="this.style.display=\'none\'"></div><div class="ency-body"><b>' + esc(x.name) + '</b><p>' + esc((x.desc || "").slice(0, 110)) + '</p></div></button>'; }).join("");
     root.innerHTML = '<div class="ark-head"><h2>百科全书</h2><span class="arch-en">ENDFIELD · ENCYCLOPEDIA</span></div>' +
       '<p class="plan-note">终末地敌人与设备图鉴，图片来源 BWIKI 终末地 Wiki「敌对图鉴 / 设备图鉴」；数据随云端定时同步，点击卡片查看大图与详细信息。</p>' +
       '<div class="ark-toolbar"><button class="btn-ghost' + (tab === "enemies" ? " is-active" : "") + '" type="button" data-ency-tab="enemies">敌人图鉴（' + ((data.enemies || []).length) + '）</button><button class="btn-ghost' + (tab === "devices" ? " is-active" : "") + '" type="button" data-ency-tab="devices">设备图鉴（' + ((data.devices || []).length) + '）</button><button class="btn-ghost" type="button" data-ency-refresh="1">刷新图鉴</button></div>' +

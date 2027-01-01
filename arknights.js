@@ -1758,11 +1758,12 @@
     sc.onerror = function () { arkSkinLoading = false; if (A.view === "skins") render("skins"); };
     document.body.appendChild(sc);
   }
+  function arkImgSrc(u) { return (window.__EF_IMG_PROXY__ ? window.__EF_IMG_PROXY__(u) : u); }
   R.skins = function () {
     if (!window.__ARK_SKINS__) { loadArkSkinData(); return '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">SKINS</span></div><div class="ark-card">正在加载皮肤数据…</div>'; }
     var all = window.__ARK_SKINS__.items || []; var q = (A.skinQ || "").trim().toLowerCase(); var limit = Number(A.skinLimit) || 60;
     var list = all.filter(function (x) { return !q || (x.skin + " " + x.char + " " + x.group).toLowerCase().indexOf(q) >= 0; }); var shown = list.slice(0, limit);
-    var cards = shown.map(function (x, i) { return '<button class="skin-card" type="button" data-ark-skin="' + i + '"><div class="skin-img"><img loading="lazy" src="' + esc(x.img) + '" alt="' + esc(x.skin) + '" onerror="this.style.display=\'none\'"></div><div class="skin-body"><b>' + esc(x.skin) + '</b><span>' + esc(x.char) + ' · ' + esc(x.group || "时装") + '</span></div></button>'; }).join("");
+    var cards = shown.map(function (x, i) { return '<button class="skin-card" type="button" data-ark-skin="' + i + '"><div class="skin-img"><img loading="lazy" src="' + esc(arkImgSrc(x.img)) + '" alt="' + esc(x.skin) + '" onerror="this.onerror=null;this.src=\'' + esc(x.img) + '\';"></div><div class="skin-body"><b>' + esc(x.skin) + '</b><span>' + esc(x.char) + ' · ' + esc(x.group || "时装") + '</span></div></button>'; }).join("");
     return '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">SKINS</span></div><p class="plan-note">明日方舟皮肤专区：收录最新皮肤立绘与所属干员，支持搜索，点击查看大图与说明。</p>' +
       '<div class="ark-toolbar"><input type="search" data-ark-skin-q placeholder="搜索皮肤 / 干员 / 系列…" value="' + esc(A.skinQ || "") + '"><span class="ark-muted">显示 ' + Math.min(limit, list.length) + ' / ' + list.length + ' · 共 ' + all.length + ' 款</span></div>' +
       '<div class="skin-grid">' + (cards || '<div class="ark-card">没有匹配的皮肤</div>') + '</div>' + (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-skin-more="1">加载更多（剩余 ' + (list.length - limit) + '）</button></div>' : '') +
@@ -1771,7 +1772,7 @@
   function openArkSkinModal(idx) {
     var all = window.__ARK_SKINS__.items || []; var x = all[Number(idx)]; if (!x) return;
     var m = document.getElementById("ark-skin-modal"); if (!m) { m = document.createElement("div"); m.id = "ark-skin-modal"; m.className = "modal"; document.body.appendChild(m); }
-    m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ark-skin-close="1">关闭</button><h3>' + esc(x.skin) + ' · ' + esc(x.char) + '</h3><div class="ency-big"><img src="' + esc(x.img) + '" alt="' + esc(x.skin) + '" onerror="this.style.display=\'none\'"></div><div class="ency-desc">' + esc(x.group || "") + (x.desc ? '\n\n' + x.desc : "") + '</div></div>';
+    m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ark-skin-close="1">关闭</button><h3>' + esc(x.skin) + ' · ' + esc(x.char) + '</h3><div class="ency-big"><img src="' + esc(arkImgSrc(x.img)) + '" alt="' + esc(x.skin) + '" onerror="this.onerror=null;this.src=\'' + esc(x.img) + '\';"></div><div class="ency-desc">' + esc(x.group || "") + (x.desc ? '\n\n' + x.desc : "") + '</div></div>';
     m.hidden = false;
   }
   var arkSkillLoading = false;

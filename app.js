@@ -2755,6 +2755,60 @@
       }
     } catch (e) {}
   }
+  var ACCOUNT_CACHE_KEY = "ef_account_cache_v1";
+  var ACCOUNT_DATA_KEYS = ["ef_remember_session", "ef_remember_session_ark", "ef_saved_profile", "ef_saved_profile_ark", "endfield_owned_ops", "endfield_owned_weapons", "endfield_plan_ops", "ark_box_v1", "ark_ops_v1", "ark_levels_v1", "ark_plan_v1", "ark_stock_v1", "ark_layout_v1", "ark_shifts_v1", "ark_schedule_v1", "ark_manual_v1", "ark_activity_store_v1", "ark_pull_version_v1", "ef_version_gain_v1", "ef_charid_map_v1", "ef_activity_collected_v1", "ef_riic_manual", "ef_skland_account_mode"];
+  function accountEmailKey(acc) { return String((acc && (acc.email || acc.nick)) || "").trim().toLowerCase(); }
+  function accountCacheRead() { try { var j = JSON.parse(localStorage.getItem(ACCOUNT_CACHE_KEY) || "{}"); return (j && typeof j === "object") ? j : {}; } catch (e) { return {}; } }
+  function accountCacheWrite(all) { try { localStorage.setItem(ACCOUNT_CACHE_KEY, JSON.stringify(all)); } catch (e) {} }
+  function accountSnapshotCurrent() {
+    var snap = {};
+    ACCOUNT_DATA_KEYS.forEach(function (k) { try { var v = localStorage.getItem(k); if (v != null) snap[k] = v; } catch (e) {} });
+    return snap;
+  }
+  function accountCacheSave(acc) {
+    var k = accountEmailKey(acc); if (!k) return;
+    var all = accountCacheRead(); all[k] = { at: Date.now(), data: accountSnapshotCurrent() }; accountCacheWrite(all);
+  }
+  function accountActiveClear() {
+    ACCOUNT_DATA_KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    try { ownedFiles = []; ownedWeapons = []; } catch (e) {}
+    try { sklandState.account = null; sklandState.fields = {}; sklandState.chars = []; sklandState.weapons = []; sklandState.arknightsRoles = []; sklandState.sessionId = null; } catch (e) {}
+    try { if (window.__ARK_APP__ && window.__ARK_APP__.state) window.__ARK_APP__.state.arkOps = null; } catch (e) {}
+  }
+  function accountCacheRestore(acc) {
+    var k = accountEmailKey(acc); if (!k) return false;
+    var all = accountCacheRead(); var entry = all[k];
+    accountActiveClear();
+    if (!entry || !entry.data) return false;
+    Object.keys(entry.data).forEach(function (key) { try { localStorage.setItem(key, entry.data[key]); } catch (e) {} });
+    try { ownedFiles = JSON.parse(localStorage.getItem(OWNED_KEY) || "[]") || []; } catch (e) { ownedFiles = []; }
+    try { ownedWeapons = JSON.parse(localStorage.getItem(WEAPON_OWNED_KEY) || "[]") || []; } catch (e) { ownedWeapons = []; }
+    try { sklandRestoreProfile(); } catch (e) {}
+    try { if (window.__ARK_APP__ && window.__ARK_APP__.state) window.__ARK_APP__.state.arkOps = null; } catch (e) {}
+    return true;
+  }
+  function accountCacheApplyUI() {
+    try { renderSidebarAccount(); } catch (e) {}
+    try { applyGuestGate(); } catch (e) {}
+    try { if (state.view === "portal") renderPortal(); else if (state.view === "home") renderHome(); else if (state.view === "inventory") renderInventory(); else if (state.view === "riic") renderRiic(); else if (state.view === "gacha") renderGacha(); else if (state.view === "fun") renderEndfieldFun(); } catch (e) {}
+    try { if (currentGame === "arknights" && window.__ARK_APP__) window.__ARK_APP__.render(); } catch (e) {}
+  }
+  function siteSwitchAccount(acc) {
+    var cur = siteCurrentAccount();
+    if (cur && accountEmailKey(cur) !== accountEmailKey(acc)) accountCacheSave(cur);
+    if (!accountCacheRestore(acc)) {
+      // 新账号本机无缓存：保持空账户状态，等待云端森空岛同步恢复
+    }
+    try { renderSidebarAccount(); applyGuestGate(); } catch (e) {}
+  }
+  function siteLogoutWithCache() {
+    var cur = siteCurrentAccount(); if (cur) accountCacheSave(cur);
+    accountActiveClear();
+    siteClearSession();
+    try { renderSidebarAccount(); applyGuestGate(); } catch (e) {}
+    try { if (state.view === "portal") renderPortal(); else if (state.view === "home") renderHome(); else if (state.view === "inventory") renderInventory(); else if (state.view === "riic") renderRiic(); else if (state.view === "gacha") renderGacha(); } catch (e) {}
+    try { if (currentGame === "arknights" && window.__ARK_APP__) window.__ARK_APP__.render(); } catch (e) {}
+  }
   function siteSession() {
     try {
       var s = JSON.parse(localStorage.getItem(SITE_SESSION_KEY) || "null"); if (!s || !s.token || !s.account) return null;
@@ -2765,7 +2819,14 @@
   }
   function siteLoggedIn() { var s = siteSession(); return !!(s && s.token && s.account && s.account.email); }
   function siteCurrentAccount() { var s = siteSession(); return s && s.account ? s.account : null; }
-  function siteSaveSession(token, account) { try { var now = Date.now(); localStorage.setItem(SITE_SESSION_KEY, JSON.stringify({ token: token, account: account, at: now, exp: now + SITE_SESSION_TTL })); } catch (e) {} setTimeout(function () { if (typeof sklandCloudPull === "function") sklandCloudPull(); }, 0); }
+  function siteSaveSession(token, account) {
+    var prev = siteCurrentAccount();
+    var changedAccount = !prev || accountEmailKey(prev) !== accountEmailKey(account);
+    if (prev && changedAccount) accountCacheSave(prev);
+    try { var now = Date.now(); localStorage.setItem(SITE_SESSION_KEY, JSON.stringify({ token: token, account: account, at: now, exp: now + SITE_SESSION_TTL })); } catch (e) {}
+    if (changedAccount) accountCacheRestore(account);
+    setTimeout(function () { if (typeof sklandCloudPull === "function") sklandCloudPull(); try { accountCacheApplyUI(); } catch (e) {} }, 0);
+  }
   function siteClearSession() { try { localStorage.removeItem(SITE_SESSION_KEY); } catch (e) {} }
   function siteApi(path, opts) {
     opts = opts || {}; var s = siteSession(); var payload = Object.assign({}, opts.body || {}, (s && s.token ? { token: s.token } : {}));
@@ -2801,7 +2862,7 @@
   }
   function openSiteAuth(mode) {
     if (!SITE_ACCOUNT_ENABLED) { return; }
-    if (mode === "logout") { var s0 = siteSession(); siteApi("/api/auth/logout", { method: "POST", body: {} }).catch(function () {}); siteClearSession(); renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("已退出站内账号"); return; }
+    if (mode === "logout") { var s0 = siteSession(); siteApi("/api/auth/logout", { method: "POST", body: {} }).catch(function () {}); siteLogoutWithCache(); showToast("已退出站内账号，当前账号数据已缓存到本机"); return; }
     var m = document.getElementById("site-auth-modal"); if (!m) { m = document.createElement("div"); m.id = "site-auth-modal"; m.className = "modal"; document.body.appendChild(m); }
     var tab = mode === "login" ? "login" : (mode === "reset" ? "reset" : "register"); var pending = siteAuthPending; var rpending = siteAuthResetPending;
     var urlInvite = ""; try { urlInvite = new URLSearchParams(location.search || "").get("invite") || ""; } catch (e) {}

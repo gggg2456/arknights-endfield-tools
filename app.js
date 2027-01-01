@@ -1209,11 +1209,11 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "outpost", "encyclopedia", "charskills", "silhouette", "version20"];
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives"];
   var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints",
-    inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20" };
+    inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
   var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地",
- inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", portal: "首页" };
+ inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
     setTimeout(stopHiddenMedia, 60);
@@ -1682,6 +1682,55 @@
   function openChangelogModal() { var m = document.getElementById("changelog-modal"); if (!m) { m = document.createElement("div"); m.id = "changelog-modal"; m.className = "modal"; document.body.appendChild(m); } m.innerHTML = '<div class="modal-box changelog-modal-box"><button class="modal-close" type="button" data-changelog-close="1">关闭</button><h3>更新日志</h3><p class="plan-note">本站近期更新记录（站内维护，不跳转外部仓库）。</p>' + CHANGELOG_DATA.map(function (c) { return '<div class="changelog-item"><span>' + esc(c.date) + '</span><p>' + esc(c.text) + '</p></div>'; }).join("") + '</div>'; m.hidden = false; }
   function aiFabEnabled() { try { return localStorage.getItem("ef_ai_fab_enabled_v1") !== "0"; } catch (e) { return true; } }
   function applyAiFabPref() { var fab = document.getElementById("ai-fab"); if (fab) fab.style.display = aiFabEnabled() ? "" : "none"; }
+  var UI_EN = {
+    "首页":"Home","配队":"Teams","角色技能":"Skills","技能 Wiki":"Skill Wiki","百科全书":"Encyclopedia","地图":"Map",
+    "角色剪影":"Silhouettes","基建排班（帝江号）":"Base Schedule","基建蓝图库":"Blueprint Library","据点升级":"Outpost Upgrade",
+    "BOX & 库存":"BOX & Inventory","抽卡分析":"Gacha Analysis","趣味数据":"Fun Stats","音乐":"Music","角色语音":"Voices",
+    "使用文档":"Docs","设置":"Settings","关闭":"Close","登录注册":"Login / Register","退出登录":"Log out","返回入口":"← Back to Portal",
+    "进入终末地 →":"Enter Endfield →","进入明日方舟 →":"Enter Arknights →","危机合约":"Contingency Contract","档案库":"Archives",
+    "森空岛同步":"Skland Sync","森空岛同步（扫码 / 凭证）":"Skland Sync (QR / Credential)","明日方舟":"Arknights","明日方舟：终末地":"Arknights: Endfield",
+    "全部角色":"All Operators","搜索干员 / 武器 / 流派 / 蓝图 / 技能…":"Search operators / weapons / teams / blueprints / skills…",
+    "白光 / 明亮":"Light","夜光 / 暗色":"Dark","跟随系统":"System","中文":"中文","English":"English",
+    "基建排班":"Base Schedule","练卡建议":"Training Advice","公招计算":"Recruitment","养成计算":"Cost Planner","专精规划":"Mastery Plan",
+    "关卡":"Stages","剧情":"Story","插图册":"Gallery","皮肤":"Skins","数据工具":"Data Tools","攒抽计算器":"Pull Planner","材料收益":"Material Profit","账号体检":"Account Check",
+    "趣味数据":"Fun Stats","基建技能":"Base Skills","角色技能":"Skills","返回":"Back","刷新":"Refresh","保存":"Save","取消":"Cancel"
+  };
+  var uiOrig = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  function uiLang() { try { return localStorage.getItem("ef_ui_lang_v1") === "en" ? "en" : "zh"; } catch (e) { return "zh"; } }
+  function uiTranslateNode(node, en) {
+    if (!node || node.nodeType !== 3) return;
+    var parent = node.parentElement; if (!parent) return;
+    if (parent.closest && parent.closest("script,style,textarea,code,pre,.en-data")) return;
+    var raw = node.nodeValue || ""; var key = raw.trim();
+    if (!key) return;
+    if (en) {
+      var tr = UI_EN[key]; if (!tr || tr === key) return;
+      if (uiOrig && !uiOrig.has(node)) uiOrig.set(node, raw);
+      var lead = raw.indexOf(key) > 0 ? raw.slice(0, raw.indexOf(key)) : ""; var tail = raw.slice(raw.indexOf(key) + key.length);
+      var nv = lead + tr + tail; if (node.nodeValue !== nv) node.nodeValue = nv;
+    } else if (uiOrig && uiOrig.has(node)) { var ov = uiOrig.get(node); if (node.nodeValue !== ov) node.nodeValue = ov; uiOrig.delete(node); }
+  }
+  function uiScan(root, en) {
+    if (!root) return;
+    if (root.nodeType === 3) { uiTranslateNode(root, en); return; }
+    if (root.nodeType !== 1) return;
+    if (root.closest && root.closest("script,style,textarea,code,pre")) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null); var n;
+    while (n = w.nextNode()) uiTranslateNode(n, en);
+    if (!en && uiOrig && uiOrig.has) {} else if (!en && root.querySelectorAll) root.querySelectorAll("*").forEach(function (el) { var t = el.firstChild; while (t) { if (t.nodeType === 3) uiTranslateNode(t, false); t = t.nextSibling; } });
+  }
+  var uiObserver = null;
+  function applyUiLang(force) {
+    var en = uiLang() === "en";
+    document.documentElement.lang = en ? "en" : "zh-CN";
+    document.body.classList.toggle("ui-en", en);
+    uiScan(document.body, en);
+    if (!uiObserver && typeof MutationObserver !== "undefined") {
+      uiObserver = new MutationObserver(function (list) { if (uiLang() !== "en") return; list.forEach(function (m) { if (m.type === "childList") { for (var i = 0; i < m.addedNodes.length; i++) uiScan(m.addedNodes[i], true); } else if (m.type === "characterData") uiScan(m.target, true); }); });
+      uiObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+  }
+  window.__EF_UI_LANG__ = { get: uiLang, apply: applyUiLang };
   function openSettingsModal() {
     var m = document.getElementById("settings-modal"); if (!m) { m = document.createElement("div"); m.id = "settings-modal"; m.className = "modal"; document.body.appendChild(m); }
     var pref = (function () { try { return localStorage.getItem("ef_theme") || "auto"; } catch (e) { return "auto"; } })();
@@ -1691,6 +1740,7 @@
     m.innerHTML = '<div class="modal-box settings-box"><button class="modal-close" type="button" data-settings-close="1">关闭</button><h3>设置</h3>' +
       '<div class="settings-sec"><h4>外观主题</h4><div class="settings-opts">' + themes.map(function (x) { return '<button class="btn-ghost' + (pref === x[0] ? " is-active" : "") + '" type="button" data-settings-theme="' + x[0] + '">' + x[1] + '</button>'; }).join("") + '</div><p class="ark-note">切换后立即生效，并保存在本机浏览器。</p></div>' +
       '<div class="settings-sec"><h4>AI 助理</h4><p class="ark-note">右下角 AI 助理悬浮按钮，默认开启；也可从左侧栏的「阿米娅助理 / 佩丽卡助理」进入。</p><div class="settings-opts"><button class="btn-ghost' + (aiFabEnabled() ? " is-active" : "") + '" type="button" data-settings-ai-fab="on">开启</button><button class="btn-ghost' + (!aiFabEnabled() ? " is-active" : "") + '" type="button" data-settings-ai-fab="off">关闭</button></div></div>' +
+      '<div class="settings-sec"><h4>界面语言（全站文字）</h4><p class="ark-note">支持中文 / English 切换；主要导航、按钮与常用界面文字会切换语言。</p><div class="settings-opts"><button class="btn-ghost' + (uiLang() === "zh" ? " is-active" : "") + '" type="button" data-settings-ui-lang="zh">中文</button><button class="btn-ghost' + (uiLang() === "en" ? " is-active" : "") + '" type="button" data-settings-ui-lang="en">English</button></div></div>' +
       '<div class="settings-sec"><h4>文档语言（服务条款 / 隐私政策 / 使用文档）</h4><div class="settings-opts"><button class="btn-ghost' + (lang === "zh" ? " is-active" : "") + '" type="button" data-settings-lang="zh">中文</button><button class="btn-ghost' + (lang === "en" ? " is-active" : "") + '" type="button" data-settings-lang="en">English</button></div></div>' +
       '<div class="settings-sec"><h4>入门任务</h4><p class="ark-note">当前：' + (dismissed ? "已永久关闭" : "进行中，已完成 " + doneN + " 步") + '</p><div class="settings-opts"><button class="btn-ghost" type="button" data-settings-onboard="open">打开入门任务</button><button class="btn-ghost" type="button" data-settings-onboard="reset">重新开始</button></div></div>' +
       '<div class="settings-sec"><h4>快捷入口</h4><div class="settings-opts"><button class="btn-ghost" type="button" data-settings-link="docs">使用文档</button><button class="btn-ghost" type="button" data-settings-link="sponsor">赞助网站</button><button class="btn-ghost" type="button" data-settings-link="changelog">更新日志</button><button class="btn-ghost" type="button" data-settings-link="terms">服务条款</button><button class="btn-ghost" type="button" data-settings-link="privacy">隐私政策</button></div></div>' +
@@ -1876,6 +1926,8 @@
       if (target === "charskills") renderCharSkillsView();
       if (target === "silhouette") renderSilhouetteView();
       if (target === "version20") renderVersion20View();
+      if (target === "cc") renderEndfieldCCView();
+      if (target === "archives") renderEndfieldArchivesView();
     }, key);
   }
 
@@ -3428,7 +3480,7 @@
         var weapon = c.weapon || c.weaponName || (ch && ch.weapon) || "";
         var wobj = (weapon && typeof weaponMap !== "undefined") ? weaponMap[weapon] : null;
         var wicon = wobj ? (wobj.iconLocal || wobj.icon || "") : "";
-        var wHtml = weapon ? '<span class="fun-war-weapon">' + (wicon ? '<img src="' + esc(wicon) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(weapon) + '</span></span>' : '';
+        var wHtml = weapon ? '<span class="fun-war-weapon">' + (wicon ? '<img src="' + esc(wicon) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') + '<span>' + esc(weapon) + '</span></span>' : '<span class="fun-war-weapon is-empty"><span>武器未记录</span></span>';
         return '<span class="fun-op fun-war-op" title="' + esc((c.evolvePhase != null ? "精英" + c.evolvePhase + " " : "") + (potRaw != null ? "潜能" + potRaw + " " : "") + (weapon ? "武器：" + weapon : "")) + '">' + (ava ? '<img class="fun-war-ava" src="' + esc(ava) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '<span class="fun-war-ava is-empty">' + esc(String(name || "?").slice(0, 1)) + '</span>') + '<span class="fun-war-name">' + esc(name) + '</span>' + '<em class="fun-war-meta">' + (c.level != null ? "Lv." + esc(c.level) : "Lv.—") + (potTxt ? " · " + esc(potTxt) : "") + '</em>' + wHtml + '</span>';
       }).join("") + '</div>';
     }
@@ -3439,11 +3491,29 @@
       return '<div class="fun-war-diff"><div class="fun-war-diff-head"><b>' + esc(label) + '</b>' + stateTxt + (d.plusTask ? ' <span class="fun-tag">增辉</span>' : '') + (dur ? '<span class="fun-note">最佳用时 ' + esc(dur) + '</span>' : '') + '</div>' + (d.isPass && d.bestRecord ? teamHTML(d.bestRecord) : '') + (d.firstPassTs ? '<span class="fun-note">首通：' + esc(efWarTime(d.firstPassTs)) + '</span>' : '') + '</div>';
     }
     var groups = (week && week.dungeonGroups) || [];
+    var chartRows = [], passCount = 0, totalCount = 0;
+    groups.forEach(function (g) {
+      ["normalDungeon", "hardDungeon", "cruelDungeon"].forEach(function (dk) {
+        var d = g && g[dk]; if (!d) return; totalCount++;
+        if (d.isPass) { passCount++; var sec = d.bestRecord && Number(d.bestRecord.passTs); if (isFinite(sec) && sec > 0) chartRows.push({ name: efWarCn(g.name || "关卡组") + " · " + (dk === "normalDungeon" ? "普通" : dk === "hardDungeon" ? "困难" : "残酷"), sec: sec }); }
+      });
+    });
+    chartRows.sort(function (a, b) { return a.sec - b.sec; });
+    var maxSec = Math.max.apply(null, chartRows.map(function (x) { return x.sec; }).concat([1]));
+    var avgSec = chartRows.length ? chartRows.reduce(function (n, x) { return n + x.sec; }, 0) / chartRows.length : 0;
+    var bestSec = chartRows.length ? chartRows[0].sec : 0;
+    var chartHtml = '<div class="war-summary"><div class="war-stat"><em>已通关 / 关卡数</em><b>' + passCount + ' / ' + totalCount + '</b></div><div class="war-stat"><em>最佳用时</em><b>' + (bestSec ? esc(efWarDur(bestSec)) : "—") + '</b></div><div class="war-stat"><em>平均用时</em><b>' + (avgSec ? esc(efWarDur(avgSec)) : "—") + '</b></div><div class="war-stat"><em>记录队伍</em><b>' + (groups.reduce(function (n, g) { return n + ["normalDungeon", "hardDungeon", "cruelDungeon"].filter(function (dk) { var d = g && g[dk]; return d && d.isPass && d.bestRecord; }).length; }, 0)) + '</b></div></div>';
+    if (chartRows.length) {
+      chartHtml += '<div class="war-chart"><h4>各关卡最佳用时对比（越短越好）</h4>' + chartRows.slice(0, 10).map(function (x) {
+        var pct = Math.max(4, Math.round(x.sec / maxSec * 100));
+        return '<div class="war-bar-row"><span class="war-bar-name" title="' + esc(x.name) + '">' + esc(x.name) + '</span><span class="war-bar-track"><span class="war-bar-fill" style="width:' + pct + '%"></span></span><span class="war-bar-val">' + esc(efWarDur(x.sec)) + '</span></div>';
+      }).join("") + '</div>';
+    }
     var groupsHtml = groups.map(function (g) {
       return '<details class="fun-card"><summary><span class="fun-card-main"><b>' + esc(efWarCn(g.name || "关卡组")) + '</b><em>星级 ' + esc(g.star != null ? g.star : "—") + (g.plusTask ? ' · 增辉' : '') + '</em></span></summary><div class="fun-card-body">' + dungeonLine("普通", g.normalDungeon) + dungeonLine("困难", g.hardDungeon) + dungeonLine("残酷", g.cruelDungeon) + '</div></details>';
     }).join("");
     var ach = (we.achieves || []).map(function (a) { return '<span class="fun-tag">' + esc(a.name || "") + (a.star != null ? " ★" + esc(a.star) : "") + '</span>'; }).join("");
-    return '<div class="ark-card"><h3 class="home-sec">战争回响</h3><div class="ark-toolbar"><label>赛季' + seasonSel + '</label><label>轮换' + weekSel + '</label><button class="btn-ghost" type="button" data-efwar-refresh="1">刷新</button></div>' +
+    return '<div class="ark-card"><h3 class="home-sec">战争回响</h3><div class="ark-toolbar"><label>赛季' + seasonSel + '</label><label>轮换' + weekSel + '</label><button class="btn-ghost" type="button" data-efwar-refresh="1">刷新</button></div>' + chartHtml +
       (season ? '<div class="fun-kv-grid"><span class="fun-kv"><em>当前赛季</em><b>' + esc(efWarCn(season.name || season.id)) + '</b></span><span class="fun-kv"><em>周期</em><b>' + esc(efWarTime(season.startTs)) + ' → ' + esc(efWarTime(season.endTs)) + '</b></span><span class="fun-kv"><em>赛季评级</em><b>' + esc(efWarRating(season.stars, season.allPlusTasks)) + '</b></span><span class="fun-kv"><em>星级</em><b>' + esc(season.stars != null ? season.stars : "—") + (season.allPlusTasks ? ' · 增辉全通' : '') + '</b></span></div>' : '<p class="fun-note">暂无赛季数据</p>') +
       (week ? '<div class="fun-kv-grid" style="margin-top:6px"><span class="fun-kv"><em>当前轮换</em><b>' + esc(efWarCn(week.name || week.id)) + '</b></span><span class="fun-kv"><em>轮换周期</em><b>' + esc(efWarTime(week.startTs)) + ' → ' + esc(efWarTime(week.endTs)) + '</b></span><span class="fun-kv"><em>轮换评级</em><b>' + esc(efWarRating(week.stars, week.allPlusTasks)) + '</b></span></div>' : '') +
       (ach ? '<div class="fun-block"><h4>荣誉</h4><div class="fun-tags">' + ach + '</div></div>' : '') +
@@ -3769,6 +3839,54 @@
     root.innerHTML = '<div class="ark-head"><h2>2.0 内容汇总</h2><span class="arch-en">ENDFIELD 2.0 · OVERVIEW</span></div>' +
       '<p class="plan-note">整理目前公开的《明日方舟：终末地》2.0 版本前瞻信息：新主线白垩洲、罗德岛陆行舰与首波四张新地图、新干员华法琳/南契、基建经营向改版、肉鸽玩法「破碎协议」等。以下为前瞻整理，最终以官方公告与游戏内实装为准。</p>' + version20SectionHTML() +
       '<p class="ark-note">信息来源：2.0 前瞻公开报道 / 官方预告整理；图片用于说明版本内容，版权归官方与原作者所有。</p>';
+  }
+  function renderEndfieldCCView() {
+    var root = document.getElementById("cc-root"); if (!root) return;
+    var cc = (state.data && state.data.endfieldCC) || {};
+    var link = (cc.pvUrl && String(cc.pvUrl).trim()) || "https://search.bilibili.com/all?keyword=" + encodeURIComponent("明日方舟终末地 危机合约");
+    root.innerHTML = '<div class="ark-head"><h2>危机合约</h2><span class="arch-en">ENDFIELD · CONTINGENCY CONTRACT</span></div>' +
+      '<div class="cc-panel"><span class="cc-status' + (cc.active ? " is-on" : "") + '">' + (cc.active ? "进行中" + (cc.season ? " · " + esc(cc.season) : "") : "当前未开启") + '</span>' +
+      '<p class="plan-note">终末地危机合约板块：汇总当前赛季、开放时间、地图与词条信息；正式开启后在此展示赛季数据与攻略入口。</p>' +
+      '<div class="ark-toolbar"><a class="btn-ghost" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">查看官方 PV / 最新公告 ↗</a></div></div>' +
+      '<div class="cc-grid"><div class="cc-info"><h4>玩法说明</h4><ul><li>危机合约是终末地的高难挑战玩法，需要针对词条与敌人配置调整队伍。</li><li>不同词条会叠加难度与评分，完成挑战可获得对应奖励。</li><li>建议先查看当期词条与敌人，再选择配队与装备。</li></ul></div>' +
+      '<div class="cc-info"><h4>板块入口</h4><ul><li>赛季开启后将显示：开放时间、词条、地图、推荐队伍与通关记录。</li><li>可前往「配队」「基建排班」「角色技能」准备当期队伍。</li><li>2027/01/01 当前数据源未标记进行中的终末地危机合约，因此显示未开启。</li></ul></div></div>';
+  }
+  var ARCHIVE_WORLD = [
+    { id: "taro", cat: "世界观", title: "塔卫二 · 世界概览", summary: "塔卫二是终末地故事发生的核心舞台，遍布裂隙、遗迹、矿区与聚落。", body: "塔卫二是《明日方舟：终末地》故事展开的核心世界。\n\n塔卫二上分布着不同的地区、聚落、矿脉、裂隙与遗迹，也存在高风险的禁区与未知区域。管理员与终末地工业的干员们在此执行探索、建设、调查与战斗任务。\n\n本档案为站点整理的世界观入口，具体设定与剧情以游戏内档案与官方公告为准。" },
+    { id: "endfield-industries", cat: "组织", title: "终末地工业", summary: "负责建设、探索与开拓的组织，管理员与干员们行动的基地。", body: "终末地工业是在塔卫二开展探索与建设的组织。\n\n终末地工业承担基地建设、资源采集、区域开拓与应对未知威胁等任务；帝江号是其重要的移动基地与行动平台。\n\n管理员作为终末地工业的重要角色，与干员们共同开展行动。" },
+    { id: "dijiang", cat: "组织", title: "帝江号", summary: "终末地工业的重要基地与行动平台。", body: "帝江号是终末地工业相关的重要设施与行动平台，承担干员派遣、基建与后勤支持等功能。\n\n站内「基建排班（帝江号）」工具用于整理帝江号的设施与干员排班方案。" },
+    { id: "baiezhou", cat: "地区", title: "白垩洲", summary: "2.0 版本开放的新区域与新主线舞台。", body: "白垩洲是《明日方舟：终末地》2.0 版本「苍白的终结者」开放的新区域与主线舞台。\n\n2.0 支持「主线先行解锁：白垩洲」，可跳过前置剧情抢先体验。具体剧情、地图与开放条件以官方公告和游戏内实装为准。" },
+    { id: "rhodes", cat: "地区", title: "罗德岛陆行舰", summary: "2.0 首波新增探索地图之一，与明日方舟世界观产生直接关联。", body: "罗德岛陆行舰是《明日方舟：终末地》2.0 版本新增的探索地图之一。\n\n2.0 首波新增包含罗德岛在内的四张新探索地图，管理员与佩丽卡同行探索罗德岛陆行舰。具体地图内容以正式版本为准。" },
+    { id: "war-echoes", cat: "玩法", title: "战争回响", summary: "赛季制高难挑战，按轮换记录关卡与最佳队伍。", body: "战争回响是终末地的赛季制挑战玩法。\n\n赛季内按轮换开放多个关卡组，每组包含普通、困难、残酷等难度；通关后记录最佳用时与出战队伍。\n\n站内「趣味数据 → 战争回响」通过森空岛同步展示你的赛季、轮换、关卡记录、队伍干员、等级、潜能与武器。" },
+    { id: "cc", cat: "玩法", title: "危机合约", summary: "双方游戏均收录的高难挑战玩法板块。", body: "危机合约是通过选择不同词条与条件挑战高难关卡的玩法。\n\n终末地与明日方舟均在站内设置了危机合约板块，用于展示赛季状态、规则说明与官方信息入口。" },
+    { id: "v20", cat: "版本", title: "2.0「苍白的终结者」", summary: "2.0 版本前瞻：白垩洲、罗德岛、新干员与基建改版等。", body: "《明日方舟：终末地》2.0 全面革新版本「苍白的终结者」：\n\n- 新主线与区域「白垩洲」；\n- 罗德岛陆行舰与首波四张新探索地图；\n- 新干员华法琳、南契；\n- 基建经营向改版；\n- 常驻肉鸽玩法「破碎协议」；\n- 主线先行解锁与周年福利。\n\n具体内容以官方公告与正式版本为准。" }
+  ];
+  var archiveFilter = "all", archiveQuery = "";
+  function archiveDocs() {
+    var out = ARCHIVE_WORLD.slice();
+    ((state.data && state.data.characters) || []).forEach(function (c) {
+      if (!c || !c.name) return;
+      var el = silElementInfo(c.element || ""); var cls = c.class || "";
+      out.push({ id: "op-" + (c.file || c.name), cat: "干员档案", title: c.name + " · 干员档案", summary: (c.rarity ? c.rarity + "★ " : "") + cls + (el ? " · " + el.full : "") + " · " + (c.lore || "").slice(0, 80), body: "【基础情报】\n" + (c.rarity || "") + "★ " + (cls || "") + (el ? " · " + el.full : "") + "\n\n【档案记录】\n" + (c.lore || "暂无档案记录") + "\n\n【核心机制】\n" + (c.coreMechanic || "暂无记录") + "\n\n【技能优先级】\n" + (c.skillPriority || "暂无记录") + "\n\n【获取方式】\n" + (c.obtain || "以游戏内为准") });
+    });
+    return out;
+  }
+  function renderEndfieldArchivesView() {
+    var root = document.getElementById("archives-root"); if (!root) return;
+    var docs = archiveDocs(); var cats = ["all", "世界观", "组织", "地区", "玩法", "版本", "干员档案"];
+    var q = archiveQuery.trim().toLowerCase();
+    var shown = docs.filter(function (d) { if (archiveFilter !== "all" && d.cat !== archiveFilter) return false; if (q && (d.title + " " + d.summary + " " + d.body + " " + d.cat).toLowerCase().indexOf(q) < 0) return false; return true; });
+    root.innerHTML = '<div class="ark-head"><h2>档案库</h2><span class="arch-en">ENDFIELD · ARCHIVES</span></div><p class="plan-note">收集终末地不同文档：世界观、组织、地区、玩法与干员档案。点击文档即可阅读；支持分类与搜索。</p>' +
+      '<div class="arc-toolbar"><input id="archive-search" type="search" placeholder="搜索档案标题 / 内容…" value="' + esc(archiveQuery) + '">' + cats.map(function (c) { return '<button class="btn-ghost' + (archiveFilter === c ? " is-active" : "") + '" type="button" data-archive-cat="' + c + '">' + (c === "all" ? "全部" : c) + '</button>'; }).join("") + '<span class="ark-muted">共 ' + shown.length + ' 篇</span></div>' +
+      '<div class="arc-grid">' + shown.map(function (d) { return '<article class="arc-card" data-archive-id="' + esc(d.id) + '" role="button" tabindex="0"><em>' + esc(d.cat) + '</em><b>' + esc(d.title) + '</b><p>' + esc(d.summary) + '</p></article>'; }).join("") + '</div>' + (!shown.length ? '<div class="ark-card">没有匹配的档案</div>' : '');
+    var si = document.getElementById("archive-search"); if (si) si.oninput = function () { archiveQuery = si.value || ""; var pos = si.selectionStart; renderEndfieldArchivesView(); var si2 = document.getElementById("archive-search"); if (si2) { si2.focus(); try { si2.setSelectionRange(pos, pos); } catch (e) {} } };
+  }
+  function openArchiveDoc(id) {
+    var d = archiveDocs().filter(function (x) { return x.id === id; })[0]; if (!d) return;
+    var m = document.getElementById("archive-modal");
+    if (!m) { m = document.createElement("div"); m.id = "archive-modal"; m.className = "modal"; document.body.appendChild(m); }
+    m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-archive-close="1">关闭</button><h3>' + esc(d.title) + '</h3><p class="ark-note">' + esc(d.cat) + ' · 终末地档案库</p><div class="arc-reader">' + esc(d.body) + '</div></div>';
+    m.hidden = false;
   }
   function renderCharSkillsView() {
     var root = document.getElementById("charskills-root"); if (!root) return;
@@ -4121,6 +4239,11 @@
     var el = document.getElementById(rootId); if (el) el.innerHTML = gachaResultHTML(game, data);
   };
   document.addEventListener("click", function (e) {
+    var arCat = e.target && e.target.closest ? e.target.closest("[data-archive-cat]") : null;
+    if (arCat) { archiveFilter = arCat.getAttribute("data-archive-cat") || "all"; renderEndfieldArchivesView(); return; }
+    var arCard = e.target && e.target.closest ? e.target.closest("[data-archive-id]") : null;
+    if (arCard) { openArchiveDoc(arCard.getAttribute("data-archive-id")); return; }
+    if (e.target && e.target.closest && e.target.closest("[data-archive-close]")) { var am = document.getElementById("archive-modal"); if (am) am.hidden = true; return; }
     var pvBtn = e.target && e.target.closest ? e.target.closest("[data-pv-play]") : null;
     if (pvBtn) { var bv = pvBtn.getAttribute("data-pv-play") || ""; var card = pvBtn.closest(".home-pv-card"); var cover = card ? card.querySelector(".home-pv-cover") : null; if (cover && bv) { cover.innerHTML = '<iframe class="home-pv-frame" src="https://player.bilibili.com/player.html?bvid=' + encodeURIComponent(bv) + '&page=1&high_quality=1&autoplay=1" allowfullscreen loading="lazy"></iframe>'; } return; }
     var v20b = e.target && e.target.closest ? e.target.closest("[data-v20-img]") : null;
@@ -4845,6 +4968,7 @@
     if (t.closest("[data-settings-close]")) { var stm = document.getElementById("settings-modal"); if (stm) stm.hidden = true; return; }
     var stAi = t.closest("[data-settings-ai-fab]"); if (stAi) { try { localStorage.setItem("ef_ai_fab_enabled_v1", stAi.getAttribute("data-settings-ai-fab") === "off" ? "0" : "1"); } catch (e) {} applyAiFabPref(); openSettingsModal(); return; }
     var stTheme = t.closest("[data-settings-theme]"); if (stTheme) { try { localStorage.setItem("ef_theme", stTheme.getAttribute("data-settings-theme")); } catch (e) {} if (typeof applyTheme === "function") applyTheme(); openSettingsModal(); return; }
+    var stUiLang = t.closest("[data-settings-ui-lang]"); if (stUiLang) { try { localStorage.setItem("ef_ui_lang_v1", stUiLang.getAttribute("data-settings-ui-lang") === "en" ? "en" : "zh"); } catch (e) {} applyUiLang(true); openSettingsModal(); return; }
     var stLang = t.closest("[data-settings-lang]"); if (stLang) { try { localStorage.setItem("ef_doc_lang_v1", stLang.getAttribute("data-settings-lang") === "en" ? "en" : "zh"); } catch (e) {} openSettingsModal(); return; }
     var stOb = t.closest("[data-settings-onboard]"); if (stOb) { var act = stOb.getAttribute("data-settings-onboard"); var stm2 = document.getElementById("settings-modal"); if (stm2) stm2.hidden = true; if (act === "reset") { onboardState.dismissed = false; onboardState.done = {}; onboardState.docsRead = false; onboardSave(); } openOnboarding(); return; }
     if (t.closest("[data-settings-copy-invite]")) { var ic = inviteMyCode(); try { navigator.clipboard.writeText(ic); } catch (e) {} showToast("邀请码已复制：" + ic); return; }
@@ -6262,7 +6386,7 @@
   // 用一份新数据重渲染整站，并保留当前所在视图（首页 / 流派详情 / 全角色）
   function renderAll(data, source) {
     if (!data || !Array.isArray(data.archetypes)) throw new Error("comps.json 结构不正确");
-    state.data = data;
+    state.data = data; window.__EF_CC_DATA__ = { endfieldCC: data.endfieldCC || {}, arknightsCC: data.arknightsCC || {} };
     var mains = data.archetypes.length;
     var subs = data.archetypes.reduce(function (n, a) { return n + ((a.subComps || []).length); }, 0);
     $("#meta-count").textContent = "双游戏工具站";
@@ -6316,6 +6440,10 @@
       renderSilhouetteView();
     } else if (state.view === "version20") {
       renderVersion20View();
+    } else if (state.view === "cc") {
+      renderEndfieldCCView();
+    } else if (state.view === "archives") {
+      renderEndfieldArchivesView();
     } else if (state.view === "portal") {
       renderPortal();
     }
@@ -6331,6 +6459,7 @@
     window.__LIVE_WIDGET__ = { html: liveWidgetHTML };
     if (typeof updateAiFab === "function") updateAiFab();
     setInterval(tickLiveWidgets, 1000);
+    try { applyUiLang(); } catch (e) {}
     document.body.dataset.ready = "1";
     try {
       var q = new URLSearchParams(location.search || "");

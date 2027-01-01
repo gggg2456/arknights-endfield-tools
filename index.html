@@ -2471,6 +2471,38 @@
     body.nav-open .nav-toggle{display:none!important}
   }
 
+
+  .cc-panel{border:1px solid var(--line);background:var(--panel);padding:14px;margin:10px 0}
+  .cc-status{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:3px 8px;font:10px var(--mono);color:var(--muted)}
+  .cc-status.is-on{border-color:#FFD54A;color:#FFD54A}
+  .cc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+  .cc-info{border:1px solid var(--line);background:var(--panel2);padding:11px}
+  .cc-info h4{margin:0 0 5px;font-size:12px;color:var(--accent)}
+  .cc-info p,.cc-info li{font-size:12px;line-height:1.7;color:var(--text2);margin:0}
+  .cc-info ul{padding-left:18px;margin:4px 0}
+  .arc-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  .arc-toolbar input{flex:1 1 180px;min-width:0}
+  .arc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+  .arc-card{border:1px solid var(--line);background:var(--panel);padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:5px;min-width:0}
+  .arc-card:hover{border-color:var(--accent)}
+  .arc-card b{font-size:13px;line-height:1.5}
+  .arc-card em{font:9px var(--mono);color:var(--accent);font-style:normal}
+  .arc-card p{margin:0;font-size:11px;line-height:1.6;color:var(--text2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .arc-reader{white-space:pre-wrap;font-size:13px;line-height:1.9;color:var(--text2)}
+  .war-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+  .war-stat{border:1px solid var(--line);background:var(--panel2);padding:9px 11px}
+  .war-stat em{display:block;font:9px var(--mono);color:var(--dim);font-style:normal;margin-bottom:3px}
+  .war-stat b{font-size:16px;color:var(--text)}
+  .war-chart{border:1px solid var(--line);background:var(--panel);padding:12px;margin:10px 0}
+  .war-chart h4{margin:0 0 8px;font-size:12px;color:var(--accent)}
+  .war-bar-row{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:11px}
+  .war-bar-name{width:130px;flex:0 0 130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2)}
+  .war-bar-track{flex:1;height:12px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+  .war-bar-fill{height:100%;background:linear-gradient(90deg,#F0CE8A,#E0B45E);min-width:3px}
+  .war-bar-val{width:64px;text-align:right;font:10px var(--mono);color:var(--muted)}
+  .fun-war-weapon.is-empty{color:var(--dim)}
+  @media (max-width:679px){.cc-grid,.arc-grid{grid-template-columns:1fr}.war-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.war-bar-name{width:92px;flex:0 0 92px}}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -2520,6 +2552,8 @@
     <button class="nav-item" type="button" data-nav="comps" data-view="comps">配队</button>
     <button class="nav-item" type="button" data-nav="charskills" data-view="charskills">角色技能</button>
     <button class="nav-item" type="button" data-nav="silhouette" data-view="silhouette">角色剪影</button>
+    <button class="nav-item" type="button" data-nav="cc" data-view="cc">危机合约</button>
+    <button class="nav-item" type="button" data-nav="archives" data-view="archives">档案库</button>
     <button class="nav-item" type="button" data-nav="wiki" data-view="wiki">技能 Wiki</button>
     <button class="nav-item" type="button" data-nav="encyclopedia" data-view="encyclopedia">百科全书</button>
     <button class="nav-item" type="button" data-nav="map" data-view="map">地图</button>
@@ -2605,6 +2639,8 @@
   </section>
   <section id="view-silhouette" class="view" aria-label="角色剪影" hidden><div id="silhouette-root"></div></section>
   <section id="view-version20" class="view" aria-label="2.0 汇总" hidden><div id="version20-root"></div></section>
+  <section id="view-cc" class="view" aria-label="危机合约" hidden><div id="cc-root"></div></section>
+  <section id="view-archives" class="view" aria-label="档案库" hidden><div id="archives-root"></div></section>
   <section id="view-encyclopedia" class="view" aria-label="百科全书" hidden>
     <div id="encyclopedia-root"></div>
   </section>

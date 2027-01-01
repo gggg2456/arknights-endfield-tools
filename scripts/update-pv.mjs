@@ -62,6 +62,12 @@ async function latest(g, cookie, wk) {
 const cookie = await getCookie();
 let wk = null; try { wk = await wbi(cookie); } catch (e) {}
 const pv = {};
+// 保留上一次成功的条目，单个游戏抓取失败时不被覆盖掉
+try {
+  const oldText = fs.readFileSync("pv-data.js", "utf8");
+  const m = oldText.match(/window\.__EF_PV_DATA__\s*=\s*(\{[\s\S]*\});?\s*$/);
+  if (m) { const old = JSON.parse(m[1]); if (old && old.pv) Object.keys(old.pv).forEach(k => { pv[k] = old.pv[k]; }); }
+} catch (e) {}
 for (const g of GAMES) {
   try { const v = await latest(g, cookie, wk); if (v) pv[g.key] = v; } catch (e) { console.error(g.key, e.message); }
 }

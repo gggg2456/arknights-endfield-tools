@@ -1812,7 +1812,7 @@
     m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-ark-talent-close="1">关闭</button><div class="ef-skill-detail-head"><span class="ark-archive-ava is-big"><img src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt=""></span><div><span class="ark-star">' + esc(String(o.rarity || "")) + '★</span><h3>' + esc(name) + ' · 天赋</h3><p class="ark-note">' + arkClassIcon(o.profession) + ' ' + esc(o.profession || "") + '</p></div></div><div id="ark-talent-body" class="arc-reader">正在从 PRTS 实时读取天赋…</div><div class="ark-toolbar"><a class="btn-ghost" href="https://prts.wiki/w/' + encodeURIComponent("干员/" + name) + '" target="_blank" rel="noopener noreferrer">在 PRTS 查看原页 ↗</a></div></div>';
     m.hidden = false;
     function applyTxt(t) { var b = document.getElementById("ark-talent-body"); if (b && t) { b.textContent = t; return true; } return false; }
-    function fb() { arkPrtsJsonp("干员/" + name, function (j) { var t = j && j.parse && j.parse.text ? arkTalentTextFromHtml(j.parse.text["*"] || j.parse.text) : ""; if (!applyTxt(t)) { var b = document.getElementById("ark-talent-body"); if (b) b.textContent = "实时读取失败或 PRTS 暂未返回该干员天赋，请点击下方 PRTS 原页查看。"; } }); }
+    function fb() { arkPrtsJsonp(name, function (j) { var t = j && j.parse && j.parse.text ? arkTalentTextFromHtml(j.parse.text["*"] || j.parse.text) : ""; if (!applyTxt(t)) { var b = document.getElementById("ark-talent-body"); if (b) b.textContent = "实时读取失败或 PRTS 暂未返回该干员天赋，请点击下方 PRTS 原页查看。"; } }); }
     fetch("/api/prts-archive?name=" + encodeURIComponent(name) + "&t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok && j.html && applyTxt(arkTalentTextFromHtml(j.html))) return; fb(); }).catch(fb);
   }
   function arkArchiveTextFromHtml(html) {
@@ -1851,7 +1851,7 @@
       return false;
     }
     function fallbackJsonp() {
-      arkPrtsJsonp("干员/" + name, function (j) {
+      arkPrtsJsonp(name, function (j) {
         var text = j && j.parse && j.parse.text ? arkArchiveTextFromHtml(j.parse.text["*"] || j.parse.text) : "";
         if (!applyArchive(text)) {
           var body = document.getElementById("ark-archive-body"); if (body) body.innerHTML = '实时读取失败或 PRTS 暂未返回该干员档案，请点击下方「在 PRTS 查看原页」。<br><br>已读取到的基础信息：' + esc((o.rarity || "") + "★ " + (o.profession || ""));

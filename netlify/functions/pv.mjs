@@ -99,6 +99,21 @@ export default async function handler(request) {
       cache = { ts: Date.now(), data: { pv, updated: new Date().toISOString(), source: "bilibili" } };
       return new Response(JSON.stringify({ ok: true, ...cache.data }), { status: 200, headers });
     }
+    // B 站接口在 Netlify 出口可能被限流：回退到 GitHub Actions 每 30 分钟更新的 pv-data.js 快照
+    try {
+      const rr = await fetch("https://raw.githubusercontent.com/gggg2456/arknights-endfield-tools/main/pv-data.js?t=" + Date.now(), { headers: { "User-Agent": UA, "Cache-Control": "no-cache" } });
+      if (rr.ok) {
+        const text = await rr.text();
+        const m = text.match(/window\.__EF_PV_DATA__\s*=\s*(\{[\s\S]*\});?\s*$/);
+        if (m) {
+          const snap = JSON.parse(m[1]);
+          if (snap && snap.pv && Object.keys(snap.pv).length) {
+            cache = { ts: Date.now(), data: { pv: snap.pv, updated: snap.updated || new Date().toISOString(), source: "github-pv-data" } };
+            return new Response(JSON.stringify({ ok: true, ...cache.data }), { status: 200, headers });
+          }
+        }
+      }
+    } catch (e2) {}
     return new Response(JSON.stringify({ ok: false, error: "暂时无法从B站获取最新PV" }), { status: 200, headers });
   } catch (e) {
     return new Response(JSON.stringify({ ok: false, error: String(e && e.message || e) }), { status: 200, headers });

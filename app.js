@@ -1541,6 +1541,7 @@
     var box = document.getElementById("ef-vg-result"); if (box) { var total = efVgTotal(rows); box.innerHTML = '<b>该版本合计约 ' + total + ' 抽</b><span>登录奖励已计入；其余项目请按实际填写。</span><em>1 抽按游戏内寻访凭证/嵌晶玉实际消耗计算；本工具不换算武库配额。</em>'; }
   });
   document.addEventListener("change", function (e) {
+    var f = e.target && e.target.matches && e.target.matches("[data-bp-scan-file]") ? e.target.files && e.target.files[0] : null; if (f) { bpScanRun(f); return; }
     var t = e.target; if (!t || !t.matches) return;
     if (t.matches("[data-cc-music-select]")) { var mg1 = t.getAttribute("data-cc-music-game") || window.__EF_CC_GAME__; window.__EF_CC_GAME__ = mg1; try { localStorage.setItem(ccMusicKey(mg1), t.value); } catch (er) {} ccMusicPlay(mg1); return; }
     if (!t.matches("[data-act-collect]")) return;
@@ -2271,7 +2272,7 @@
         bpSelectOptions("bp-filter-status", "全部核验状态", ["pending", "partial", "complete"], bpFilters.status) +
         '<input id="bp-search" class="bp-search" type="search" placeholder="搜索标题 / 作者 / 蓝图码 / 简介…" aria-label="搜索蓝图" value="' + esc(bpFilters.query) + '">' +
         '<select id="bp-sort" data-bp-sort><option value="hot"' + (bpSort === "hot" ? " selected" : "") + '>按热度排序</option><option value="content"' + (bpSort === "content" ? " selected" : "") + '>按内容/地区排序</option><option value="latest"' + (bpSort === "latest" ? " selected" : "") + '>按最新排序</option></select>' +
-        '<button class="btn-ghost" type="button" data-bp-live-refresh="1">实时刷新蓝图</button><button class="btn-ghost" type="button" data-bp-share="1">一图流分享</button><span id="bp-count" class="bp-count"></span>' +
+        '<button class="btn-ghost" type="button" data-bp-live-refresh="1">实时刷新蓝图</button><button class="btn-ghost" type="button" data-bp-share="1">一图流分享</button><button class="btn-ghost" type="button" data-bp-scan="1">识图找蓝图码</button><span id="bp-count" class="bp-count"></span>' +
       '</div></details>' +
       ((!bpFilters.query && bpFilters.category === "all" && bpFilters.map === "all" && (!bpFilters.author || bpFilters.author === "all")) ? '<div id="bp-defense-guide" class="defense-sec">' + defenseGuideHTML() + '</div>' : '') +
       '<div id="bp-content"></div>' +
@@ -2279,6 +2280,108 @@
     renderBlueprintsList();
     renderFollow();
     try { refreshBlueprintsLive(false); } catch (e) {}
+  }
+  var bpScanWorker = null, bpScanBusy = false;
+  function bpScanCodesFromText(text) {
+    var raw = String(text || "").replace(/[Oo]/g, function (m, i) { return m; });
+    var normalized = String(text || "").toUpperCase().replace(/EFO01/g, "EF01").replace(/[ \t\r\n]+/g, " ");
+    var out = []; var re = /EF(?:O01|01)[0-9A-Z]{15,17}/g; var m;
+    while ((m = re.exec(normalized))) {
+      var c = m[0].replace(/^EF[O0]01/, "EF01");
+      if (out.indexOf(c) < 0) out.push(c);
+    }
+    if (!out.length) {
+      // 去掉空白后再试一次，处理 OCR 在字符间插空格
+      var compact = normalized.replace(/[^A-Z0-9]/g, "");
+      var re2 = /EF(?:O01|01)[0-9A-Z]{15,17}/g;
+      while ((m = re2.exec(compact))) { var c2 = m[0].replace(/^EF[O0]01/, "EF01"); if (out.indexOf(c2) < 0) out.push(c2); }
+    }
+    return out;
+  }
+  function bpEditDist(a, b) {
+    a = String(a || ""); b = String(b || ""); var m = a.length, n = b.length; if (Math.abs(m - n) > 3) return 99;
+    var prev = []; for (var j = 0; j <= n; j++) prev[j] = j;
+    for (var i = 1; i <= m; i++) { var cur = [i]; for (var j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+    return prev[n];
+  }
+  function bpFindByCode(code) {
+    var lc = String(code || "").toLowerCase(); var best = null, bestD = 3;
+    for (var i = 0; i < BLUEPRINT_LIST.length; i++) {
+      var b = BLUEPRINT_LIST[i]; var codes = (b.blueprintCodes && b.blueprintCodes.length) ? b.blueprintCodes : (b.shareCodes || []);
+      for (var j = 0; j < codes.length; j++) {
+        var cand = String(codes[j]).toLowerCase(); if (cand === lc) return { bp: b, code: codes[j], fuzzy: false };
+        var d = bpEditDist(cand, lc); if (d < bestD) { bestD = d; best = { bp: b, code: codes[j], fuzzy: true, dist: d }; }
+      }
+    }
+    return best && bestD <= 2 ? best : null;
+  }
+  function bpScanModal() {
+    var m = document.getElementById("bp-scan-modal");
+    if (!m) { m = document.createElement("div"); m.id = "bp-scan-modal"; m.className = "modal"; document.body.appendChild(m); }
+    m.innerHTML = '<div class="modal-box bp-scan-box"><button class="modal-close" type="button" data-bp-scan-close="1">关闭</button><h3>识图找蓝图码</h3><p class="plan-note">上传、拖拽或 Ctrl+V 粘贴蓝图截图，本地 OCR 识别 EF01/EFO01 蓝图码；图片不会上传服务器，不消耗后端额度。</p>' +
+      '<div class="bp-scan-actions"><label class="btn-ghost ark-file">选择图片<input type="file" accept="image/*" data-bp-scan-file="1"></label><button class="btn-ghost" type="button" data-bp-scan-run="1">重新识别</button><span class="ark-muted" data-bp-scan-status>请选择截图，或直接粘贴图片</span></div>' +
+      '<div class="bp-scan-drop" data-bp-scan-drop="1"><img id="bp-scan-preview" alt="待识别蓝图截图预览"><span>拖拽图片到此处，或 Ctrl+V 粘贴截图</span></div><div id="bp-scan-result" class="bp-scan-result"></div>' +
+      '<p class="ark-note">仅识别截图中的蓝图分享码；布局识别暂未开放。识别后请核对蓝图码，必要时可手动复制修改。</p></div>';
+    m.hidden = false;
+  }
+  function bpScanPreprocess(img) {
+    var maxW = 1800, scale = Math.min(1, maxW / Math.max(1, img.naturalWidth || img.width || 1));
+    var w = Math.max(1, Math.round((img.naturalWidth || img.width || 1) * scale)), h = Math.max(1, Math.round((img.naturalHeight || img.height || 1) * scale));
+    var c = document.createElement("canvas"); c.width = w; c.height = h; var ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+    try {
+      var d = ctx.getImageData(0, 0, w, h), p = d.data;
+      for (var i = 0; i < p.length; i += 4) { var g = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2]; g = Math.max(0, Math.min(255, (g - 128) * 1.35 + 128)); p[i] = p[i + 1] = p[i + 2] = g; }
+      ctx.putImageData(d, 0, 0);
+    } catch (e) {}
+    return c;
+  }
+  function bpScanSetStatus(t) { var e = document.querySelector("[data-bp-scan-status]"); if (e) e.textContent = t; }
+  function bpScanShowResult(codes, rawText, err) {
+    var box = document.getElementById("bp-scan-result"); if (!box) return;
+    if (err) { box.innerHTML = '<div class="ark-card">识图失败：' + esc(err) + '。请换一张更清晰的截图，或查看原视频手动复制蓝图码。</div>'; return; }
+    if (!codes.length) { box.innerHTML = '<div class="ark-card">未识别到蓝图码（EF01 / EFO01 开头）。请确认截图包含完整蓝图码，或放大后重试。</div>' + (rawText ? '<details><summary>查看 OCR 原始文本</summary><pre class="bp-scan-raw">' + esc(String(rawText).slice(0, 1200)) + '</pre></details>' : ''); return; }
+    var html = codes.map(function (c) {
+      var hit = bpFindByCode(c); var canonical = hit ? hit.code : c; var b = hit && hit.bp;
+      return '<div class="ark-card bp-scan-hit"><div class="bp-scan-code"><button class="hc-stat" type="button" data-bp-copy="' + esc(canonical) + '">' + esc(canonical) + ' ⧉</button><span class="ark-muted">' + (hit ? "已匹配本站蓝图" : "本站暂未收录，仍可复制") + '</span></div>' + (b ? '<div class="bp-meta"><b>' + esc(b.title || b.label || "") + '</b> · ' + esc(b.region || b.map || "") + ' · ' + esc(b.output || "") + ' · UP ' + esc(b.up || b.sourceAuthor || "") + '</div><div class="ark-toolbar"><a class="btn-ghost" href="' + esc(b.videoUrl || b.sourceUrl || "#") + '" target="_blank" rel="noopener noreferrer">查看原视频 ↗</a><button class="btn-ghost" type="button" data-bp-open-btn="' + esc(b.id) + '">查看详情</button></div>' : '') + '</div>';
+    }).join("");
+    box.innerHTML = html + (rawText ? '<details><summary>查看 OCR 原始文本</summary><pre class="bp-scan-raw">' + esc(String(rawText).slice(0, 1200)) + '</pre></details>' : '');
+  }
+  function bpScanRun(file) {
+    if (!file) return;
+    var preview = document.getElementById("bp-scan-preview");
+    var reader = new FileReader();
+    reader.onload = function () {
+      if (preview) { preview.src = reader.result; preview.style.display = "block"; preview.onload = function () { bpScanRecognize(preview); }; }
+    };
+    reader.readAsDataURL(file);
+  }
+  function bpScanRecognize(imgEl) {
+    if (bpScanBusy) return; bpScanBusy = true;
+    var box = document.getElementById("bp-scan-result"); if (box) box.innerHTML = '<div class="ark-card">正在本地识别蓝图码…首次使用需加载 OCR 模型（约 7MB）</div>';
+    bpScanSetStatus("正在本地识别，首次加载模型可能需要几秒…");
+    function run() {
+      if (!window.Tesseract || typeof Tesseract.createWorker !== "function") {
+        var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "vendor/tesseract/tesseract.min.js"; sc.onload = function () { run(); }; sc.onerror = function () { bpScanBusy = false; bpScanShowResult([], "", "OCR 引擎加载失败"); }; document.body.appendChild(sc); return;
+      }
+      var canvas = bpScanPreprocess(imgEl);
+      function getWorker() {
+        if (bpScanWorker) return Promise.resolve(bpScanWorker);
+        var base = new URL("vendor/tesseract/", location.href).href;
+        return Tesseract.createWorker("eng", 1, {
+          workerPath: base + "worker.min.js",
+          corePath: base + "core/tesseract-core-simd-lstm.wasm.js",
+          langPath: base + "lang",
+          workerBlobURL: false,
+          logger: function (m) { if (m && m.status === "recognizing text") bpScanSetStatus("识别中 " + Math.round((m.progress || 0) * 100) + "%"); }
+        }).then(function (w) { bpScanWorker = w; return w; });
+      }
+      getWorker().then(function (w) { return w.recognize(canvas); }).then(function (res) {
+        bpScanBusy = false; var text = (res && res.data && res.data.text) || "";
+        var codes = bpScanCodesFromText(text); bpScanSetStatus(codes.length ? "识别到 " + codes.length + " 个蓝图码" : "未识别到蓝图码"); bpScanShowResult(codes, text, "");
+      }).catch(function (e) { bpScanBusy = false; bpScanShowResult([], "", (e && e.message) || "识别失败"); });
+    }
+    run();
   }
   function renderBlueprintsList() {
     var box = document.getElementById("bp-content");
@@ -5167,6 +5270,9 @@
     var bpExport = t.closest("[data-bp-export]");
     if (bpExport) { exportBlueprintJson(bpExport.getAttribute("data-bp-export")); return; }
     if (t.closest("[data-bp-live-refresh]")) { refreshBlueprintsLive(true); showToast("正在刷新最新蓝图…"); return; }
+    if (t.closest("[data-bp-scan]")) { bpScanModal(); return; }
+    if (t.closest("[data-bp-scan-close]")) { var bsm = document.getElementById("bp-scan-modal"); if (bsm) bsm.hidden = true; return; }
+    if (t.closest("[data-bp-scan-run]")) { var bsi = document.getElementById("bp-scan-preview"); if (bsi && bsi.src) bpScanRecognize(bsi); return; }
     if (t.closest("[data-bp-share]")) {
       var shown = bpFiltered(); var lines = shown.slice(0, 8).map(function (b) { return (b.region || b.map || "") + " · " + (b.title || "").slice(0, 40) + " · " + ((b.blueprintCodes || b.shareCodes || [])[0] || "见视频"); });
       if (typeof openShareCardModal === "function") openShareCardModal({ kicker: "ENDFIELD · BLUEPRINTS", title: "基建蓝图库一图流", subtitle: "共 " + shown.length + " 条蓝图 · 实时更新", stats: [["蓝图条目", shown.length], ["有码条目", shown.filter(function (b) { return (b.blueprintCodes || b.shareCodes || []).length; }).length]], lines: lines, url: shareUrl() });
@@ -7094,6 +7200,14 @@
 
   window.addEventListener("load", function () { try { if (typeof loadLatestPv === "function") loadLatestPv(false); } catch (e) {} });
   // pv-data-late-apply
+  document.addEventListener("paste", function (e) {
+    var m = document.getElementById("bp-scan-modal"); if (!m || m.hidden) return;
+    var items = (e.clipboardData && e.clipboardData.items) || [];
+    for (var i = 0; i < items.length; i++) { if (items[i].type && items[i].type.indexOf("image/") === 0) { var file = items[i].getAsFile(); if (file) { e.preventDefault(); bpScanRun(file); return; } } }
+  });
+  document.addEventListener("dragover", function (e) { var dz = e.target && e.target.closest ? e.target.closest("[data-bp-scan-drop]") : null; if (dz) { e.preventDefault(); dz.classList.add("is-drag"); } });
+  document.addEventListener("dragleave", function (e) { var dz = e.target && e.target.closest ? e.target.closest("[data-bp-scan-drop]") : null; if (dz) dz.classList.remove("is-drag"); });
+  document.addEventListener("drop", function (e) { var dz = e.target && e.target.closest ? e.target.closest("[data-bp-scan-drop]") : null; if (!dz) return; e.preventDefault(); dz.classList.remove("is-drag"); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) bpScanRun(f); });
   sklandRestoreProfile();
   boot();
   // 首次进入不自动弹出森空岛同步，由用户点击门户/侧边栏的森空岛同步按钮主动打开。

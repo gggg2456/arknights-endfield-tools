@@ -329,7 +329,7 @@
       pane = '<div class="box-pane">' +
         '<p class="box-guide">上传本地文件导入 Box（.json / .txt / .csv）。FileReader 本地读取，不发起网络请求。</p>' +
         '<div class="box-format"><b>支持格式与字段示例</b><br>' +
-          '<code>.json</code>：<code>{"owned":["ArgentFlow"],"names":["明河"],"weapons":["唤月"]}</code>（owned 为角色 file，names 为中文名，weapons 为武器名，可只填其中一项）<br>' +
+          '<b>Box 文件（.json）</b>：支持本站导出的 Box 文件与含干员名单的 JSON 文件；文件只用于导入识别，不会在页面上直接显示原始内容。<br>' +
           '<code>.txt</code>：逗号 / 空格 / 换行分隔干员名，例如 <code>明河, 弭弗, 陈千语</code><br>' +
           '<code>.csv</code>：按逗号分隔干员名，首行可含表头。</div>' +
         '<label class="field">选择 Box 文件<input type="file" id="box-file" accept=".json,.txt,.csv"></label>' +
@@ -1724,7 +1724,7 @@
     var en = uiLang() === "en";
     document.documentElement.lang = en ? "en" : "zh-CN";
     document.body.classList.toggle("ui-en", en);
-    uiScan(document.body, en);
+    if (en || force) uiScan(document.body, en);
     if (!uiObserver && typeof MutationObserver !== "undefined") {
       uiObserver = new MutationObserver(function (list) { if (uiLang() !== "en") return; list.forEach(function (m) { if (m.type === "childList") { for (var i = 0; i < m.addedNodes.length; i++) uiScan(m.addedNodes[i], true); } else if (m.type === "characterData") uiScan(m.target, true); }); });
       uiObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -6587,28 +6587,27 @@
 
   // file:// 下多数浏览器不允许 fetch 同级文件，此时用 index.html 里的快照兜底
   function embeddedData() {
+    try { if (window.__COMPS_SNAPSHOT__ && Array.isArray(window.__COMPS_SNAPSHOT__.archetypes)) return window.__COMPS_SNAPSHOT__; } catch (e) {}
     var node = document.getElementById("comps-snapshot");
     if (!node) return null;
-    try {
-      var parsed = JSON.parse(node.textContent);
-      return parsed && Array.isArray(parsed.archetypes) ? parsed : null;
-    } catch (e) {
-      return null;
-    }
+    try { var parsed = JSON.parse(node.textContent); return parsed && Array.isArray(parsed.archetypes) ? parsed : null; } catch (e) { return null; }
   }
 
   function boot() {
-    fetch("comps.json", { cache: "no-cache" })
-      .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        return res.json();
-      })
-      .then(function (d) { init(d, "json"); setTimeout(checkRemoteUpdate, 900); setInterval(checkRemoteUpdate, 10 * 60 * 1000); })
-      .catch(function (err) {
-        var snap = embeddedData();
-        if (snap) { init(snap, "snapshot"); return; }
-        showBootError(err);
-      });
+    var snap = embeddedData();
+    var hadSnap = !!snap;
+    function loadRemote() {
+      fetch("comps.json", { cache: "no-cache" })
+        .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.json(); })
+        .then(function (d) {
+          if (!d || !Array.isArray(d.archetypes)) throw new Error("数据格式不正确");
+          if (!hadSnap) { init(d, "json"); setTimeout(checkRemoteUpdate, 900); setInterval(checkRemoteUpdate, 10 * 60 * 1000); return; }
+          try { if (JSON.stringify(d) !== JSON.stringify(snap)) { renderAll(d, "json"); } } catch (e) {}
+        })
+        .catch(function (err) { if (!hadSnap) showBootError(err); });
+    }
+    if (hadSnap) { init(snap, "snapshot"); setTimeout(loadRemote, 120); }
+    else loadRemote();
   }
 
   // 展开状态下窗口尺寸变化时重算高度，避免 max-height 卡在半截
@@ -6693,6 +6692,87 @@
     if (!m) { m = document.createElement("div"); m.id = "feedback-modal"; m.className = "modal"; m.hidden = true; document.body.appendChild(m); }
     feedbackRender();
   }
+
+  (function initGlobalImageZoom() {
+    var zState = { src: "", alt: "", scale: 1, x: 0, y: 0 };
+    function zModal() {
+      var m = document.getElementById("img-zoom-modal");
+      if (!m) {
+        m = document.createElement("div"); m.id = "img-zoom-modal"; m.className = "img-zoom-modal"; m.hidden = true;
+        m.innerHTML = '<div class="img-zoom-stage"><img id="img-zoom-img" alt=""></div><div class="img-zoom-bar"><button class="btn-ghost" type="button" data-imgzoom-out="1">− 缩小</button><button class="btn-ghost" type="button" data-imgzoom-reset="1">100%</button><button class="btn-ghost" type="button" data-imgzoom-in="1">+ 放大</button><button class="btn-ghost" type="button" data-imgzoom-close="1">关闭</button></div><div class="img-zoom-info" id="img-zoom-info"></div>';
+        document.body.appendChild(m);
+      }
+      return m;
+    }
+    function zApply() {
+      var m = document.getElementById("img-zoom-modal"); if (!m) return;
+      var img = document.getElementById("img-zoom-img"); if (!img) return;
+      img.style.transform = "translate(" + zState.x + "px," + zState.y + "px) scale(" + zState.scale + ")";
+      img.style.cursor = zState.scale > 1 ? "zoom-out" : "zoom-in";
+      var info = document.getElementById("img-zoom-info");
+      if (info) info.textContent = (zState.alt || "图片预览") + " · " + Math.round(zState.scale * 100) + "%";
+    }
+    function zOpen(src, alt) {
+      if (!src) return;
+      var m = zModal(); zState = { src: src, alt: alt || "", scale: 1, x: 0, y: 0 };
+      var img = document.getElementById("img-zoom-img"); if (!img) return;
+      img.src = src; img.alt = alt || "图片预览"; img.style.transform = ""; img.style.cursor = "zoom-in";
+      m.hidden = false; document.body.style.overflow = "hidden"; zApply();
+    }
+    function zClose() {
+      var m = document.getElementById("img-zoom-modal"); if (m) m.hidden = true;
+      document.body.style.overflow = "";
+    }
+    function zSet(scale) { zState.scale = Math.max(0.5, Math.min(6, scale)); if (zState.scale <= 1) { zState.x = 0; zState.y = 0; } zApply(); }
+    window.__EF_ZOOM_IMAGE__ = zOpen;
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("[data-imgzoom-close]")) { zClose(); return; }
+      if (t.closest("[data-imgzoom-in]")) { zSet(zState.scale + 0.25); return; }
+      if (t.closest("[data-imgzoom-out]")) { zSet(zState.scale - 0.25); return; }
+      if (t.closest("[data-imgzoom-reset]")) { zState.x = 0; zState.y = 0; zSet(1); return; }
+      var m = document.getElementById("img-zoom-modal");
+      if (m && !m.hidden && (t === m || t.classList && t.classList.contains("img-zoom-stage"))) { zClose(); return; }
+      var img = t.closest("img");
+      if (!img) return;
+      if (img.id === "img-zoom-img") { zSet(zState.scale > 1 ? 1 : 2); return; }
+      if (img.closest("[data-portal-game], [data-pv-play], .home-pv-cover, [data-sil-thumb], [data-v20-img], .sil-main, button, a, label")) return;
+      if (img.closest("#img-zoom-modal")) return;
+      e.preventDefault(); e.stopPropagation();
+      var src = img.currentSrc || img.src || img.getAttribute("src") || "";
+      if (!src || src.indexOf("data:") === 0 && src.length < 80) return;
+      zOpen(src, img.getAttribute("alt") || img.getAttribute("title") || "");
+    }, true);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") zClose();
+      var m = document.getElementById("img-zoom-modal"); if (!m || m.hidden) return;
+      if (e.key === "+" || e.key === "=") zSet(zState.scale + 0.25);
+      if (e.key === "-") zSet(zState.scale - 0.25);
+      if (e.key === "0") { zState.x = 0; zState.y = 0; zSet(1); }
+    });
+    // wheel zoom / drag pan
+    document.addEventListener("wheel", function (e) {
+      var m = document.getElementById("img-zoom-modal"); if (!m || m.hidden) return;
+      if (!e.target || !e.target.closest || !e.target.closest(".img-zoom-stage")) return;
+      e.preventDefault(); zSet(zState.scale + (e.deltaY < 0 ? 0.2 : -0.2));
+    }, { passive: false });
+    var drag = null;
+    document.addEventListener("pointerdown", function (e) {
+      var m = document.getElementById("img-zoom-modal"); if (!m || m.hidden) return;
+      if (!e.target || e.target.id !== "img-zoom-img") return;
+      if (zState.scale <= 1) return;
+      drag = { x: e.clientX, y: e.clientY, ox: zState.x, oy: zState.y };
+      try { e.target.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    document.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      zState.x = drag.ox + (e.clientX - drag.x); zState.y = drag.oy + (e.clientY - drag.y); zApply();
+    });
+    document.addEventListener("pointerup", function () { drag = null; });
+    document.addEventListener("pointercancel", function () { drag = null; });
+  })();
+
   sklandRestoreProfile();
   boot();
   // 首次进入不自动弹出森空岛同步，由用户点击门户/侧边栏的森空岛同步按钮主动打开。

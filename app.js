@@ -2141,9 +2141,9 @@
     });
     var regs = Object.keys(map).filter(function (r) { return map[r].codes.length; });
     if (!regs.length) return "";
-    return '<div class="bp-region-groups"><b>按地区合并蓝图码</b><span class="ark-muted">同一地区的蓝图码合在一起，不拆开；点击复制</span>' + regs.slice(0, 30).map(function (r) {
+    return '<details class="bp-region-groups"><summary><b>按地区合并蓝图码</b><span class="ark-muted">同一地区的蓝图码合在一起（' + regs.length + ' 个地区），点击展开复制</span></summary>' + regs.slice(0, 30).map(function (r) {
       return '<div class="bp-region-group"><h4>' + esc(r) + '</h4><div class="bp-region-codes">' + map[r].codes.map(function (c) { return '<button class="hc-stat" type="button" data-bp-copy="' + esc(c) + '" title="复制蓝图码">' + esc(c) + ' ⧉</button>'; }).join(" ") + '</div></div>';
-    }).join("") + '</div>';
+    }).join("") + '</details>';
   }
   function refreshBlueprintsLive(force) {
     if (bpLiveLoading) return;
@@ -2274,7 +2274,6 @@
     }
     view.innerHTML = headHtml +
       '<div class="bp-guide"><b>蓝图怎么用？记住 3 步</b><ol><li><b>选蓝图</b>：先点下面的「新手先用 / 武陵 / 重建禁区」快捷筛选，或按地图找。</li><li><b>复制蓝图码</b>：点击蓝色码块一键复制完整分享码（不用手动选中，别带多余空格）。</li><li><b>游戏内导入</b>：游戏里打开基建蓝图 → 粘贴分享码 → 按原视频摆放；不确定就看原视频或「查看详情」。</li></ol></div>' +
-      '<div class="bp-quick-row"><span class="bp-quick-label">热门 UP：</span><button class="bp-quick-btn' + (!bpFilters.author || bpFilters.author === "all" ? " is-active" : "") + '" type="button" data-bp-up="all">全部</button>' + ups.map(function (u) { return '<button class="bp-quick-btn' + (bpFilters.author === u ? " is-active" : "") + '" type="button" data-bp-up="' + esc(u) + '">' + esc(u) + '</button>'; }).join("") + '</div>' +
       '<details class="bp-adv"><summary>更多筛选 / 搜索 / 表格视图（高级）</summary><div class="bp-toolbar">' +
         '<div class="bp-seg" role="group" aria-label="视图切换">' +
           '<button class="bp-view-btn' + (bpView === "card" ? " is-active" : "") + '" type="button" data-bp-view="card" aria-pressed="' + (bpView === "card" ? "true" : "false") + '">卡片视图</button>' +
@@ -2287,9 +2286,8 @@
         bpSelectOptions("bp-filter-status", "全部核验状态", ["pending", "partial", "complete"], bpFilters.status) +
         '<input id="bp-search" class="bp-search" type="search" placeholder="搜索标题 / 作者 / 蓝图码 / 简介…" aria-label="搜索蓝图" value="' + esc(bpFilters.query) + '">' +
         '<select id="bp-sort" data-bp-sort><option value="hot"' + (bpSort === "hot" ? " selected" : "") + '>按热度排序</option><option value="content"' + (bpSort === "content" ? " selected" : "") + '>按内容/地区排序</option><option value="latest"' + (bpSort === "latest" ? " selected" : "") + '>按最新排序</option></select>' +
-        '<button class="btn-ghost" type="button" data-bp-live-refresh="1">实时刷新蓝图</button><button class="btn-ghost" type="button" data-bp-share="1">一图流分享</button><button class="btn-ghost" type="button" data-bp-scan="1">识图找蓝图码</button><button class="btn-ghost" type="button" data-bp-scan="1">以图找布局</button><span id="bp-count" class="bp-count"></span>' +
+        '<button class="btn-ghost" type="button" data-bp-live-refresh="1">实时刷新蓝图</button><button class="btn-ghost" type="button" data-bp-share="1">一图流分享</button><button class="btn-ghost" type="button" data-bp-scan="1">识图 / 以图找布局</button><span id="bp-count" class="bp-count"></span>' +
       '</div></details>' +
-      ((!bpFilters.query && bpFilters.category === "all" && bpFilters.map === "all" && (!bpFilters.author || bpFilters.author === "all")) ? '<div id="bp-defense-guide" class="defense-sec">' + defenseGuideHTML() + '</div>' : '') +
       '<div id="bp-content"></div>' +
       '<div id="bp-follow-panel" class="bp-follow-panel"></div>';
     renderBlueprintsList();
@@ -4503,8 +4501,8 @@
   function efVgTotal(rows) { return rows.reduce(function (n, x) { return n + (Number(x.draws) || 0); }, 0); }
   function efVgHTML() {
     var rows = efVgState(); var total = efVgTotal(rows);
-    var trs = rows.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b><em class="ark-muted">' + esc(x.note) + '</em></td><td><input type="number" min="0" step="1" data-ef-vg="' + x.key + '" value="' + esc(String(x.draws)) + '" aria-label="' + esc(x.name) + ' 抽数"></td></tr>'; }).join("");
-    return '<h3 class="home-sec">该版本可获得多少抽</h3><p class="plan-note">参考当前版本资源统计：登录奖励默认 37 抽；其余日活、通行证、版本活动、新玩法、补偿、问卷、签到、任务、地图探索、基建升级与月卡等按自己实际情况填写。未公开部分可按期望估算，只在本机保存。</p><div class="ark-table-wrap"><table class="ark-table ef-vg-table"><thead><tr><th>来源</th><th>可获得抽数</th></tr></thead><tbody>' + trs + '</tbody></table></div><div class="ark-version-total" id="ef-vg-result"><b>该版本合计约 ' + total + ' 抽</b><span>登录奖励已计入；其余项目请按实际填写。</span><em>1 抽按游戏内寻访凭证/嵌晶玉实际消耗计算；本工具不换算武库配额。</em></div>';
+    var trs = rows.map(function (x) { return '<tr><td><b>' + esc(x.name) + '</b><em class="ark-muted">' + esc(x.note) + '</em></td><td><b>' + esc(String(x.draws)) + ' 抽</b></td></tr>'; }).join("");
+    return '<h3 class="home-sec">该版本可获得多少抽</h3><p class="plan-note">当前版本可获得抽数由本站整理官方已公开奖励，不需要手动填写；未公开的日活、通行证、版本活动、补偿、任务、探索、基建与月卡等不会编造，待官方公开后更新。</p><div class="ark-table-wrap"><table class="ark-table ef-vg-table"><thead><tr><th>来源</th><th>可获得抽数</th></tr></thead><tbody>' + trs + '</tbody></table></div><div class="ark-version-total" id="ef-vg-result"><b>该版本自动统计 ' + total + ' 抽</b><span>数据由本站按官方已公开奖励自动整理，不需要手动填写；未公开部分不编造。</span><em>当前已确认：登录即领 37 抽（2.0 官方）；其余来源待官方公开后由数据更新自动补充。</em></div>';
   }
   function renderGacha() {
     var root = document.getElementById("gacha-root");
@@ -6224,13 +6222,14 @@
         vals.map(function (v) { return '<option value="' + esc(String(v)) + '"' + (String(v) === String(cur) ? " selected" : "") + '>' + esc(fmt ? fmt(v) : String(v)) + '</option>'; }).join("") + '</select>';
     };
     var items = wikiFiltered();
+    var wikiCharMap = {}; ((state.data && state.data.characters) || []).forEach(function (c) { if (c && c.name) wikiCharMap[c.name] = c; });
     var opCount = items.length, skillCount = items.reduce(function (n, it) { return n + it.skills.length; }, 0);
     var cards = items.map(function (it) {
       var o = it.op;
       var stars = Array(Math.max(0, Math.min(6, Number(o.rarity) || 0)) + 1).join("★");
       return '<article class="wiki-card" data-wiki-op="' + esc(o.name) + '" data-wiki-rarity="' + esc(String(o.rarity)) + '" data-wiki-class="' + esc(o.profession) + '">' +
         (o.file ? '<img src="images/characters/' + esc(o.file) + '.png" alt="' + esc(o.name) + '" loading="lazy">' : '') +
-        '<div class="wiki-body"><div class="wiki-head"><b>' + esc(o.name) + '</b><span>' + esc(stars) + '</span><span>' + efClassIcon(o.profession || "", true) + '</span></div>' +
+        (function () { var ch = wikiCharMap[o.name] || {}; var el = ch.element || o.element || ""; return '<div class="wiki-body"><div class="wiki-head"><b>' + esc(o.name) + '</b><span>' + esc(stars) + '</span><span class="wiki-meta-ico">' + efClassIcon(o.profession || "", true) + '</span>' + (el ? '<span class="wiki-meta-ico">' + efElementIcon(el, true) + '</span>' : '<span class="wiki-meta-ico wiki-el-unknown">属性未知</span>') + '</div>'; })() +
         it.skills.map(function (sk) {
           return '<div class="wiki-skill" data-wiki-skill-room="' + esc(sk.room) + '"><span class="wiki-room">' + esc(sk.room) + '</span><b>' + esc(sk.name) + '</b><span class="wiki-unlock">' + esc(sk.unlock || "初始") + '</span>' +
             '<div>' + esc(sk.desc) + '</div><div>' + (sk.tags || []).map(function (t) { return '<span class="wiki-tag">#' + esc(t) + '</span>'; }).join("") + '</div></div>';

@@ -4051,7 +4051,7 @@
   function updatePortalAuth() { var el = document.getElementById("portal-auth-slot"); if (el) el.innerHTML = portalAuthHTML(); }
   function siteShare(label) {
     var title = (label || "明日方舟 × 终末地 工具站") + " · 明日方舟 × 终末地工具站";
-    var url = (location.hostname === "gggg2456.github.io") ? "https://arknights-endfield-tools-epos.netlify.app/" + location.search + location.hash : String(location.origin + location.pathname + location.search + location.hash);
+    var url = (location.hostname === "gggg2456.github.io") ? "https://arknights-endfield-tools-n1kb.netlify.app/" + location.search + location.hash : String(location.origin + location.pathname + location.search + location.hash);
     var copied = function () { showToast("链接已复制，可发送给好友分享"); };
     var textareaCopy = function () {
       try {
@@ -4069,7 +4069,7 @@
       navigator.share({ title: title, text: "明日方舟 × 终末地工具站", url: url }).catch(function () { if (!textareaCopy()) showToast("复制失败，请手动复制地址栏链接"); });
     } else if (!textareaCopy()) showToast("复制失败，请手动复制地址栏链接");
   }
-  function shareUrl() { return "https://arknights-endfield-tools-epos.netlify.app/"; }
+  function shareUrl() { return "https://arknights-endfield-tools-n1kb.netlify.app/"; }
   function shareQrUrl(u) { return "https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=8&data=" + encodeURIComponent(u); }
   function shareLoadImage(url) {
     return new Promise(function (resolve) { var img = new Image(); img.crossOrigin = "anonymous"; var t = setTimeout(function () { resolve(null); }, 6000); img.onload = function () { clearTimeout(t); resolve(img); }; img.onerror = function () { clearTimeout(t); resolve(null); }; img.src = url; });

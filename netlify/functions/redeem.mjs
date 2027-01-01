@@ -5,7 +5,7 @@ export const config = { path: ["/api/redeem"] };
 const store = getStore({ name: "redeem-codes", consistency: "strong" });
 
 function allowOrigin(origin) {
-  if (origin === "https://gggg2456.github.io" || origin === "https://endfield-comps-17.netlify.app" || origin === "https://arknights-endfield-tools-9wlz.netlify.app" || origin === "https://resilient-kangaroo-7e467d.netlify.app" || origin === "https://arknights-endfield-tools-i26e.netlify.app" || origin === "https://arknights-endfield-tools-epos.netlify.app") return origin;
+  if (origin === "https://gggg2456.github.io" || origin === "https://endfield-comps-17.netlify.app" || origin === "https://arknights-endfield-tools-9wlz.netlify.app" || origin === "https://resilient-kangaroo-7e467d.netlify.app" || origin === "https://arknights-endfield-tools-i26e.netlify.app" || origin === "https://arknights-endfield-tools-epos.netlify.app" || origin === "https://arknights-endfield-tools-n1kb.netlify.app") return origin;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || "")) return origin;
   return "";
 }

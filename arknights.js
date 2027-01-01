@@ -805,7 +805,8 @@
   R.cc = function () {
     var d = (window.__EF_CC_DATA__ && window.__EF_CC_DATA__.arknightsCC) || {};
     try { var ccb = document.querySelector('#ark-nav [data-ark-view="cc"]'); if (ccb) ccb.classList.toggle("cc-live", !!d.active); } catch (e) {}
-    setTimeout(function () { try { if (A.view === "cc" && window.__EF_CC_MUSIC__) window.__EF_CC_MUSIC__.sync(); } catch (e) {} }, 30);
+    window.__EF_CC_GAME__ = "arknights";
+    setTimeout(function () { try { if (A.view === "cc" && window.__EF_CC_MUSIC__) window.__EF_CC_MUSIC__.sync("arknights"); } catch (e) {} }, 30);
     return '<div class="ark-head"><h2>危机合约</h2><span class="arch-en">ARKNIGHTS · CONTINGENCY CONTRACT</span></div>' + (window.__EF_CC_PANEL__ ? window.__EF_CC_PANEL__("arknights") : "");
   };
   R.wiki = function () {

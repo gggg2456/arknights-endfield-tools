@@ -1798,6 +1798,23 @@
       '<div class="stage-grid">' + cards + '</div>' +
       '<p class="ark-note">来源：' + esc(D.source || "") + ' · 更新 ' + esc(D.generated || "") + '；关卡图片暂以敌人图鉴与活动资料为主，点击敌人查看大图与 Wiki 页面。</p>';
   };
+  function arkTalentTextFromHtml(html) {
+    var doc = null; try { doc = new DOMParser().parseFromString(html || "", "text/html"); } catch (e) { return ""; }
+    var all = doc && doc.body ? String(doc.body.innerText || "") : "";
+    var start = all.search(/天赋/); if (start < 0) return all.slice(0, 2600);
+    var chunk = all.slice(start); var end = chunk.search(/技能\s*[§\n]|后勤技能|技能\s*$/);
+    if (end > 80) chunk = chunk.slice(0, end);
+    return chunk.slice(0, 3200).trim();
+  }
+  function openArkTalentModal(name) {
+    var o = BY[name] || {}; var m = document.getElementById("ark-talent-modal");
+    if (!m) { m = document.createElement("div"); m.id = "ark-talent-modal"; m.className = "modal"; document.body.appendChild(m); }
+    m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-ark-talent-close="1">关闭</button><div class="ef-skill-detail-head"><span class="ark-archive-ava is-big"><img src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt=""></span><div><span class="ark-star">' + esc(String(o.rarity || "")) + '★</span><h3>' + esc(name) + ' · 天赋</h3><p class="ark-note">' + arkClassIcon(o.profession) + ' ' + esc(o.profession || "") + '</p></div></div><div id="ark-talent-body" class="arc-reader">正在从 PRTS 实时读取天赋…</div><div class="ark-toolbar"><a class="btn-ghost" href="https://prts.wiki/w/' + encodeURIComponent("干员/" + name) + '" target="_blank" rel="noopener noreferrer">在 PRTS 查看原页 ↗</a></div></div>';
+    m.hidden = false;
+    function applyTxt(t) { var b = document.getElementById("ark-talent-body"); if (b && t) { b.textContent = t; return true; } return false; }
+    function fb() { arkPrtsJsonp("干员/" + name, function (j) { var t = j && j.parse && j.parse.text ? arkTalentTextFromHtml(j.parse.text["*"] || j.parse.text) : ""; if (!applyTxt(t)) { var b = document.getElementById("ark-talent-body"); if (b) b.textContent = "实时读取失败或 PRTS 暂未返回该干员天赋，请点击下方 PRTS 原页查看。"; } }); }
+    fetch("/api/prts-archive?name=" + encodeURIComponent(name) + "&t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok && j.html && applyTxt(arkTalentTextFromHtml(j.html))) return; fb(); }).catch(fb);
+  }
   function arkArchiveTextFromHtml(html) {
     var doc = null; try { doc = new DOMParser().parseFromString(html || "", "text/html"); } catch (e) { return ""; }
     if (!doc) return "";
@@ -1918,7 +1935,7 @@
         var ico = arkSkillIcon(sk.id);
         return '<button class="ef-skill-btn" type="button" data-ark-sk-op="' + esc(x.name) + '" data-ark-sk-idx="' + si + '">' + arkSkillIconHTML(sk.id, "ef-skill-ico") + '<span><b>' + esc(sk.name) + '</b><em>' + esc(sk.type || "技能") + (sk.sp && sk.sp.spCost ? " · " + esc(String(sk.sp.spCost)) + " SP" : "") + '</em></span></button>';
       }).join("") + '</div>';
-      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/' + esc(x.id) + '.png\';"></div><div><b>' + esc(x.name) + '</b><span><span class="ark-star">' + esc(String(x.rar || "").replace("★", "")) + '★</span> · ' + arkClassIcon(x.cls) + ' ' + esc(x.cls) + '</span></div></div>' + (window.__EF_OPERATOR_DEMO_HTML__ ? window.__EF_OPERATOR_DEMO_HTML__("arknights", x.name) : "") + sks + '</article>';
+      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/' + esc(x.id) + '.png\';"></div><div><b>' + esc(x.name) + '</b><span><span class="ark-star">' + esc(String(x.rar || "").replace("★", "")) + '★</span> · ' + arkClassIcon(x.cls) + ' ' + esc(x.cls) + '</span></div></div>' + '<div class="ark-op-art"><figure><img loading="lazy" src="' + esc(arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/portrait/" + encodeURIComponent(x.id) + "_1.png")) + '" alt="' + esc(x.name) + ' 精一立绘" onerror="this.style.display=\'none\'"><figcaption>精一立绘</figcaption></figure><figure><img loading="lazy" src="' + esc(arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/portrait/" + encodeURIComponent(x.id) + "_2.png")) + '" alt="' + esc(x.name) + ' 精二立绘" onerror="this.style.display=\'none\'"><figcaption>精二立绘</figcaption></figure><button class="btn-ghost ark-talent-btn" type="button" data-ark-talent-open="' + esc(x.name) + '">查看天赋</button></div>' + (window.__EF_OPERATOR_DEMO_HTML__ ? window.__EF_OPERATOR_DEMO_HTML__("arknights", x.name) : "") + sks + '</article>';
     }).join("");
     var rars = ["all","6★","5★","4★","3★","2★","1★"];
     return '<div class="ark-head"><h2>角色技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
@@ -2168,6 +2185,8 @@
     var arkArc = t.closest("[data-ark-archive-open]"); if (arkArc) { openArkArchiveModal(arkArc.getAttribute("data-ark-archive-open")); return; }
     if (t.closest("[data-ark-archive-close]")) { var aam = document.getElementById("ark-archive-modal"); if (aam) aam.hidden = true; return; }
     if (t.closest("[data-ark-arc-more]")) { A.arcLimit = (Number(A.arcLimit) || 48) + 48; render("story"); return; }
+    if (t.closest("[data-ark-talent-open]")) { openArkTalentModal(t.closest("[data-ark-talent-open]").getAttribute("data-ark-talent-open")); return; }
+    if (t.closest("[data-ark-talent-close]")) { var atm = document.getElementById("ark-talent-modal"); if (atm) atm.hidden = true; return; }
     var arkSkOpen = t.closest("[data-ark-sk-op]"); if (arkSkOpen) { openArkSkillModal(arkSkOpen.getAttribute("data-ark-sk-op"), arkSkOpen.getAttribute("data-ark-sk-idx")); return; }
     if (t.closest("[data-ark-skill-close]")) { var aksm = document.getElementById("ark-skill-modal"); if (aksm) aksm.hidden = true; return; }
     if (t.closest("[data-ark-skin-more]")) { A.skinLimit = (Number(A.skinLimit) || 60) + 60; render("skins"); return; }

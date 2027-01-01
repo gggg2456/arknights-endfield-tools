@@ -27,7 +27,10 @@ export default async function handler(request) {
   try {
     if (/^https:\/\/wsrv\.nl\//i.test(u)) {
       const inner = decodeURIComponent((u.match(/[?&]url=([^&]+)/) || [])[1] || "");
-      if (/^raw\.githubusercontent\.com\/yuanyan3060\/ArknightsGameResource\//i.test(inner)) candidates.push("https://" + inner);
+      if (/^raw\.githubusercontent\.com\/yuanyan3060\/ArknightsGameResource\//i.test(inner)) {
+        candidates.push("https://images.weserv.nl/?url=" + encodeURIComponent(inner) + "&w=360&h=420&fit=cover&output=jpg&q=80");
+        candidates.push("https://" + inner);
+      }
       // wsrv output jpg via GitHub path without fit params
       if (/^raw\.githubusercontent\.com\/yuanyan3060\/ArknightsGameResource\//i.test(inner)) candidates.push("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/" + inner.split("/").slice(4).join("/"));
     }

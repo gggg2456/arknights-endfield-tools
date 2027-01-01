@@ -3,7 +3,7 @@
 
   var TITLE = "明日方舟 × 终末地 · 工具站";
   var reduceMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var state = { data: null, view: "home", arch: null, token: 0 };
+  var state = { data: null, view: "portal", arch: null, token: 0 };
   var OWNED_KEY = "endfield_owned_ops";
   var WEAPON_OWNED_KEY = "endfield_owned_weapons";
   var PLAN_KEY = "endfield_plan_ops";
@@ -6860,9 +6860,9 @@
     renderHome();
     renderPortal();
     startEventCountdown();
-    var initialView = state.view || "home";
+    var initialView = state.view || "portal";
     if (initialView === "portal") { renderRoster(data); renderCC(data); renderChangelog(data); updateBoxBars(); }
-    if (initialView === "home") { try { var _vp = document.getElementById("view-portal"), _vh = document.getElementById("view-home"); if (_vp) { _vp.hidden = true; _vp.classList.remove("is-active"); } if (_vh) { _vh.hidden = false; _vh.classList.add("is-active"); } document.body.classList.remove("portal-home"); } catch (e) {} }
+    if (initialView === "portal") { try { var _vp = document.getElementById("view-portal"), _vh = document.getElementById("view-home"); if (_vp) { _vp.hidden = false; _vp.classList.add("is-active"); } if (_vh) { _vh.hidden = true; _vh.classList.remove("is-active"); } document.body.classList.add("portal-home"); } catch (e) {} }
     if (initialView === "comps") renderComps(); else if (initialView === "arch" && state.arch) openArch(state.arch.id); else if (initialView === "chars") openChars(); else if (initialView === "inventory") renderInventory(); else if (initialView === "blueprints") renderBlueprints(); else if (initialView === "riic") renderRiic(); else if (initialView === "gacha") renderGacha(); else if (initialView === "fun") renderEndfieldFun(); else if (initialView === "map") renderMapView(); else if (initialView === "music") renderMusicView("endfield"); else if (initialView === "voice") renderVoicePage(document.getElementById("voice-root"), "endfield"); else if (initialView === "outpost") renderOutpostView(); else if (initialView === "encyclopedia") renderEncyclopediaView(); else if (initialView === "charskills") renderCharSkillsView();
     if (state.view === "arch" && state.arch) {
       var still = (data.archetypes || []).some(function (a) { return a.id === state.arch.id; });

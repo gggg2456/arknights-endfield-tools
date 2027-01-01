@@ -3845,6 +3845,14 @@
       '<p class="plan-note">整理目前公开的《明日方舟：终末地》2.0 版本前瞻信息：新主线白垩洲、罗德岛陆行舰与首波四张新地图、新干员华法琳/南契、基建经营向改版、肉鸽玩法「破碎协议」等。以下为前瞻整理，最终以官方公告与游戏内实装为准。</p>' + version20SectionHTML() +
       '<p class="ark-note">信息来源：2.0 前瞻公开报道 / 官方预告整理；图片用于说明版本内容，版权归官方与原作者所有。</p>';
   }
+  function updateCcHighlight() {
+    try {
+      var d = state.data || {}; var onE = !!(d.endfieldCC && d.endfieldCC.active); var onA = !!(d.arknightsCC && d.arknightsCC.active);
+      document.querySelectorAll('#site-nav [data-nav="cc"]').forEach(function (b) { b.classList.toggle("cc-live", onE); });
+      document.querySelectorAll('#ark-nav [data-ark-view="cc"]').forEach(function (b) { b.classList.toggle("cc-live", onA); });
+    } catch (e) {}
+  }
+  window.__EF_CC_HIGHLIGHT__ = updateCcHighlight;
   function renderEndfieldCCView() {
     var root = document.getElementById("cc-root"); if (!root) return;
     var cc = (state.data && state.data.endfieldCC) || {};
@@ -6484,6 +6492,7 @@
     if (typeof updateAiFab === "function") updateAiFab();
     setInterval(tickLiveWidgets, 1000);
     try { applyUiLang(); } catch (e) {}
+    try { updateCcHighlight(); setInterval(updateCcHighlight, 1500); } catch (e) {}
     document.body.dataset.ready = "1";
     try {
       var q = new URLSearchParams(location.search || "");

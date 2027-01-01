@@ -804,6 +804,7 @@
   };
   R.cc = function () {
     var d = (window.__EF_CC_DATA__ && window.__EF_CC_DATA__.arknightsCC) || {};
+    try { var ccb = document.querySelector('#ark-nav [data-ark-view="cc"]'); if (ccb) ccb.classList.toggle("cc-live", !!d.active); } catch (e) {}
     var link = (d.pvUrl && String(d.pvUrl).trim()) || "https://search.bilibili.com/all?keyword=" + encodeURIComponent("明日方舟 危机合约");
     return '<div class="ark-head"><h2>危机合约</h2><span class="arch-en">ARKNIGHTS · CONTINGENCY CONTRACT</span></div>' +
       '<div class="cc-panel"><span class="cc-status' + (d.active ? " is-on" : "") + '">' + (d.active ? "进行中" + (d.season ? " · " + esc(d.season) : "") : "当前未开启") + '</span>' +
@@ -1519,7 +1520,7 @@
       si.onerror = function () { if (A.view === "fun") render("fun"); };
       document.body.appendChild(si);
     };
-    sc.onerror = function () { arkFunDataLoading = false; var root = document.getElementById("ark-root-fun"); if (root) root.innerHTML = '<div class="ark-head"><h2>趣味数据</h2><span class="arch-en">森空岛 · 卫戍协议</span></div><div class="ark-card">趣味数据加载失败，请刷新重试。</div>'; };
+    sc.onerror = function () { arkFunDataLoading = false; var root = document.getElementById("ark-root-fun"); if (root) root.innerHTML = '<div class="ark-head"><h2>卫戍协议</h2><span class="arch-en">森空岛 · 卫戍协议</span></div><div class="ark-card">趣味数据加载失败，请刷新重试。</div>'; };
     document.body.appendChild(sc);
   }
   function funStrategyType(x) {
@@ -1840,7 +1841,7 @@
     var brf = window.__SKLAND_BRIDGE__; var lf = !!(brf && brf.loggedIn && brf.loggedIn() && brf.rememberToken && brf.rememberToken());
     if (lf && A.funPersonalError && /登录|同步|授权/.test(A.funPersonalError)) { A.funPersonalTried = false; A.funPersonalError = ""; }
     var F = window.__ARK_FUN__;
-    if (!F || !F.chars) { loadArkFunData(); return '<div class="ark-head"><h2>趣味数据</h2><span class="arch-en">森空岛 · 卫戍协议</span></div><div class="ark-card">正在加载卫戍协议资料与图片…</div>'; }
+    if (!F || !F.chars) { loadArkFunData(); return '<div class="ark-head"><h2>卫戍协议</h2><span class="arch-en">森空岛 · 卫戍协议</span></div><div class="ark-card">正在加载卫戍协议资料与图片…</div>'; }
     var season = (F.season || [])[0] || {}; var vi = F.versionInfo || {};
     var funBr = window.__SKLAND_BRIDGE__; if (funBr && funBr.loggedIn && funBr.loggedIn() && !A.funPersonal && !A.funPersonalLoading && !A.funPersonalTried) setTimeout(function () { fetchFunPersonal(false); }, 30);
     var tab = A.funTab || "chars";
@@ -1890,7 +1891,7 @@
         return '<article class="fun-card fun-card-click"><button type="button" class="fun-card-open" data-ark-fun-detail="bond|' + funSafe(b.bondId) + '">' + funImg(b.iconLocal || b.iconUrl, "fun-bond-ico") + '<span class="fun-card-main"><b>' + funSafe(b.name) + '</b><em>' + (b.bondType === 1 ? "核心盟约" : b.bondType === 2 ? "附加盟约" : "羁绊") + ' · 激活 ' + funSafe(b.activeCount) + ' 人</em></span><span class="fun-char-arrow">查看 ›</span></button></article>';
       }).join("") + '</div>';
     }
-    return '<div class="ark-head"><h2>趣味数据</h2><span class="arch-en">森空岛 · 卫戍协议</span></div>' +
+    return '<div class="ark-head"><h2>卫戍协议</h2><span class="arch-en">森空岛 · 卫戍协议</span></div>' +
       '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-share-card="fun-ark">分享一图流</button><button class="btn-ghost" type="button" data-ark-wei-bgm="1">♪ 卫戍协议音乐</button><span class="ark-muted">独立音乐，不加入主音乐盒；播放时其他音乐暂停</span></div>' +
       '<div class="ark-mastery-summary"><div class="ark-card"><span>收录内容</span><b>卫戍协议完整资料</b><em>干员 / 道具 / 策略 / 盟约</em></div><div class="ark-card"><span>赛季 / 版本</span><b>' + funSafe(season.name || "当前赛季") + '</b><em>' + funSafe(vi.phaseName || "当前阶段") + '</em></div><div class="ark-card"><span>干员</span><b>' + F.chars.length + '</b><em>道具 ' + F.items.length + ' · 策略 ' + F.strategies.length + ' · 盟约 ' + F.bonds.length + '</em></div></div>' + funChartsHTML(F) +
       funPersonalHTML(F) +
@@ -1954,8 +1955,8 @@
       nav.innerHTML = navBtn("home") +
         '<div class="ark-nav-group">基建排班</div>' + ["riic", "grow"].map(navBtn).join("") +
         '<div class="ark-nav-group">养成规划</div>' + ["check", "cost", "mastery", "recruit"].map(navBtn).join("") +
-        '<div class="ark-nav-group">活动</div>' + ["cc"].map(navBtn).join("") +
-        '<div class="ark-nav-group">技能资料</div>' + ["wiki", "charskills", "stages", "story", "gallery", "skins", "encyclopedia", "music", "fun"].map(navBtn).join("") +
+        '<div class="ark-nav-group">活动</div>' + ["cc", "fun"].map(navBtn).join("") +
+        '<div class="ark-nav-group">技能资料</div>' + ["wiki", "charskills", "stages", "story", "gallery", "skins", "encyclopedia", "music"].map(navBtn).join("") +
         '<div class="ark-nav-group">智能助理</div><button class="nav-item" type="button" data-ai-open="1">' + nico("voice") + '阿米娅助理</button>' +
         '<div class="ark-nav-group">我的账号</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("");
       var siteNav = document.getElementById("site-nav"); if (siteNav && siteNav.parentNode) siteNav.parentNode.insertBefore(nav, siteNav.nextSibling); else (document.getElementById("admin-sidebar") || document.body).appendChild(nav);

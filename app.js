@@ -3998,7 +3998,8 @@
     var d = D && D[name];
     if (!d || !d.bvid) return '<div class="op-demo is-empty"><div class="op-demo-head"><b>官方演示视频</b></div><span class="ark-muted">暂无官方演示视频</span></div>';
     var cls = game === "arknights" ? "is-horizontal" : "is-vertical";
-    return '<div class="op-demo"><div class="op-demo-head"><b>官方演示视频</b><button class="btn-ghost op-demo-btn" type="button" data-op-demo-play="' + esc(d.bvid) + '" data-op-demo-cls="' + cls + '">▶ 播放官方演示</button><a href="https://www.bilibili.com/video/' + esc(d.bvid) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div><div class="op-demo-frame ' + cls + '" data-op-demo-frame></div></div>';
+    var gif = d.gif ? '<div class="op-demo-gif-wrap"><img class="op-demo-gif" src="' + esc(d.gif) + '" alt="' + esc(name) + ' 官方演示动图" loading="lazy" decoding="async"></div>' : '';
+    return '<div class="op-demo"><div class="op-demo-head"><b>官方演示动图</b><button class="btn-ghost op-demo-btn" type="button" data-op-demo-play="' + esc(d.bvid) + '" data-op-demo-cls="' + cls + '">▶ 播放完整视频</button><a href="https://www.bilibili.com/video/' + esc(d.bvid) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div>' + gif + '<div class="op-demo-frame ' + cls + '" data-op-demo-frame></div></div>';
   }
   window.__EF_OPERATOR_DEMO_HTML__ = operatorDemoHTML;
   function renderCharSkillsView() {

@@ -805,13 +805,8 @@
   R.cc = function () {
     var d = (window.__EF_CC_DATA__ && window.__EF_CC_DATA__.arknightsCC) || {};
     try { var ccb = document.querySelector('#ark-nav [data-ark-view="cc"]'); if (ccb) ccb.classList.toggle("cc-live", !!d.active); } catch (e) {}
-    var link = (d.pvUrl && String(d.pvUrl).trim()) || "https://search.bilibili.com/all?keyword=" + encodeURIComponent("明日方舟 危机合约");
-    return '<div class="ark-head"><h2>危机合约</h2><span class="arch-en">ARKNIGHTS · CONTINGENCY CONTRACT</span></div>' +
-      '<div class="cc-panel"><span class="cc-status' + (d.active ? " is-on" : "") + '">' + (d.active ? "进行中" + (d.season ? " · " + esc(d.season) : "") : "当前未开启") + '</span>' +
-      '<p class="plan-note">明日方舟危机合约板块：汇总当前赛季、开放时间、词条、地图与官方信息入口；开启后会展示赛季内容与攻略跳转。</p>' +
-      '<div class="ark-toolbar"><a class="btn-ghost" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">查看官方 PV / 最新公告 ↗</a></div></div>' +
-      '<div class="cc-grid"><div class="cc-info"><h4>玩法说明</h4><ul><li>危机合约通过选择合约词条提升关卡难度，完成挑战获取合约赏金与奖励。</li><li>不同词条会改变敌人属性、地形与打法，需要针对当期合约配置队伍。</li><li>可结合「角色技能」「专精规划」「练卡建议」准备当期干员。</li></ul></div>' +
-      '<div class="cc-info"><h4>板块入口</h4><ul><li>赛季开启后显示：开放时间、词条、地图、奖励与推荐队伍。</li><li>当前数据源未标记进行中的明日方舟危机合约，因此显示未开启。</li><li>可从上方入口查看官方最新公告与 PV。</li></ul></div></div>';
+    setTimeout(function () { try { if (A.view === "cc" && window.__EF_CC_MUSIC__) window.__EF_CC_MUSIC__.sync(); } catch (e) {} }, 30);
+    return '<div class="ark-head"><h2>危机合约</h2><span class="arch-en">ARKNIGHTS · CONTINGENCY CONTRACT</span></div>' + (window.__EF_CC_PANEL__ ? window.__EF_CC_PANEL__("arknights") : "");
   };
   R.wiki = function () {
     var q = A.wikiQ || ""; var rar = A.wikiRar || "all"; var cls = A.wikiCls || "all"; var room = A.wikiRoom || "all"; var tag = A.wikiTag || "all"; var unlock = A.wikiUnlock || "all";
@@ -1807,7 +1802,7 @@
         var ico = arkSkillIcon(sk.id);
         return '<button class="ef-skill-btn" type="button" data-ark-sk-op="' + esc(x.name) + '" data-ark-sk-idx="' + si + '">' + (ico ? '<img class="ef-skill-ico" src="' + esc(ico) + '" alt="' + esc(sk.name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'">' : '') + '<span><b>' + esc(sk.name) + '</b><em>' + esc(sk.type || "技能") + (sk.sp && sk.sp.spCost ? " · " + esc(String(sk.sp.spCost)) + " SP" : "") + '</em></span></button>';
       }).join("") + '</div>';
-      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/' + esc(x.id) + '.png\';"></div><div><b>' + esc(x.name) + '</b><span>' + esc(x.rar) + ' · ' + esc(x.cls) + '</span></div></div>' + sks + '</article>';
+      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/' + esc(x.id) + '.png\';"></div><div><b>' + esc(x.name) + '</b><span><span class="ark-star">' + esc(String(x.rar || "").replace("★", "")) + '★</span> · ' + arkClassIcon(x.cls) + ' ' + esc(x.cls) + '</span></div></div>' + sks + '</article>';
     }).join("");
     var rars = ["all","6★","5★","4★","3★","2★","1★"];
     return '<div class="ark-head"><h2>角色技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +

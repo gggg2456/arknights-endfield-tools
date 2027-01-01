@@ -2530,6 +2530,21 @@
   .nav-item.cc-live{border-color:#FFD54A!important;color:#FFD54A!important;box-shadow:0 0 0 1px rgba(255,213,74,.35),0 0 14px rgba(255,213,74,.35);animation:ccGlow 1.4s ease-in-out infinite alternate}
   @keyframes ccGlow{from{box-shadow:0 0 0 1px rgba(255,213,74,.25),0 0 8px rgba(255,213,74,.25)}to{box-shadow:0 0 0 2px rgba(255,213,74,.55),0 0 18px rgba(255,213,74,.5)}}
 
+
+  .cc-pv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+  .cc-pv-card{border:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
+  .cc-pv-cover{position:relative;aspect-ratio:16/9;background:#08090b}
+  .cc-pv-frame{width:100%;height:100%;border:0;display:block}
+  .cc-pv-body{padding:10px 12px;display:flex;flex-direction:column;gap:5px}
+  .cc-pv-body b{font-size:12px;line-height:1.5}
+  .cc-pv-body a{text-decoration:none;align-self:flex-start}
+  .cc-music-panel{border:1px solid var(--line);background:var(--panel);padding:11px 12px;margin:10px 0}
+  .cc-music-panel h4{margin:0 0 6px;font-size:12px;color:var(--accent)}
+  .cc-music-panel .ark-toolbar{align-items:center}
+  .cc-music-panel select{max-width:100%;min-width:0;flex:1 1 220px}
+  .ark-star{color:#FFD54A;letter-spacing:1px;font-size:10px}
+  @media (max-width:679px){.cc-pv-grid{grid-template-columns:1fr}.cc-music-panel .ark-toolbar{align-items:stretch}.cc-music-panel select{flex:1 1 100%}}
+
   /* ---------- reduced motion ---------- */
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.001ms !important;animation-delay:0ms !important;transition-duration:.001ms !important}
@@ -2540,6 +2555,7 @@
 </head>
 <body>
 <a class="skip" href="#main">跳到主要内容</a>
+<audio id="cc-music-audio" loop preload="none"></audio>
 <audio id="ark-bgm" src="https://res01.hycdn.cn/d813b48bab391fbc484d605bfd45aa6a/6B2EB326/siren/audio/20210323/46dfbba04213a8df54cb21c7a4cc8ac8.mp3" loop preload="metadata"></audio>
 <audio id="ark-wei-bgm" src="https://music.163.com/song/media/outer/url?id=3459345834.mp3" loop preload="metadata"></audio>
 <div id="bgm-ctl" class="bgm-ctl" hidden>

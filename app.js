@@ -1524,7 +1524,9 @@
   }
   window.__EF_GREET__ = maybeGreet;
   document.addEventListener("change", function (e) {
-    var t = e.target; if (!t || !t.matches || !t.matches("[data-act-collect]")) return;
+    var t = e.target; if (!t || !t.matches) return;
+    if (t.matches("[data-cc-music-select]")) { try { localStorage.setItem("ef_cc_music_v1", t.value); } catch (er) {} ccMusicPlay(); return; }
+    if (!t.matches("[data-act-collect]")) return;
     var col = actLoadCollected(); var key = t.getAttribute("data-act-collect"); if (t.checked) col[key] = 1; else delete col[key]; actSaveCollected();
     if (state.view === "blueprints" && bpGuideTab === "activity") renderBlueprints();
   });
@@ -3845,6 +3847,61 @@
       '<p class="plan-note">整理目前公开的《明日方舟：终末地》2.0 版本前瞻信息：新主线白垩洲、罗德岛陆行舰与首波四张新地图、新干员华法琳/南契、基建经营向改版、肉鸽玩法「破碎协议」等。以下为前瞻整理，最终以官方公告与游戏内实装为准。</p>' + version20SectionHTML() +
       '<p class="ark-note">信息来源：2.0 前瞻公开报道 / 官方预告整理；图片用于说明版本内容，版权归官方与原作者所有。</p>';
   }
+  var CC_PVS = [
+    { key: "dimo", season: "危机合约 #5「涤墨作战」", year: "2026-06-20", bv: "BV1ArjW6nE1V", tag: "当期 / 最新", title: "《明日方舟》危机合约新赛季「涤墨作战」宣传PV" },
+    { key: "arc", season: "危机合约 #4「弧光作战」", year: "2025-08-09", bv: "BV1vAtvzLEdx", tag: "往期", title: "《明日方舟》危机合约新赛季「弧光作战」宣传PV" },
+    { key: "sins", season: "危机合约 #3「净罪作战」", year: "2025-02", search: "明日方舟 危机合约 净罪作战 宣传PV", tag: "往期", title: "《明日方舟》危机合约第3赛季「净罪作战」宣传PV" },
+    { key: "deep", season: "危机合约「渊默行动」", year: "2022", search: "明日方舟 危机合约 渊默行动 宣传PV", tag: "往期", title: "《明日方舟》危机合约「渊默行动」宣传PV" },
+    { key: "dawn", season: "危机合约「寻昼行动」", year: "2022", search: "明日方舟 危机合约 寻昼行动 宣传PV", tag: "往期", title: "《明日方舟》危机合约「寻昼行动」宣传PV" },
+    { key: "base", season: "危机合约「起源行动」", year: "2023", search: "明日方舟 危机合约 起源行动 宣传PV", tag: "往期", title: "《明日方舟》危机合约「起源行动」宣传PV" },
+    { key: "pyrite", season: "危机合约「燃灰行动」", year: "2020", search: "明日方舟 危机合约 燃灰行动 宣传PV", tag: "往期", title: "《明日方舟》危机合约「燃灰行动」宣传PV" },
+    { key: "blade", season: "危机合约「利刃行动」", year: "2020", search: "明日方舟 危机合约 利刃行动 宣传PV", tag: "往期", title: "《明日方舟》危机合约「利刃行动」宣传PV" }
+  ];
+  var CC_MUSIC = [
+    { id: "3397872556", name: "Battleplan Obliteration · 涤墨作战", season: "涤墨作战" },
+    { id: "2736706230", name: "BATTLEPLAN ARCLIGHT · 弧光作战", season: "弧光作战" },
+    { id: "2672191019", name: "Battleplan Extinguished Sins · 净罪作战", season: "净罪作战" },
+    { id: "1948689820", name: "Operation Deepness · 渊默行动", season: "渊默行动" },
+    { id: "1922637266", name: "Operation Dawnseeker · 寻昼行动", season: "寻昼行动" },
+    { id: "2028327810", name: "Operation Basepoint · 起源行动", season: "起源行动" },
+    { id: "2101701627", name: "Battleplan Pyrolysis · 浊燃作战", season: "浊燃作战" },
+    { id: "1832396783", name: "Operation Pyrite · 燃灰行动", season: "燃灰行动" },
+    { id: "1832392174", name: "Operation Blade · 利刃行动", season: "利刃行动" }
+  ];
+  function ccMusicState() { try { return localStorage.getItem("ef_cc_music_v1") || CC_MUSIC[0].id; } catch (e) { return CC_MUSIC[0].id; } }
+  function ccMusicEl() { return document.getElementById("cc-music-audio"); }
+  function ccMusicTrack(id) { return CC_MUSIC.filter(function (x) { return x.id === String(id); })[0] || CC_MUSIC[0]; }
+  function ccMusicPlay() {
+    var a = ccMusicEl(); if (!a) return; var id = ccMusicState(); var tr = ccMusicTrack(id);
+    var url = "https://music.163.com/song/media/outer/url?id=" + id + ".mp3";
+    if (a.getAttribute("data-track") !== id) { a.pause(); a.src = url; a.setAttribute("data-track", id); a.load(); }
+    try { var p = a.play(); if (p && p.catch) p.catch(function () { ccMusicSetStatus("浏览器拦截了自动播放，请点击「播放」"); }); } catch (e) {}
+    try { ["ark-bgm", "ark-wei-bgm"].forEach(function (k) { var el = document.getElementById(k); if (el && !el.paused) el.pause(); }); } catch (e) {}
+    ccMusicSetStatus("正在播放：" + tr.name);
+  }
+  function ccMusicSetStatus(txt) { document.querySelectorAll("[data-cc-music-status]").forEach(function (el) { el.textContent = txt || ""; }); }
+  function ccMusicStop() { var a = ccMusicEl(); if (a) { try { a.pause(); } catch (e) {} } }
+  window.__EF_CC_MUSIC__ = { play: ccMusicPlay, stop: ccMusicStop, sync: function () { var a = ccMusicEl(); if (!a) return; var id = ccMusicState(); a.src = "https://music.163.com/song/media/outer/url?id=" + id + ".mp3"; a.setAttribute("data-track", id); ccMusicPlay(); } };
+  window.__EF_CC_PANEL__ = function (game) {
+    var cc = (window.__EF_CC_DATA__ && window.__EF_CC_DATA__[game === "arknights" ? "arknightsCC" : "endfieldCC"]) || {};
+    var isArk = game === "arknights";
+    var pvHtml = CC_PVS.map(function (x) {
+      if (isArk) {
+        if (x.bv) return '<div class="cc-pv-card"><div class="cc-pv-cover"><iframe class="cc-pv-frame" src="https://player.bilibili.com/player.html?bvid=' + x.bv + '&page=1&high_quality=1&autoplay=0" allowfullscreen loading="lazy"></iframe></div><div class="cc-pv-body"><span class="v20-tag">' + esc(x.tag) + ' · ' + esc(x.year) + '</span><b>' + esc(x.title) + '</b><a class="btn-ghost" href="https://www.bilibili.com/video/' + x.bv + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div></div>';
+        return '<div class="cc-pv-card cc-pv-link"><div class="cc-pv-body"><span class="v20-tag">' + esc(x.tag) + ' · ' + esc(x.year) + '</span><b>' + esc(x.title) + '</b><p class="ark-note">该赛季早期 PV 暂未收录直链，可前往 B 站查看官方宣传 PV。</p><a class="btn-ghost" href="https://search.bilibili.com/all?keyword=' + encodeURIComponent(x.search || x.title) + '" target="_blank" rel="noopener noreferrer">B 站查看 PV ↗</a></div></div>';
+      }
+      return "";
+    }).join("");
+    var pvSection = isArk ? ('<h3 class="home-sec">危机合约宣传 PV · 往期与当期</h3><div class="cc-pv-grid">' + pvHtml + '</div>') : '<div class="cc-info"><h4>宣传 PV</h4><p>终末地官方暂未发布危机合约独立宣传 PV；开启后可在此补充当期 PV 与音乐。</p></div>';
+    var musicOpts = CC_MUSIC.map(function (x) { return '<option value="' + esc(x.id) + '"' + (ccMusicState() === String(x.id) ? " selected" : "") + '>' + esc(x.name) + '</option>'; }).join("");
+    var music = '<div class="cc-music-panel"><h4>危机合约音乐（可自选）</h4><div class="ark-toolbar"><select data-cc-music-select aria-label="选择危机合约音乐">' + musicOpts + '</select><button class="btn-ghost" type="button" data-cc-music-toggle="1">▶ 播放 / 暂停</button><span class="ark-muted" data-cc-music-status>进入危机合约时自动播放所选音乐</span></div></div>';
+    return '<div class="cc-panel"><span class="cc-status' + (cc.active ? " is-on" : "") + '">' + (cc.active ? "进行中" + (cc.season ? " · " + esc(cc.season) : "") : "当前未开启") + '</span>' +
+      '<p class="plan-note">' + (isArk ? '明日方舟危机合约板块：往期与当期宣传 PV、危机合约音乐（可自选）、玩法说明与官方入口。' : '终末地危机合约板块：当前赛季、开放时间、地图与词条信息；正式开启后在此展示赛季数据与攻略入口。') + '</p>' +
+      '<div class="ark-toolbar"><a class="btn-ghost" href="' + esc((cc.pvUrl && String(cc.pvUrl).trim()) || ("https://search.bilibili.com/all?keyword=" + encodeURIComponent((isArk ? "明日方舟" : "明日方舟终末地") + " 危机合约"))) + '" target="_blank" rel="noopener noreferrer">查看官方最新公告 / PV ↗</a></div></div>' +
+      pvSection + music +
+      '<div class="cc-grid"><div class="cc-info"><h4>玩法说明</h4><ul>' + (isArk ? '<li>危机合约通过选择合约词条提升关卡难度，完成挑战获取合约赏金与奖励。</li><li>不同词条会改变敌人属性、地形与打法，需要针对当期合约配置队伍。</li><li>可结合「角色技能」「专精规划」「练卡建议」准备当期干员。</li>' : '<li>危机合约是终末地的高难挑战玩法，需要针对词条与敌人配置调整队伍。</li><li>不同词条会叠加难度与评分，完成挑战可获得对应奖励。</li><li>建议先查看当期词条与敌人，再选择配队与装备。</li>') + '</ul></div>' +
+      '<div class="cc-info"><h4>当前状态</h4><ul><li>' + (cc.active ? '当前危机合约已开启：' + esc(cc.season || "进行中") : '当前数据源未标记进行中的危机合约，因此显示未开启。') + '</li><li>开启后侧边栏「危机合约」会金色高亮。</li><li>进入本页面会自动播放所选危机合约音乐，可随时切换曲目或暂停。</li></ul></div></div>';
+  };
   function updateCcHighlight() {
     try {
       var d = state.data || {}; var onE = !!(d.endfieldCC && d.endfieldCC.active); var onA = !!(d.arknightsCC && d.arknightsCC.active);
@@ -3855,14 +3912,8 @@
   window.__EF_CC_HIGHLIGHT__ = updateCcHighlight;
   function renderEndfieldCCView() {
     var root = document.getElementById("cc-root"); if (!root) return;
-    var cc = (state.data && state.data.endfieldCC) || {};
-    var link = (cc.pvUrl && String(cc.pvUrl).trim()) || "https://search.bilibili.com/all?keyword=" + encodeURIComponent("明日方舟终末地 危机合约");
-    root.innerHTML = '<div class="ark-head"><h2>危机合约</h2><span class="arch-en">ENDFIELD · CONTINGENCY CONTRACT</span></div>' +
-      '<div class="cc-panel"><span class="cc-status' + (cc.active ? " is-on" : "") + '">' + (cc.active ? "进行中" + (cc.season ? " · " + esc(cc.season) : "") : "当前未开启") + '</span>' +
-      '<p class="plan-note">终末地危机合约板块：汇总当前赛季、开放时间、地图与词条信息；正式开启后在此展示赛季数据与攻略入口。</p>' +
-      '<div class="ark-toolbar"><a class="btn-ghost" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">查看官方 PV / 最新公告 ↗</a></div></div>' +
-      '<div class="cc-grid"><div class="cc-info"><h4>玩法说明</h4><ul><li>危机合约是终末地的高难挑战玩法，需要针对词条与敌人配置调整队伍。</li><li>不同词条会叠加难度与评分，完成挑战可获得对应奖励。</li><li>建议先查看当期词条与敌人，再选择配队与装备。</li></ul></div>' +
-      '<div class="cc-info"><h4>板块入口</h4><ul><li>赛季开启后将显示：开放时间、词条、地图、推荐队伍与通关记录。</li><li>可前往「配队」「基建排班」「角色技能」准备当期队伍。</li><li>2027/01/01 当前数据源未标记进行中的终末地危机合约，因此显示未开启。</li></ul></div></div>';
+    root.innerHTML = '<div class="ark-head"><h2>危机合约</h2><span class="arch-en">ENDFIELD · CONTINGENCY CONTRACT</span></div>' + window.__EF_CC_PANEL__("endfield");
+    setTimeout(function () { try { window.__EF_CC_MUSIC__.sync(); } catch (e) {} }, 30);
   }
   var ARCHIVE_WORLD = [
     { id: "taro", cat: "世界观", title: "塔卫二 · 世界概览", summary: "塔卫二是终末地故事发生的核心舞台，遍布裂隙、遗迹、矿区与聚落。", body: "塔卫二是《明日方舟：终末地》故事展开的核心世界。\n\n塔卫二上分布着不同的地区、聚落、矿脉、裂隙与遗迹，也存在高风险的禁区与未知区域。管理员与终末地工业的干员们在此执行探索、建设、调查与战斗任务。\n\n本档案为站点整理的世界观入口，具体设定与剧情以游戏内档案与官方公告为准。" },
@@ -4268,6 +4319,12 @@
     var el = document.getElementById(rootId); if (el) el.innerHTML = gachaResultHTML(game, data);
   };
   document.addEventListener("click", function (e) {
+    var ccMusicToggle = e.target && e.target.closest ? e.target.closest("[data-cc-music-toggle]") : null;
+    if (ccMusicToggle) { var cma = document.getElementById("cc-music-audio"); if (cma && !cma.paused) { cma.pause(); ccMusicSetStatus("已暂停"); } else { ccMusicPlay(); } return; }
+    var ccMusicOpt = e.target && e.target.closest ? e.target.closest("[data-cc-music-select]") : null;
+    if (ccMusicOpt) { try { localStorage.setItem("ef_cc_music_v1", ccMusicOpt.value); } catch (e) {} ccMusicPlay(); return; }
+    var ccNav = e.target && e.target.closest ? e.target.closest("[data-nav], [data-ark-view]") : null;
+    if (ccNav && !ccNav.matches("[data-nav='cc'], [data-ark-view='cc']")) { try { ccMusicStop(); } catch (e) {} }
     var efSk = e.target && e.target.closest ? e.target.closest("[data-ef-skill-op]") : null;
     if (efSk) { openEfSkillModal(efSk.getAttribute("data-ef-skill-op"), efSk.getAttribute("data-ef-skill-idx")); return; }
     if (e.target && e.target.closest && e.target.closest("[data-ef-skill-close]")) { var esm = document.getElementById("ef-skill-modal"); if (esm) esm.hidden = true; return; }

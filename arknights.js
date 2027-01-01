@@ -1721,6 +1721,40 @@
       (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-gallery-more="1">加载更多（剩余 ' + (list.length - limit) + ' 张）</button></div>' : '') +
       '<p class="ark-note">来源：' + esc(G.source || "PRTS 剧情资源概览") + ' · 更新 ' + esc(G.generated || "") + (A.galleryLiveMsg ? ' · ' + esc(A.galleryLiveMsg) : (arkPrtsGalleryLoading ? ' · 正在尝试从 PRTS 实时同步最新插图…' : '')) + '；图片版权归鹰角网络所有，本站仅作索引外链展示。</p>';
   };
+  R.medals = function () {
+    var D = window.__ARK_MEDALS__;
+    if (!D) return '<div class="ark-card">正在加载明日方舟蚀刻章汇总数据…</div>';
+    var q = String(A.medalQ || "").trim().toLowerCase();
+    var groups = D.groups || [];
+    var total = groups.reduce(function (n, g) { return n + (g.subs || []).reduce(function (m, s) { return m + (s.medals || []).length; }, 0); }, 0);
+    var cards = groups.map(function (g) {
+      var n = (g.subs || []).reduce(function (m, s) { return m + (s.medals || []).length; }, 0);
+      return '<button class="defense-card medal-group-card' + ((A.medalGroup || "all") === g.id ? " is-active" : "") + '" type="button" data-ark-medal-group="' + esc(g.id) + '"><b>' + esc(g.name || g.id) + '</b><span class="ark-muted">' + n + ' 枚 · ' + (g.subs || []).length + ' 个子类</span></button>';
+    }).join("");
+    var sel = A.medalGroup || "all";
+    var matches = [];
+    groups.forEach(function (g) {
+      if (sel !== "all" && g.id !== sel) return;
+      (g.subs || []).forEach(function (sub) {
+        (sub.medals || []).forEach(function (m) {
+          if (q && ((m.name || "") + " " + (m.get || "") + " " + (m.desc || "")).toLowerCase().indexOf(q) < 0) return;
+          matches.push({ g: g, sub: sub, m: m });
+        });
+      });
+    });
+    var limit = q ? 120 : 80; var shown = matches.slice(0, limit);
+    var listHtml = shown.map(function (x) {
+      return '<article class="medal-card"><div class="medal-ico"><span>章</span></div><div class="medal-body"><em>' + esc(x.g.name || "") + ' · ' + esc(x.sub.name || "") + '</em><b>' + esc(x.m.name || "") + '</b>' + (x.m.get ? '<p>' + esc(x.m.get) + '</p>' : '') + (x.m.desc ? '<p class="ark-muted">' + esc(x.m.desc) + '</p>' : '') + '</div></article>';
+    }).join("");
+    return '<div class="ark-head"><h2>蚀刻章</h2><span class="arch-en">ARKNIGHTS · MEDALS</span></div><p class="plan-note">明日方舟蚀刻章汇总：来自官方 gamedata medal_table 数据，按类型/子类统计；森空岛当前不提供明日方舟个人蚀刻章拥有状态，因此这里展示全量汇总与获取方式，不伪造个人进度。</p>' +
+      '<div class="ark-mastery-summary"><div class="ark-card"><span>收录蚀刻章</span><b>' + total + '</b><em>官方 medal_table</em></div><div class="ark-card"><span>分类</span><b>' + groups.length + '</b><em>类型分组</em></div></div>' +
+      '<div class="ark-toolbar"><input type="search" data-ark-medal-q placeholder="搜索蚀刻章名称 / 获取方式…" value="' + esc(A.medalQ || "") + '"><button class="btn-ghost' + (sel === "all" ? " is-active" : "") + '" type="button" data-ark-medal-group="all">全部分类</button></div>' +
+      '<div class="medal-group-grid">' + cards + '</div>' +
+      '<h3 class="home-sec">' + (sel === "all" ? "全部蚀刻章" : "选中分类") + '（匹配 ' + matches.length + ' 枚，显示前 ' + shown.length + ' 枚）</h3>' +
+      (listHtml ? '<div class="medal-grid">' + listHtml + '</div>' : '<div class="ark-card">没有匹配的蚀刻章</div>') +
+      (matches.length > shown.length ? '<p class="ark-note">还有 ' + (matches.length - shown.length) + ' 枚未显示，可用搜索或选择分类缩小范围。</p>' : '') +
+      '<p class="ark-note">来源：ArknightsGameResource medal_table.json；个人拥有情况请以游戏内蚀刻章界面为准。</p>';
+  };
   function arkVoiceParse(html) {
     var doc = null; try { doc = new DOMParser().parseFromString(html || "", "text/html"); } catch (e) { return null; }
     var root = doc && doc.getElementById("voice-data-root"); if (!root) return null;
@@ -2128,7 +2162,7 @@
     ["riic", "基建计算器"], ["grow", "练卡建议"],
     ["check", "账号体检"], ["cost", "养成计算"], ["mastery", "专精规划"], ["recruit", "公招计算"],
     ["cc", "危机合约"], ["rogue", "集成战略"], ["wiki", "基建技能"], ["charskills", "角色技能"], ["stages", "关卡"], ["story", "剧情"], ["gallery", "插图册"], ["skins", "皮肤"], ["encyclopedia", "百科全书"], ["music", "音乐"], ["fun", "卫戍协议"],
-    ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"]
+    ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"], ["medals", "蚀刻章"]
   ];
   function ensure() {
     var main = document.getElementById("main"); if (!main) return;
@@ -2143,7 +2177,7 @@
         '<div class="ark-nav-group">活动</div>' + ["cc", "fun", "rogue"].map(navBtn).join("") +
         '<div class="ark-nav-group">技能资料</div>' + ["wiki", "charskills", "stages", "story", "gallery", "skins", "encyclopedia", "music"].map(navBtn).join("") +
         '<div class="ark-nav-group">智能助理</div><button class="nav-item" type="button" data-ai-open="1">' + nico("voice") + '阿米娅助理</button>' +
-        '<div class="ark-nav-group">我的账号</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("");
+        '<div class="ark-nav-group">我的账号</div>' + ["skland", "gacha", "pull", "mat", "data", "medals"].map(navBtn).join("");
       var siteNav = document.getElementById("site-nav"); if (siteNav && siteNav.parentNode) siteNav.parentNode.insertBefore(nav, siteNav.nextSibling); else (document.getElementById("admin-sidebar") || document.body).appendChild(nav);
     }
     VIEWS.forEach(function (v) {
@@ -2239,6 +2273,7 @@
     if (t.closest("[data-ark-skill-more]")) { A.skillLimit = (Number(A.skillLimit) || 40) + 40; render("charskills"); return; }
     var skCard = t.closest("[data-ark-skin]"); if (skCard) { openArkSkinModal(skCard.getAttribute("data-ark-skin")); return; }
     if (t.closest("[data-ark-skin-close]")) { var skm = document.getElementById("ark-skin-modal"); if (skm) skm.hidden = true; return; }
+    var arkMedalGroup = t.closest("[data-ark-medal-group]"); if (arkMedalGroup) { A.medalGroup = arkMedalGroup.getAttribute("data-ark-medal-group") || "all"; render("medals"); return; }
     var arkVoicePlayBtn = t.closest("[data-ark-voice-play]"); if (arkVoicePlayBtn) { arkVoicePlay(arkVoicePlayBtn.getAttribute("data-ark-voice-play")); return; }
     if (t.closest("[data-ark-voice-reload]")) { var vn = A.voiceOp || "阿米娅"; if (A.voiceCache) delete A.voiceCache[vn]; A.voiceError = ""; render("voice"); return; }
     var arkArc = t.closest("[data-ark-archive-open]"); if (arkArc) { openArkArchiveModal(arkArc.getAttribute("data-ark-archive-open")); return; }
@@ -2344,6 +2379,7 @@
     if (t.matches && t.matches("[data-ark-cost-op]")) { A.costOp = t.value; render(A.view); return; }
 
     if (t.matches && t.matches("[data-ark-skill-q]")) { clearTimeout(A.skillT); var skq = t.value; A.skillT = setTimeout(function () { A.skillQ = skq; A.skillLimit = 40; render("charskills"); }, 220); return; }
+    if (t.matches && t.matches("[data-ark-medal-q]")) { clearTimeout(A.medalT); var mq = t.value; A.medalT = setTimeout(function () { A.medalQ = mq; render("medals"); }, 220); return; }
     if (t.matches && t.matches("[data-ark-arc-q]")) { clearTimeout(A.arcT); var aq = t.value; A.arcT = setTimeout(function () { A.arcQ = aq; A.arcLimit = 48; render("story"); }, 220); return; }
     if (t.matches && t.matches("[data-ark-skin-q]")) { clearTimeout(A.skinT); var sq = t.value; A.skinT = setTimeout(function () { A.skinQ = sq; A.skinLimit = 60; render("skins"); }, 220); return; }
     if (t.matches && t.matches("[data-ark-ency-level]")) { A.encyLevel = t.value || "all"; A.encyLimit = 60; render("encyclopedia"); return; }

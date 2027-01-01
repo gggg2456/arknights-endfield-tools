@@ -11,7 +11,7 @@
   var ownedFiles = [];   // 已拥有干员 file 数组（localStorage）
   var ownedWeapons = []; // 已拥有武器名称数组（localStorage）
   var invWeaponQuery = "";
-  var sklandState = { sessionId: null, account: null, fields: {}, chars: [], weapons: [], arknightsRoles: [], preChars: null, preWeapons: null, qrTimer: null, cdTimer: null, qrExpiresAt: 0, ticket: "", device: "", flowSid: "" };
+  var sklandState = { sessionId: null, account: null, fields: {}, chars: [], weapons: [], arknightsRoles: [], achieve: null, preChars: null, preWeapons: null, qrTimer: null, cdTimer: null, qrExpiresAt: 0, ticket: "", device: "", flowSid: "" };
   var SKLAND_REMEMBER_KEY = "ef_remember_session";
   function sklandRememberKey() { return currentGame === "arknights" ? "ef_remember_session_ark" : SKLAND_REMEMBER_KEY; }
   function sklandRememberToken() { try { return localStorage.getItem(sklandRememberKey()) || ""; } catch (e) { return ""; } }
@@ -1224,10 +1224,10 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives"];
-  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints",
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives"];
+  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals",
     inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
-  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地",
+  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地",
  inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
@@ -1953,6 +1953,7 @@
       if (target === "version20") renderVersion20View();
       if (target === "cc") renderEndfieldCCView();
       if (target === "archives") renderEndfieldArchivesView();
+      if (target === "medals") renderEndfieldMedalsView();
     }, key);
   }
 
@@ -3553,6 +3554,7 @@
         account: sklandState.account,
         fields: sklandState.fields || {},
         arknightsRoles: sklandState.arknightsRoles || [],
+        achieve: sklandState.achieve || null,
         savedAt: Date.now()
       });
       localStorage.setItem(sklandProfileKey(), profileStr);
@@ -3570,6 +3572,7 @@
       sklandState.account = o.account;
       sklandState.fields = (o.fields && typeof o.fields === "object") ? o.fields : {};
       sklandState.arknightsRoles = Array.isArray(o.arknightsRoles) ? o.arknightsRoles : [];
+      sklandState.achieve = o.achieve && typeof o.achieve === "object" ? o.achieve : null;
     } catch (e) {}
   }
   function sklandApplySyncData(d, sid) {
@@ -3587,6 +3590,7 @@
     sklandState.sessionId = sid;
     sklandState.fields = (d.fields && typeof d.fields === "object" && !Array.isArray(d.fields)) ? d.fields : {};
     sklandState.arknightsRoles = Array.isArray(d.arknightsRoles) ? d.arknightsRoles : [];
+    if (d.achieve && typeof d.achieve === "object") sklandState.achieve = d.achieve; else if (d.medals && typeof d.medals === "object") sklandState.achieve = d.medals;
     sklandState.account = {
       nickname: acc.nickname || acc.name || null,
       uid: acc.uid || acc.roleId || null,
@@ -4257,6 +4261,28 @@
       out.push({ id: "op-" + (c.file || c.name), cat: "干员档案", title: c.name + " · 干员档案", summary: (c.rarity ? c.rarity + "★ " : "") + cls + (el ? " · " + el.full : "") + " · " + (officialArc ? "终末地 Wiki 官方干员档案原文" : (c.lore || "").slice(0, 80)), body: body });
     });
     return out;
+  }
+  function renderEndfieldMedalsView() {
+    var root = document.getElementById("medals-root"); if (!root) return;
+    var off = window.__ENDFIELD_ARCHIVE__ ? null : null;
+    var acc = sklandState.achieve || null;
+    var list = acc && Array.isArray(acc.achieveMedals) ? acc.achieveMedals : (Array.isArray(acc && acc.medals) ? acc.medals : []);
+    var count = (acc && (acc.count != null ? acc.count : list.length)) || 0;
+    var head = '<div class="ark-head"><h2>蚀刻章</h2><span class="arch-en">ENDFIELD · MEDALS</span></div><p class="plan-note">终末地蚀刻章由森空岛同步实时抓取（achieve.achieveMedals）；这里是当前账号的蚀刻章汇总，数据来自森空岛，不伪造。</p>';
+    if (!acc) {
+      root.innerHTML = head + '<div class="ark-card">尚未从森空岛读取到蚀刻章数据。请先完成森空岛同步，并刷新后重新同步。</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步</button><button class="btn-ghost" type="button" data-skland-action="refresh">刷新森空岛数据</button></div><p class="ark-note">说明：需要森空岛返回 achieve 字段；若当前森空岛账号未绑定终末地角色，也不会返回蚀刻章。</p>';
+      return;
+    }
+    function mName(m, i) { return String((m && (m.medalName || m.name || m.title || m.cnName || m.medal_name)) || ("蚀刻章 " + (i + 1))); }
+    function mIcon(m) { return String((m && (m.icon || m.iconUrl || m.medalIcon || m.img || m.medal_icon || m.pic)) || ""); }
+    function mDesc(m) { return String((m && (m.description || m.desc || m.medalDesc || m.getMethod)) || ""); }
+    var cards = list.map(function (m, i) {
+      var ic = mIcon(m); var nm = mName(m, i); var ds = mDesc(m);
+      return '<article class="medal-card"><div class="medal-ico">' + (ic ? '<img loading="lazy" src="' + esc(ic) + '" alt="' + esc(nm) + '" onerror="this.style.display=\'none\'">' : '<span>章</span>') + '</div><div class="medal-body"><b>' + esc(nm) + '</b>' + (ds ? '<p>' + esc(ds) + '</p>' : '') + '</div></article>';
+    }).join("");
+    root.innerHTML = head + '<div class="ark-mastery-summary"><div class="ark-card"><span>已获得蚀刻章</span><b>' + esc(String(count)) + '</b><em>森空岛抓取汇总</em></div><div class="ark-card"><span>可展示条目</span><b>' + esc(String(list.length)) + '</b><em>achieveMedals</em></div></div>' +
+      (list.length ? '<div class="medal-grid">' + cards + '</div>' : '<div class="ark-card">已获取蚀刻章计数 ' + esc(String(count)) + '，但森空岛未返回明细列表；可重新同步后再试。</div>') +
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-skland-action="refresh">刷新森空岛数据</button></div><p class="ark-note">来源：森空岛 EndfieldDetails.achieve；明细字段按接口实际返回显示，未返回时只显示汇总数量。</p>';
   }
   function renderEndfieldArchivesView() {
     var root = document.getElementById("archives-root"); if (!root) return;

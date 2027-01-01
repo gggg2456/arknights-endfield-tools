@@ -202,7 +202,8 @@ function normalizeDetail(details) {
     if (type === 1) facilityLevels.control = r.level ?? facilityLevels.control;
     if (type === 2) facilityLevels["mfg" + (roomIdx[2])] = r.level;
   }
-  return { account, fields, characters, weapons, operatorDetails, facilityLevels };
+  const achieve = detail.achieve && typeof detail.achieve === "object" ? detail.achieve : (details && details.achieve && typeof details.achieve === "object" ? details.achieve : null);
+  return { account, fields, characters, weapons, operatorDetails, facilityLevels, achieve };
 }
 function arknightsRoles(binding) {
   const out = []; const seen = new Set();

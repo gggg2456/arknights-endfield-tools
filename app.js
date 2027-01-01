@@ -15,7 +15,7 @@
   var SKLAND_REMEMBER_KEY = "ef_remember_session";
   function sklandRememberKey() { return currentGame === "arknights" ? "ef_remember_session_ark" : SKLAND_REMEMBER_KEY; }
   function sklandRememberToken() { try { return localStorage.getItem(sklandRememberKey()) || ""; } catch (e) { return ""; } }
-  function sklandSaveRemember(tok) { try { if (tok) { localStorage.setItem(sklandRememberKey(), String(tok)); if (sklandAccountMode() === "shared") localStorage.setItem(currentGame === "arknights" ? SKLAND_REMEMBER_KEY : "ef_remember_session_ark", String(tok)); } } catch (e) {} if (tok) sklandCloudPush(currentGame, tok); }
+  function sklandSaveRemember(tok) { try { if (tok) { localStorage.setItem(sklandRememberKey(), String(tok)); if (sklandAccountMode() === "shared") localStorage.setItem(currentGame === "arknights" ? SKLAND_REMEMBER_KEY : "ef_remember_session_ark", String(tok)); } } catch (e) {} if (tok) sklandCloudPush(currentGame, tok); if (tok) { try { if (typeof siteCloudPushSnapshot === "function") siteCloudPushSnapshot(); } catch (e) {} } }
   function sklandCloudPush(game, tok) {
     if (!tok || typeof siteLoggedIn !== "function" || !siteLoggedIn()) return;
     try { sklandApi("/cloud-save", { method: "POST", body: { siteToken: siteSession().token, game: game === "arknights" ? "arknights" : "endfield", rememberToken: String(tok) } }).then(function () {}).catch(function () {}); } catch (e) {}
@@ -30,9 +30,19 @@
       var changed = false;
       if (g.endfield && g.endfield.rememberToken) { try { localStorage.setItem(SKLAND_REMEMBER_KEY, String(g.endfield.rememberToken)); } catch (e) {} changed = true; }
       if (g.arknights && g.arknights.rememberToken) { try { localStorage.setItem("ef_remember_session_ark", String(g.arknights.rememberToken)); } catch (e) {} changed = true; }
+      // 跨域名/换浏览器时，本地没有该账号数据则从云端完整快照恢复（Box、档案、规划等）
+      var hadLocal = false; try { ACCOUNT_DATA_KEYS.forEach(function (k) { if (localStorage.getItem(k) != null) hadLocal = true; }); } catch (e) {}
+      if (!hadLocal && j && j.data && j.data.data && typeof j.data.data === "object") {
+        try { Object.keys(j.data.data).forEach(function (k) { if (ACCOUNT_DATA_KEYS.indexOf(k) >= 0) localStorage.setItem(k, String(j.data.data[k])); }); } catch (e) {}
+        try { ownedFiles = JSON.parse(localStorage.getItem(OWNED_KEY) || "[]") || []; ownedWeapons = JSON.parse(localStorage.getItem(WEAPON_OWNED_KEY) || "[]") || []; } catch (e) {}
+        try { sklandRestoreProfile(); } catch (e) {}
+        changed = true;
+        showToast("已从云端恢复该账号的本地数据");
+      }
       if (changed) {
         if (currentGame === "arknights" && g.arknights) localStorage.setItem(sklandRememberKey(), String(g.arknights.rememberToken));
         if (currentGame === "endfield" && g.endfield) localStorage.setItem(sklandRememberKey(), String(g.endfield.rememberToken));
+        if (typeof accountCacheApplyUI === "function") { try { accountCacheApplyUI(); } catch (e) {} }
         showToast("已从站内账号恢复云端森空岛同步信息");
         try { sklandRestoreProfile(); } catch (e) {}
         if (sklandRememberToken() && typeof sklandTryAutoRestore === "function") setTimeout(function () { sklandTryAutoRestore(); }, 200);
@@ -2765,6 +2775,17 @@
     ACCOUNT_DATA_KEYS.forEach(function (k) { try { var v = localStorage.getItem(k); if (v != null) snap[k] = v; } catch (e) {} });
     return snap;
   }
+  var cloudSnapTimer = null;
+  function siteCloudPushSnapshot(force) {
+    if (typeof siteLoggedIn !== "function" || !siteLoggedIn()) return;
+    var sess = siteSession(); if (!sess || !sess.token) return;
+    var payload = { siteToken: sess.token, data: { at: Date.now(), data: accountSnapshotCurrent() } };
+    function send() { try { fetch(sklandProxyBase() + "/cloud-save", { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(payload), keepalive: true }).catch(function () {}); } catch (e) {} }
+    if (force) { send(); return; }
+    if (cloudSnapTimer) clearTimeout(cloudSnapTimer);
+    cloudSnapTimer = setTimeout(send, 2500);
+  }
+  window.__EF_CLOUD_PUSH_SNAPSHOT__ = siteCloudPushSnapshot;
   function accountCacheSave(acc) {
     var k = accountEmailKey(acc); if (!k) return;
     var all = accountCacheRead(); all[k] = { at: Date.now(), data: accountSnapshotCurrent() }; accountCacheWrite(all);
@@ -2825,7 +2846,7 @@
     if (prev && changedAccount) accountCacheSave(prev);
     try { var now = Date.now(); localStorage.setItem(SITE_SESSION_KEY, JSON.stringify({ token: token, account: account, at: now, exp: now + SITE_SESSION_TTL })); } catch (e) {}
     if (changedAccount) accountCacheRestore(account);
-    setTimeout(function () { if (typeof sklandCloudPull === "function") sklandCloudPull(); try { accountCacheApplyUI(); } catch (e) {} }, 0);
+    setTimeout(function () { if (typeof sklandCloudPull === "function") sklandCloudPull(); try { accountCacheApplyUI(); } catch (e) {} try { siteCloudPushSnapshot(); } catch (e) {} }, 0);
   }
   function siteClearSession() { try { localStorage.removeItem(SITE_SESSION_KEY); } catch (e) {} }
   function siteApi(path, opts) {
@@ -2862,7 +2883,7 @@
   }
   function openSiteAuth(mode) {
     if (!SITE_ACCOUNT_ENABLED) { return; }
-    if (mode === "logout") { var s0 = siteSession(); siteApi("/api/auth/logout", { method: "POST", body: {} }).catch(function () {}); siteLogoutWithCache(); showToast("已退出站内账号，当前账号数据已缓存到本机"); return; }
+    if (mode === "logout") { var s0 = siteSession(); try { siteCloudPushSnapshot(true); } catch (e) {} siteApi("/api/auth/logout", { method: "POST", body: {} }).catch(function () {}); siteLogoutWithCache(); showToast("已退出站内账号，当前账号数据已缓存到本机"); return; }
     var m = document.getElementById("site-auth-modal"); if (!m) { m = document.createElement("div"); m.id = "site-auth-modal"; m.className = "modal"; document.body.appendChild(m); }
     var tab = mode === "login" ? "login" : (mode === "reset" ? "reset" : "register"); var pending = siteAuthPending; var rpending = siteAuthResetPending;
     var urlInvite = ""; try { urlInvite = new URLSearchParams(location.search || "").get("invite") || ""; } catch (e) {}
@@ -6701,6 +6722,8 @@
     sklandTryAutoRestore();
     siteLocalAutoLogin();
     siteLocalAllOwned();
+    try { setInterval(function () { if (typeof siteLoggedIn === "function" && siteLoggedIn()) siteCloudPushSnapshot(); }, 20000); } catch (e) {}
+    try { window.addEventListener("pagehide", function () { if (typeof siteLoggedIn === "function" && siteLoggedIn()) siteCloudPushSnapshot(true); }); document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && typeof siteLoggedIn === "function" && siteLoggedIn()) siteCloudPushSnapshot(true); }); } catch (e) {}
     try { var bgmc = document.getElementById("bgm-ctl"); if (bgmc && bgmc.parentNode !== document.body) document.body.appendChild(bgmc); } catch (e) {}
     try {
       var spq = new URLSearchParams(location.search || "");

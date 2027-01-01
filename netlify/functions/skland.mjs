@@ -572,7 +572,8 @@ async function handleQr(request, url, path, origin) {
     if (!acc) return json(401, { error: "请先登录站内账号，才能读取云端森空岛同步信息" }, origin);
     let rec = null; try { rec = await store.get(cloudSklandKey(acc.email), { type: "json" }); } catch {}
     const games = (rec && rec.games) || {};
-    return json(200, { ok: true, games, updatedAt: (rec && rec.updatedAt) || 0, account: { email: acc.email, nick: acc.nick } }, origin);
+    const data = (rec && rec.data) || null;
+    return json(200, { ok: true, games, data, updatedAt: (rec && rec.updatedAt) || 0, account: { email: acc.email, nick: acc.nick } }, origin);
   }
   if (path === "/api/skland/cloud-save" && request.method === "POST") {
     const b0 = await request.json().catch(() => ({}));
@@ -581,20 +582,23 @@ async function handleQr(request, url, path, origin) {
     const games = {};
     let rec = null; try { rec = await store.get(cloudSklandKey(acc.email), { type: "json" }); } catch {}
     if (rec && rec.games) Object.assign(games, rec.games);
+    let data = (rec && rec.data) || null;
+    let changed = false;
+    if (b0.data && typeof b0.data === "object") { data = b0.data; changed = true; }
     const g = String(b0.game || "").trim();
     if (b0.rememberToken && (g === "endfield" || g === "arknights")) {
       const rem = await getRemember(String(b0.rememberToken));
       if (!rem) return json(400, { error: "森空岛同步凭证已失效，请重新同步" }, origin);
-      games[g] = { rememberToken: String(b0.rememberToken), updatedAt: Date.now() };
+      games[g] = { rememberToken: String(b0.rememberToken), updatedAt: Date.now() }; changed = true;
     } else if (g === "both" && b0.tokens && typeof b0.tokens === "object") {
       for (const k of ["endfield", "arknights"]) {
-        if (b0.tokens[k]) { const rem = await getRemember(String(b0.tokens[k])); if (rem) games[k] = { rememberToken: String(b0.tokens[k]), updatedAt: Date.now() }; }
+        if (b0.tokens[k]) { const rem = await getRemember(String(b0.tokens[k])); if (rem) { games[k] = { rememberToken: String(b0.tokens[k]), updatedAt: Date.now() }; changed = true; } }
       }
-    } else {
+    } else if (!changed) {
       return json(400, { error: "缺少同步信息" }, origin);
     }
-    await store.setJSON(cloudSklandKey(acc.email), { email: acc.email, games, updatedAt: Date.now() });
-    return json(200, { ok: true, games, updatedAt: Date.now() }, origin);
+    await store.setJSON(cloudSklandKey(acc.email), { email: acc.email, games, data, updatedAt: Date.now() });
+    return json(200, { ok: true, games, data, updatedAt: Date.now() }, origin);
   }
   if (path === "/api/skland/session/restore" && request.method === "POST") {
     const body = await readBody(request);

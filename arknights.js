@@ -1981,7 +1981,10 @@
     m.hidden = false;
     function applyArchive(text) {
       var body = document.getElementById("ark-archive-body"); if (!body) return false;
-      if (text) { body.textContent = text; return true; }
+      if (text) {
+        text = String(text).replace(/\r/g, "").replace(/\n[ \t]*\n+/g, "\n\n").replace(/([^\n])\n([^\n])/g, "$1 $2").replace(/[ \t]{2,}/g, " ").trim();
+        body.textContent = text; return true;
+      }
       return false;
     }
     function fallbackJsonp() {
@@ -1998,13 +2001,9 @@
     }).catch(function () { fallbackJsonp(); });
   }
   R.story = function () {
-    var links = [
-      ["泰拉纪年 · 剧情地图", "故事 / 人物 / 地点 / 年表 / 解读（外链）", "https://arknights.luosky.net/"],
-      ["PRTS 剧情资源", "剧情 CG、活动剧情与资料", "https://prts.wiki/w/%E5%89%A7%E6%83%85%E8%B5%84%E6%BA%90%E6%A6%82%E8%A7%88"],
-      ["PRTS 干员一览", "干员档案与数据", "https://prts.wiki/w/%E5%B9%B2%E5%91%98%E4%B8%80%E8%A7%88"]
-    ];
-    var linkHtml = '<div class="ark-card story-link-card"><h3 class="home-sec">外链网站</h3><div class="story-link-grid">' + links.map(function (x) { return '<a class="story-link" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x[0]) + ' ↗</b><span>' + esc(x[1]) + '</span></a>'; }).join("") + '</div></div>';
-    return '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ARKNIGHTS · STORY</span></div><p class="plan-note">明日方舟剧情专区：外链网站与干员档案报道分为两个小专区；点击干员实时从 PRTS 读取官方干员档案。</p>' + linkHtml + arkArchiveSectionHTML();
+    var linkHtml = '<div class="ark-card story-link-card"><h3 class="home-sec">外链网站</h3><div class="story-link-grid"><a class="story-link" href="https://arknights.luosky.net/" target="_blank" rel="noopener noreferrer"><b>泰拉纪年 · 剧情地图 ↗</b><span>故事 / 人物 / 地点 / 年表 / 解读</span></a></div></div>';
+    var frameHtml = '<div class="ark-card story-frame-card"><div class="story-frame-head"><h3 class="home-sec">泰拉纪年</h3><a class="fz-more-link" href="https://arknights.luosky.net/" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a></div><div class="story-frame-wrap"><iframe src="https://arknights.luosky.net/" title="泰拉纪年" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div>';
+    return '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ARKNIGHTS · STORY</span></div><p class="plan-note">明日方舟剧情专区：外链网站仅保留泰拉纪年并默认打开；干员档案报道独立展示，点击干员实时从 PRTS 读取官方干员档案。</p>' + linkHtml + frameHtml + arkArchiveSectionHTML();
   };
   R.skins = function () {
     if (!window.__ARK_SKINS__) { loadArkSkinData(); return '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">SKINS</span></div><div class="ark-card">正在加载皮肤数据…</div>'; }

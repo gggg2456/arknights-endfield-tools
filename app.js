@@ -1107,7 +1107,7 @@
     var attrView = isArk ? "data-ark-view" : "data-home-go";
     var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + (x[4] ? '<img loading="lazy" src="' + esc(x[4]) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">' + x[3] + '</span>' : x[3]) + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
     var promoGifs = []; if (!isArk && window.__ENDFIELD_NEWS__) { promoGifs = (window.__ENDFIELD_NEWS__.blocks || []).filter(function (b) { return b.t === "img" && /\.gif(\?|$)/i.test(b.src || ""); }).map(function (b) { return b.src; }); }
-    var promoCard = !isArk && promoGifs.length ? '<div class="fz-side-card fz-promo" data-home-go="news" role="button" tabindex="0"><h3>游戏动态 <small>GAME NEWS</small></h3><img src="' + esc(promoGifs[0]) + '" alt="官方宣传图" loading="lazy"></div>' : (isArk ? (function () { var pv = (window.__EF_PV_DATA__ && window.__EF_PV_DATA__.pv && window.__EF_PV_DATA__.pv.arknights) || null; if (!pv) return '<div class="fz-side-card fz-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><img src="images/game-arknights.png" alt="明日方舟"></div>'; var d = new Date((Number(pv.pubdate) || 0) * 1000); var ds = isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10); return '<div class="fz-side-card fz-promo fz-hero-promo fz-ark-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><a class="fz-ark-pv" href="' + esc(pv.url || ("https://www.bilibili.com/video/" + (pv.bvid || ""))) + '" target="_blank" rel="noopener noreferrer"><span class="fz-ark-pv-pic"><img src="' + esc(pv.pic || "images/pv/arknights.jpg") + '" alt="' + esc(pv.title || "宣传PV") + '" onerror="this.style.display=\'none\'"><span class="fz-ark-pv-play">▶</span><span class="fz-ark-pv-cap">' + esc(pv.title || "") + '</span></span></a></div>'; })() : '');
+    var promoCard = !isArk && promoGifs.length ? '<button class="fz-side-card fz-promo" type="button" data-home-go="news" title="前往游戏动态"><h3>游戏动态 <small>GAME NEWS</small></h3><img src="' + esc(promoGifs[0]) + '" alt="官方宣传图" referrerpolicy="no-referrer"></button>' : (isArk ? (function () { var pv = (window.__EF_PV_DATA__ && window.__EF_PV_DATA__.pv && window.__EF_PV_DATA__.pv.arknights) || null; if (!pv) return '<div class="fz-side-card fz-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><img src="images/game-arknights.png" alt="明日方舟"></div>'; var d = new Date((Number(pv.pubdate) || 0) * 1000); var ds = isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10); return '<div class="fz-side-card fz-promo fz-hero-promo fz-ark-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><a class="fz-ark-pv" href="' + esc(pv.url || ("https://www.bilibili.com/video/" + (pv.bvid || ""))) + '" target="_blank" rel="noopener noreferrer"><span class="fz-ark-pv-pic"><img src="' + esc(pv.pic || "images/pv/arknights.jpg") + '" alt="' + esc(pv.title || "宣传PV") + '" onerror="this.style.display=\'none\'"><span class="fz-ark-pv-play">▶</span><span class="fz-ark-pv-cap">' + esc(pv.title || "") + '</span></span></a></div>'; })() : '');
     var news = [];
     if (isArk) {
       var st = (window.__ARK_STAGES__ && window.__ARK_STAGES__.stages) || [];
@@ -1335,7 +1335,7 @@
     function pointerMove(e) { if (!drag) return; var t = e.touches ? e.touches[0] : e; var cx = t.clientX, cy = t.clientY; if (drag.roll) { roll += (cx - drag.x) * 0.007; } else { yaw += (cx - drag.x) * 0.008; pitch += (cy - drag.y) * 0.005; } drag.x = cx; drag.y = cy; if (e.cancelable) e.preventDefault(); }
     function pointerUp() { drag = null; c.style.cursor = "grab"; }
     var heroHost = c.closest(".fz-hero") || c;
-    function canRotate(e) { var t = e.target; if (!t || !t.closest) return true; return !t.closest("button,a,input,select,textarea,.fz-btn-gold,.fz-btn-line,.fz-ark-pv"); }
+    function canRotate(e) { var t = e.target; if (!t || !t.closest) return true; return !t.closest("button,a,input,select,textarea,.fz-btn-gold,.fz-btn-line,.fz-ark-pv,.fz-promo,[data-home-go]"); }
     heroHost.addEventListener("mousedown", function (e) { if (canRotate(e)) pointerDown(e); });
     window.addEventListener("mousemove", pointerMove);
     window.addEventListener("mouseup", function () { if (drag) pointerUp(); });
@@ -4702,7 +4702,7 @@
     var N = window.__ENDFIELD_NEWS__; if (!N) { root.innerHTML = '<div class="ark-head"><h2>游戏动态</h2></div><div class="ark-card">暂无游戏动态数据</div>'; return; }
     var blocks = (N.blocks || []).map(function (b) {
       if (b.t === "h") return '<h2 class="ef-news-h">' + esc(b.x) + '</h2>';
-      if (b.t === "img") return '<figure class="ef-news-img"><img loading="lazy" src="' + esc(b.src) + '" alt="' + esc(b.alt || "") + '" onerror="this.style.display=\'none\'"></figure>';
+      if (b.t === "img") return '<figure class="ef-news-img"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(b.src) + '" alt="' + esc(b.alt || "") + '" onerror="this.style.display=\'none\'"></figure>';
       return '<p class="ef-news-p">' + esc(b.x) + '</p>';
     }).join("");
     root.innerHTML = '<div class="ark-head"><h2>游戏动态</h2><span class="arch-en">ENDFIELD · NEWS</span></div><p class="plan-note">终末地官方研发通讯 / 游戏动态：内容来自 官方资料 游戏动态，保留原文与配图；可直接跳转原文章。</p>' +
@@ -6045,6 +6045,7 @@
     if (homeGo) {
       var gv = homeGo.getAttribute("data-home-go");
       if (gv === "comps") { openComps("all"); return; }
+      if (gv === "news" && typeof renderEndfieldNewsView === "function") { switchView("news", renderEndfieldNewsView, "news"); return; }
       if (gv === "chars" && typeof openChars === "function") { switchView("chars", openChars, "chars"); return; }
       if (gv === "archives" && typeof renderEndfieldArchivesView === "function") { switchView("archives", renderEndfieldArchivesView, "archives"); return; }
       var navBtn = document.querySelector('#site-nav [data-view="' + gv + '"]');

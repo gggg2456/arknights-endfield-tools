@@ -1126,6 +1126,16 @@
       '<div class="fz-footer">欢迎来到' + title + ' · 玩家社区维护的非官方工具站 · 游戏内容版权归鹰角网络所有</div></div>';
   }
   window.__EF_WIKI_HOME__ = wikiHomeHTML;
+  window.__EF_PLAY_STORY_CUTSCENE__ = function (game, next) {
+    var old = document.getElementById("ef-story-cutscene"); if (old) old.remove();
+    var isArk = game === "arknights";
+    var ov = document.createElement("div"); ov.id = "ef-story-cutscene"; ov.className = "story-cutscene " + (isArk ? "is-ark" : "is-ef"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.innerHTML = '<div class="sc-grid"></div><div class="sc-scan"></div><div class="sc-content"><span class="sc-kicker">' + (isArk ? "ARKNIGHTS · STORY" : "ENDFIELD · STORY") + '</span><h1>' + (isArk ? "剧情档案" : "终末地剧情") + '</h1><div class="sc-line"></div><p>' + (isArk ? "外链网站 · 干员档案报道" : "主线章节 · 角色纪事 · 世界与活动任务") + '</p></div><button class="sc-skip" type="button">跳过 ›</button>';
+    document.body.appendChild(ov);
+    var done = false, timer = setTimeout(finish, 1800);
+    function finish() { if (done) return; done = true; clearTimeout(timer); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { next(); } catch (e) {} }, 260); }
+    ov.addEventListener("click", finish);
+  };
   window.__EF_SETUP_HERO__ = function () {
     var c = document.getElementById("fz-hero-canvas"); if (!c || c.__bound) return; c.__bound = true;
     var ctx = c.getContext("2d"); var game = (document.body.dataset.game === "arknights") ? "arknights" : "endfield";
@@ -2036,6 +2046,10 @@
     try { var _sb = document.getElementById("admin-sidebar"), _ov = document.getElementById("nav-overlay"), _nt = document.getElementById("nav-toggle"); if (_sb) _sb.classList.remove("is-open"); if (_ov) _ov.classList.remove("is-open"); if (_nt) _nt.setAttribute("aria-expanded", "false"); document.body.classList.remove("nav-open"); } catch (e) {}
     var key = btn.getAttribute("data-nav");
     var target = btn.getAttribute("data-view");
+    if (target === "story" && state.view !== "story" && typeof window.__EF_PLAY_STORY_CUTSCENE__ === "function") {
+      if (btn.__skipStoryAnim) { btn.__skipStoryAnim = false; }
+      else { btn.__skipStoryAnim = true; window.__EF_PLAY_STORY_CUTSCENE__("endfield", function () { try { openNavItem(btn); } catch (e) {} }); return; }
+    }
     if (currentGame === "arknights") { if (window.__ARK_APP__) window.__ARK_APP__.show(); return; }
     if (!target || NAV_VIEWS.indexOf(target) < 0) return;
     if (target === "home") {
@@ -4218,7 +4232,7 @@
     var tiers = ["all", "6", "5", "4"];
     var shown = list.filter(function (c) { return silFilter === "all" || rar[c.name] === silFilter; });
     root.innerHTML = '<div class="ark-head"><h2>角色剪影</h2><span class="arch-en">ENDFIELD · POTENTIAL ILLUSTRATIONS</span></div>' +
-      '<p class="plan-note">收录终末地干员 3 个潜能阶段的官方插图（潜能 1 / 潜能 3 / 潜能 5，图片来自 fz.wiki 官方素材库）；点击图片可放大查看。2.0 前瞻新干员以「前瞻」标记，正式上线后去掉标记。</p>' +
+      '<p class="plan-note">收录终末地干员 3 个潜能阶段的官方插图（潜能 1 / 潜能 3 / 潜能 5，图片来自 官方资料 官方素材库）；点击图片可放大查看。2.0 前瞻新干员以「前瞻」标记，正式上线后去掉标记。</p>' +
       '<div class="ark-toolbar sil-filters">' + tiers.map(function (t) { return '<button class="btn-ghost' + (silFilter === t ? " is-active" : "") + '" type="button" data-sil-filter="' + t + '">' + (t === "all" ? "全部" : t + "★") + '</button>'; }).join("") + '<span class="ark-muted">共 ' + shown.length + ' 名干员 · ' + shown.reduce(function (n, c) { return n + (c.images || []).length; }, 0) + ' 张潜能图</span></div>' +
       '<div class="sil-grid">' + shown.map(function (c) {
         var m = charMap[c.name] || charMap[c.name.replace(/·.*/, "")] || {};
@@ -4375,7 +4389,7 @@
       var off = (window.__ENDFIELD_ARCHIVE__ && window.__ENDFIELD_ARCHIVE__[c.name]) || null;
       var officialArc = off && (off.archive || off.intro) ? String(off.archive || off.intro).trim() : "";
       var body = officialArc
-        ? "【基础情报】\n" + (c.rarity || "") + "★ " + (cls || "") + (el ? " · " + el.full : "") + "\n\n【干员档案 · 官方 Wiki 原文】\n" + officialArc + (off && off.intro && off.archive ? "\n\n【干员简介】\n" + off.intro : "") + (off && off.url ? "\n\n来源：" + off.url : "")
+        ? "【基础情报】\n" + (c.rarity || "") + "★ " + (cls || "") + (el ? " · " + el.full : "") + "\n\n【干员档案 · 官方 Wiki 原文】\n" + officialArc + (off && off.intro && off.archive ? "\n\n【干员简介】\n" + off.intro : "")
         : "【基础情报】\n" + (c.rarity || "") + "★ " + (cls || "") + (el ? " · " + el.full : "") + "\n\n【档案记录】\n" + (c.lore || "暂无档案记录") + "\n\n【核心机制】\n" + (c.coreMechanic || "暂无记录") + "\n\n【技能优先级】\n" + (c.skillPriority || "暂无记录") + "\n\n【获取方式】\n" + (c.obtain || "以游戏内为准");
       out.push({ id: "op-" + (c.file || c.name), cat: "干员档案", title: c.name + " · 干员档案", summary: (c.rarity ? c.rarity + "★ " : "") + cls + (el ? " · " + el.full : "") + " · " + (officialArc ? "终末地 Wiki 官方干员档案原文" : (c.lore || "").slice(0, 80)), body: body });
     });
@@ -4407,11 +4421,11 @@
         '<span class="gacha-name">' + esc(e.name || "") + '</span><span class="gacha-up">UP：' + esc(e.upNames || "—") + '</span>' + (e.rarity ? '<span class="gacha-rar">' + esc(String(e.rarity)) + '★</span>' : '') + '</button>';
     }).join("");
     var hist = (efPoolSim.history || []).slice(0, 40).map(function (h) { return '<span class="gacha-pill r' + (h.r || 3) + '">' + esc(h.name || "") + ' ' + (h.r || 3) + '★</span>'; }).join("");
-    root.innerHTML = '<div class="ark-head"><h2>卡池</h2><span class="arch-en">ENDFIELD · GACHA</span></div><p class="plan-note">终末地卡池汇总与抽卡模拟：卡池资料来自 fz.wiki 卡池页；模拟器仅在本地计算，概率参数为参考值，实际以游戏内公示为准。</p>' +
+    root.innerHTML = '<div class="ark-head"><h2>卡池</h2><span class="arch-en">ENDFIELD · GACHA</span></div><p class="plan-note">终末地卡池汇总与抽卡模拟：卡池资料来自 官方资料 卡池页；模拟器仅在本地计算，概率参数为参考值，实际以游戏内公示为准。</p>' +
       '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · GACHA</span><h1>终末地卡池</h1><p>收录 ' + entries.length + ' 个角色/武器寻访与回归卡池；选择卡池即可在本页进行 1 抽 / 10 连模拟。</p><div class="ark-toolbar"><button class="btn-ghost' + (filter === "all" ? " is-active" : "") + '" type="button" data-ef-pool-filter="all">全部卡池</button>' + groups.map(function (g) { return '<button class="btn-ghost' + (filter === g ? " is-active" : "") + '" type="button" data-ef-pool-filter="' + esc(g) + '">' + esc(g) + '</button>'; }).join("") + '</div></div><div class="fz-hero-side"><div class="fz-side-card"><h3>当前模拟卡池</h3><b style="display:block;font-size:13px;margin-bottom:4px">' + esc(cur.name || "") + '</b><span class="ark-muted">' + esc(cur.typeGroup || "") + ' · UP ' + esc(cur.upNames || "—") + '</span><p class="ark-note" style="margin:6px 0 0">' + esc(cur.schedule || (cur.permanent ? "常驻" : "限时")) + '</p></div></div></div>' +
       '<div class="gacha-grid">' + cards + '</div>' +
       '<section class="fz-section"><div class="fz-sec-head"><h2>抽卡模拟 <small>SIMULATOR</small></h2></div><div class="fz-side-card gacha-sim"><div class="gacha-sim-head"><b>' + esc(cur.name || "") + '</b><span>UP：' + esc(cur.upNames || "—") + '</span></div><div class="gacha-sim-stats"><div><b>' + efPoolSim.total + '</b><span>累计抽数</span></div><div><b>' + efPoolSim.pity + ' / 80</b><span>距离 6★ 保底</span></div><div><b>' + (efPoolSim.stats["6"] || 0) + '</b><span>6★</span></div><div><b>' + (efPoolSim.stats["5"] || 0) + '</b><span>5★</span></div><div><b>' + (efPoolSim.stats["4"] || 0) + '</b><span>4★</span></div></div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-pull="1">抽 1 次</button><button class="btn-ghost" type="button" data-ef-pull="10">十连</button><button class="btn-ghost" type="button" data-ef-pull-reset="1">重置模拟</button><span class="ark-muted">6★ 0.8% / 80 抽保底 / 5★ 8% / 4★ 50%（参考）</span></div><div class="gacha-history">' + (hist || '<span class="ark-muted">暂无抽卡记录</span>') + '</div></div></section>' +
-      '<p class="ark-note">卡池数据：fz.wiki 卡池页（' + entries.length + ' 个）；模拟为本地随机数，不消耗任何游戏资源，不代表游戏内真实结果。</p>';
+      '<p class="ark-note">卡池数据：官方资料 卡池页（' + entries.length + ' 个）；模拟为本地随机数，不消耗任何游戏资源，不代表游戏内真实结果。</p>';
   }
   window.__EF_POOL_PULL__ = function (n) {
     var D = window.__ENDFIELD_GACHA_POOLS__ || { entries: [] }; var cur = (D.entries || []).filter(function (e) { return e.poolId === efPoolSim.poolId; })[0] || {};
@@ -4436,13 +4450,13 @@
       if (b.t === "img") return '<figure class="ef-news-img"><img loading="lazy" src="' + esc(b.src) + '" alt="' + esc(b.alt || "") + '" onerror="this.style.display=\'none\'"></figure>';
       return '<p class="ef-news-p">' + esc(b.x) + '</p>';
     }).join("");
-    root.innerHTML = '<div class="ark-head"><h2>游戏动态</h2><span class="arch-en">ENDFIELD · NEWS</span></div><p class="plan-note">终末地官方研发通讯 / 游戏动态：内容来自 fz.wiki 游戏动态，保留原文与配图；可直接跳转原文章。</p>' +
-      '<article class="ef-news-article"><span class="fz-kicker">ENDFIELD ARCHIVE · NEWS</span><h1>' + esc(N.title || "") + '</h1><p class="ef-news-desc">' + esc(N.desc || "") + '</p><div class="ef-news-meta">更新：' + esc((N.updated || "").slice(0, 10)) + ' · <a href="' + esc(N.url || "https://www.fz.wiki/") + '" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看原文 ↗</a></div><div class="ef-news-body">' + blocks + '</div></article>' +
-      '<div class="ark-toolbar"><a class="btn-ghost" href="https://www.fz.wiki/wiki/%E6%B8%B8%E6%88%8F%E5%8A%A8%E6%80%81" target="_blank" rel="noopener noreferrer">全部游戏动态 ↗</a></div>';
+    root.innerHTML = '<div class="ark-head"><h2>游戏动态</h2><span class="arch-en">ENDFIELD · NEWS</span></div><p class="plan-note">终末地官方研发通讯 / 游戏动态：内容来自 官方资料 游戏动态，保留原文与配图；可直接跳转原文章。</p>' +
+      '<article class="ef-news-article"><span class="fz-kicker">ENDFIELD ARCHIVE · NEWS</span><h1>' + esc(N.title || "") + '</h1><p class="ef-news-desc">' + esc(N.desc || "") + '</p><div class="ef-news-meta">更新：' + esc((N.updated || "").slice(0, 10)) + ' · 站内原文</div><div class="ef-news-body">' + blocks + '</div></article>' +
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-home-go="news">返回游戏动态</button></div>';
   }
   function renderEndfieldShopView() {
     var root = document.getElementById("shop-root"); if (!root) return;
-    var shopLink = "https://www.fz.wiki/wiki/%E5%95%86%E5%BA%97";
+    var shopLink = "https://www.官方资料/wiki/%E5%95%86%E5%BA%97";
     var groups = [
       { name: "源石交易所", en: "ORIGINIUM EXCHANGE", desc: "源石充值档位与 MyCard 等充值车位入口；不同区服价格不同，以游戏内为准。", items: ["源石交易所 · CN / OS", "源石充值档位", "MyCard 充值车位"] },
       { name: "采购中心", en: "PROCUREMENT CENTER", desc: "常驻兑换商店：信用商店、凭证交易所等。", items: ["信用商店", "高级凭证交易所", "通用凭证交易所", "采购中心常驻商品"] },
@@ -4452,13 +4466,13 @@
       { name: "外观与收藏", en: "COSMETICS & COLLECTIBLES", desc: "时装、头饰、名片、收藏品、礼品与美食等商店。", items: ["时装商店", "头饰 / 名片", "收藏品商店", "礼品店 / 美食商店"] }
     ];
     var cards = groups.map(function (g) { return '<section class="fz-side-card" style="margin-bottom:12px"><h3>' + esc(g.name) + ' <small style="font:9px var(--mono);color:#888;letter-spacing:.12em">' + esc(g.en) + '</small></h3><p class="ark-muted" style="font-size:11px;line-height:1.6;margin:0 0 8px">' + esc(g.desc) + '</p><div class="fz-quick-list">' + g.items.map(function (it) { return '<div class="fz-quick-row"><b>' + esc(it) + '</b><span>商店</span></div>'; }).join("") + '</div></section>'; }).join("");
-    root.innerHTML = '<div class="ark-head"><h2>商店</h2><span class="arch-en">ENDFIELD · SHOP</span></div><p class="plan-note">终末地商店汇总：按源石交易所、采购中心、凭证交易所、协议通行证、活动兑换、外观与收藏分类；具体价格与库存以游戏内为准，完整商品表请前往 fz.wiki 商店页。</p>' +
-      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · SHOP</span><h1>终末地商店</h1><p>源石充值、采购中心、凭证兑换、通行证与限时活动商店一页汇总。</p><div class="fz-hero-btns"><a class="fz-btn-gold" href="' + shopLink + '" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看商店 ↗</a><a class="fz-btn-line" href="https://www.fz.wiki/wiki/%E5%B9%B2%E5%91%98" target="_blank" rel="noopener noreferrer">干员资料 ↗</a></div></div><div class="fz-hero-side"><div class="fz-side-card"><h3>商店分类</h3><div class="fz-quick-list">' + groups.map(function (g) { return '<div class="fz-quick-row"><b>' + esc(g.name) + '</b><span>' + g.items.length + ' 项</span></div>'; }).join("") + '</div></div></div></div>' +
+    root.innerHTML = '<div class="ark-head"><h2>商店</h2><span class="arch-en">ENDFIELD · SHOP</span></div><p class="plan-note">终末地商店汇总：按源石交易所、采购中心、凭证交易所、协议通行证、活动兑换、外观与收藏分类；具体价格与库存以游戏内为准，完整商品表请前往 官方资料 商店页。</p>' +
+      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · SHOP</span><h1>终末地商店</h1><p>源石充值、采购中心、凭证兑换、通行证与限时活动商店一页汇总。</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-home-go="shop">浏览商店分类</button><button class="fz-btn-line" type="button" data-home-go="news">游戏动态</button></div></div><div class="fz-hero-side"><div class="fz-side-card"><h3>商店分类</h3><div class="fz-quick-list">' + groups.map(function (g) { return '<div class="fz-quick-row"><b>' + esc(g.name) + '</b><span>' + g.items.length + ' 项</span></div>'; }).join("") + '</div></div></div></div>' +
       '<div class="fz-two-col"><div>' + cards.split('</section>').slice(0, 3).join('</section>') + '</section></div><div>' + cards.split('</section>').slice(3).join('</section>') + '</section></div></div>' +
-      '<p class="ark-note">来源：fz.wiki 商店页；本页为分类汇总与入口，未公开或会变动的价格/库存不在本站写死。</p>';
+      '<p class="ark-note">本页为分类汇总；未公开或会变动的价格/库存不在本站写死。</p>';
   }
   var efStoryTab = "chapters";
-  function efStoryQuestLink(q) { return "https://www.fz.wiki/wiki/" + encodeURI(String(q.title || q.name || "")); }
+  function efStoryQuestLink(q) { return "https://www.官方资料/wiki/" + encodeURI(String(q.title || q.name || "")); }
   function renderEndfieldStoryView() {
     var root = document.getElementById("story-root"); if (!root) return;
     var D = window.__ENDFIELD_STORY__; if (!D) { root.innerHTML = '<div class="ark-head"><h2>剧情</h2></div><div class="ark-card">剧情任务数据加载中…</div>'; return; }
@@ -4499,16 +4513,16 @@
     }
     var matched = allQ.filter(function (x) { return hit(x.q); }).length;
     var stats = [["任务", allQ.length], ["主线", allQ.filter(function (x) { return (D.chapters || []).some(function (c) { return (c.processes || []).some(function (p) { return (p.quests || []).indexOf(x.q) >= 0; }); }); }).length], ["角色纪事", (D.chronicles || []).reduce(function (n, c) { return n + (c.quests || []).length; }, 0)], ["其他任务", (D.groups || []).reduce(function (n, g) { return n + (g.subgroups || []).reduce(function (m, s) { return m + (s.quests || []).length; }, 0); }, 0)]];
-    root.innerHTML = '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ENDFIELD · STORY</span></div><p class="plan-note">终末地剧情任务汇总：主线章节、角色纪事、世界/工业/支线/周常/活动任务全部按 fz.wiki 任务门户整理，共 ' + allQ.length + ' 个任务；点击任务查看简介并跳转原页。</p>' +
-      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · STORY</span><h1>终末地剧情</h1><p>按章节、进程与任务类型汇总全部 ' + allQ.length + ' 个剧情任务；支持搜索。</p><div class="fz-hero-btns"><a class="fz-btn-gold" href="https://www.fz.wiki/wiki/%E4%BB%BB%E5%8A%A1" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看任务门户 ↗</a><a class="fz-btn-line" href="https://www.fz.wiki/wiki/PRTS%E8%AE%B0%E5%BD%95" target="_blank" rel="noopener noreferrer">PRTS 记录 ↗</a></div></div><div class="fz-hero-side"><div class="fz-side-card fz-stats"><h3>任务总览</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></div>' +
+    root.innerHTML = '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ENDFIELD · STORY</span></div><p class="plan-note">终末地剧情任务汇总：主线章节、角色纪事、世界/工业/支线/周常/活动任务全部按 官方资料 任务门户整理，共 ' + allQ.length + ' 个任务；点击任务查看简介并跳转原页。</p>' +
+      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · STORY</span><h1>终末地剧情</h1><p>按章节、进程与任务类型汇总全部 ' + allQ.length + ' 个剧情任务；支持搜索。</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-ef-story-tab="chapters">主线章节</button><button class="fz-btn-line" type="button" data-ef-story-tab="flat">其他任务</button></div></div><div class="fz-hero-side"><div class="fz-side-card fz-stats"><h3>任务总览</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></div>' +
       '<div class="ark-toolbar"><div class="story-tabs"><button class="btn-ghost' + (tab === "chapters" ? " is-active" : "") + '" type="button" data-ef-story-tab="chapters">主线章节</button><button class="btn-ghost' + (tab === "chronicles" ? " is-active" : "") + '" type="button" data-ef-story-tab="chronicles">角色纪事</button><button class="btn-ghost' + (tab === "flat" ? " is-active" : "") + '" type="button" data-ef-story-tab="flat">其他任务</button></div><input type="search" data-ef-story-q placeholder="搜索任务名称 / 描述…" value="' + esc(window.__EF_STORY_Q__ || "") + '"><span class="ark-muted">匹配 ' + matched + ' 个</span></div>' +
       (body || '<div class="ark-card">没有匹配的剧情任务</div>') +
-      '<p class="ark-note">数据来源：fz.wiki 任务门户（408 个任务：主线 95 / 角色纪事 38 / 世界 62 / 工业 39 / 支线 58 / 周常 6 / 活动 37 / 其他 73）。</p>';
+      '<p class="ark-note">数据来源：官方资料 任务门户（408 个任务：主线 95 / 角色纪事 38 / 世界 62 / 工业 39 / 支线 58 / 周常 6 / 活动 37 / 其他 73）。</p>';
   }
   function openEfStoryModal(el) {
     var name = el.getAttribute("data-ef-story-name") || "", desc = el.getAttribute("data-ef-story-desc") || "", title = el.getAttribute("data-ef-story-open") || name, cat = el.getAttribute("data-ef-story-cat") || "", sub = el.getAttribute("data-ef-story-sub") || "";
     var m = document.getElementById("ef-story-modal"); if (!m) { m = document.createElement("div"); m.id = "ef-story-modal"; m.className = "modal"; document.body.appendChild(m); }
-    m.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ef-story-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big"><span>剧</span></div><div><span class="v20-tag">' + esc(cat) + (sub ? " · " + esc(sub) : "") + '</span><h3>' + esc(name) + '</h3></div></div><div class="ef-medal-desc"><b>任务简介</b><p>' + esc(desc || "暂无简介") + '</p></div><div class="ark-toolbar"><a class="btn-ghost" href="https://www.fz.wiki/wiki/' + encodeURI(title) + '" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看任务原文 ↗</a></div></div>';
+    m.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ef-story-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big"><span>剧</span></div><div><span class="v20-tag">' + esc(cat) + (sub ? " · " + esc(sub) : "") + '</span><h3>' + esc(name) + '</h3></div></div><div class="ef-medal-desc"><b>任务简介</b><p>' + esc(desc || "暂无简介") + '</p></div></div>';
     m.hidden = false;
   }
   function renderEndfieldMedalsView() {
@@ -4528,20 +4542,20 @@
       var on = isOwned(m);
       return '<button class="medal-card ef-medal-card' + (on ? " is-owned" : "") + '" type="button" data-ef-medal-open="' + esc(m.name) + '"><div class="medal-ico">' + (m.icon ? '<img loading="lazy" src="' + esc(m.icon) + '" alt="' + esc(m.name) + '" onerror="this.style.display=\'none\'">' : '<span>章</span>') + '</div><div class="medal-body"><em>' + esc(m.categoryName || "") + ' · ' + esc(m.groupName || "") + '</em><b>' + esc(m.name || "") + '</b><p>' + esc(m.desc || "") + '</p>' + (on ? '<span class="medal-owned-tag">已拥有</span>' : '') + '</div></button>';
     }).join("");
-    var head = '<div class="ark-head"><h2>蚀刻章</h2><span class="arch-en">ENDFIELD · MEDALS</span></div><p class="plan-note">终末地蚀刻章汇总：总览 190 枚官方蚀刻章（来自 fz.wiki 蚀刻章资料），已拥有状态由森空岛 achieve.achieveMedals 实时抓取匹配；金色边框表示已拥有，点击任意蚀刻章查看详细内容。</p>';
+    var head = '<div class="ark-head"><h2>蚀刻章</h2><span class="arch-en">ENDFIELD · MEDALS</span></div><p class="plan-note">终末地蚀刻章汇总：总览 190 枚官方蚀刻章（来自 官方资料 蚀刻章资料），已拥有状态由森空岛 achieve.achieveMedals 实时抓取匹配；金色边框表示已拥有，点击任意蚀刻章查看详细内容。</p>';
     var syncBox = own.has
-      ? '<div class="ark-mastery-summary"><div class="ark-card"><span>蚀刻章总数</span><b>' + all.length + '</b><em>fz.wiki 汇总</em></div><div class="ark-card"><span>森空岛已拥有</span><b>' + esc(String(own.count)) + '</b><em>匹配到 ' + ownedShown + ' 枚</em></div><div class="ark-card"><span>当前筛选</span><b>' + list.length + '</b><em>' + esc(cat === "all" ? "全部" : cat) + '</em></div></div>'
+      ? '<div class="ark-mastery-summary"><div class="ark-card"><span>蚀刻章总数</span><b>' + all.length + '</b><em>官方资料 汇总</em></div><div class="ark-card"><span>森空岛已拥有</span><b>' + esc(String(own.count)) + '</b><em>匹配到 ' + ownedShown + ' 枚</em></div><div class="ark-card"><span>当前筛选</span><b>' + list.length + '</b><em>' + esc(cat === "all" ? "全部" : cat) + '</em></div></div>'
       : '<div class="ark-card"><b>尚未同步森空岛</b>：已加载 190 枚蚀刻章总览；同步森空岛后会自动高亮你已拥有的蚀刻章。</div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步</button></div>';
     root.innerHTML = head + syncBox +
       '<div class="ark-toolbar"><input type="search" data-ef-medal-q placeholder="搜索蚀刻章名称 / 描述…" value="' + esc(window.__EF_MEDAL_Q__ || "") + '"><select data-ef-medal-cat><option value="all">全部类别</option>' + cats.map(function (c) { return '<option value="' + esc(c) + '"' + (cat === c ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("") + '</select><button class="btn-ghost" type="button" data-ef-medal-refresh>刷新森空岛</button></div>' +
       '<div class="medal-grid ef-medal-grid">' + (cards || '<div class="ark-card">没有匹配的蚀刻章</div>') + '</div>' +
-      '<p class="ark-note">来源：fz.wiki 蚀刻章总览（190 枚）；拥有状态：森空岛；未同步时仅显示总览。点击卡片查看内容。</p>';
+      '<p class="ark-note">来源：官方资料 蚀刻章总览（190 枚）；拥有状态：森空岛；未同步时仅显示总览。点击卡片查看内容。</p>';
   }
   function openEfMedalModal(name) {
     var D = window.__ENDFIELD_MEDALS__ || { medals: [] }; var m = (D.medals || []).filter(function (x) { return x.name === name; })[0]; if (!m) return;
     var own = efMedalOwnedKeys(); var on = [m.achieveId, m.id, m.name, m.title].some(function (x) { return x && own.keys[efMedalNorm(x)]; });
     var modal = document.getElementById("ef-medal-modal"); if (!modal) { modal = document.createElement("div"); modal.id = "ef-medal-modal"; modal.className = "modal"; document.body.appendChild(modal); }
-    modal.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ef-medal-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big">' + (m.icon ? '<img src="' + esc(m.icon) + '" alt="' + esc(m.name) + '">' : '<span>章</span>') + '</div><div><span class="v20-tag">' + esc(m.categoryName || "") + ' · ' + esc(m.groupName || "") + '</span><h3>' + esc(m.name || "") + '</h3><p class="ark-note">' + esc(m.plateable || "") + (on ? ' · 已拥有' : ' · 未拥有/未同步') + '</p></div></div><div class="ef-medal-desc"><b>简介</b><p>' + esc(m.desc || "暂无简介") + '</p></div><div class="ef-medal-content"><b>蚀刻章内容</b><pre>' + esc(m.detail || "暂无更多内容") + '</pre></div><div class="ark-toolbar"><a class="btn-ghost" href="https://www.fz.wiki/' + encodeURI("wiki/" + (m.title || ("蚀刻章/" + (m.categoryName || "") + "/" + m.name))) + '" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看原页 ↗</a></div></div>';
+    modal.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ef-medal-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big">' + (m.icon ? '<img src="' + esc(m.icon) + '" alt="' + esc(m.name) + '">' : '<span>章</span>') + '</div><div><span class="v20-tag">' + esc(m.categoryName || "") + ' · ' + esc(m.groupName || "") + '</span><h3>' + esc(m.name || "") + '</h3><p class="ark-note">' + esc(m.plateable || "") + (on ? ' · 已拥有' : ' · 未拥有/未同步') + '</p></div></div><div class="ef-medal-desc"><b>简介</b><p>' + esc(m.desc || "暂无简介") + '</p></div><div class="ef-medal-content"><b>蚀刻章内容</b><pre>' + esc(m.detail || "暂无更多内容") + '</pre></div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-home-go="medals">返回蚀刻章列表</button></div></div>';
     modal.hidden = false;
   }
   function renderEndfieldArchivesView() {
@@ -4597,7 +4611,7 @@
         '<div class="ef-skill-grid">' + skills + '</div></article>';
     }).join("");
     root.innerHTML = '<div class="ark-head"><h2>干员技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
-      '<p class="plan-note">收录终末地干员完整战斗技能（普通攻击 / 战技 / 连携技 / 终结技），技能图标来自 fz.wiki 官方素材；点击技能查看完整说明。</p>' +
+      '<p class="plan-note">收录终末地干员完整战斗技能（普通攻击 / 战技 / 连携技 / 终结技），技能图标来自 官方资料 官方素材；点击技能查看完整说明。</p>' +
       '<div class="ark-toolbar"><input type="search" data-charskill-q placeholder="搜索干员 / 技能名 / 技能效果…" value="' + esc(charSkillQ || "") + '"><span class="ark-muted">共 ' + names.length + ' 名干员 · ' + names.reduce(function (n, x) { return n + (data[x] || []).length; }, 0) + ' 个技能</span></div>' +
       '<div class="charskill-grid">' + (cards || '<div class="ark-card">没有匹配的干员技能</div>') + '</div>';
   }
@@ -4607,7 +4621,7 @@
     var sg = ((window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__.endfield && window.__OPERATOR_DEMOS__.endfield[op] && window.__OPERATOR_DEMOS__.endfield[op].skillGifs) || [])[Number(idx)] || "";
     m.innerHTML = '<div class="modal-box ef-skill-modal-box"><button class="modal-close" type="button" data-ef-skill-close="1">关闭</button><div class="ef-skill-detail-head"><img class="ef-skill-detail-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '"><div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(op) + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div>' +
       (sg ? '<div class="skill-demo-gif"><b>官方技能演示动图（取自官方演示视频）</b><img src="' + esc(sg) + '" alt="' + esc(sk.name) + ' 技能演示动图" loading="lazy"></div>' : '<p class="ark-note skill-demo-empty">暂无官方技能演示动图</p>') +
-      '<p class="ark-note">技能图标与说明来自 fz.wiki 官方资料。</p></div>';
+      '<p class="ark-note">技能图标与说明来自 官方资料 官方资料。</p></div>';
     m.hidden = false;
   }
   function portalAuthHTML() {

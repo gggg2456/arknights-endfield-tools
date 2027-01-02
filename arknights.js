@@ -2001,8 +2001,7 @@
     var links = [
       ["泰拉纪年 · 剧情地图", "故事 / 人物 / 地点 / 年表 / 解读（外链）", "https://arknights.luosky.net/"],
       ["PRTS 剧情资源", "剧情 CG、活动剧情与资料", "https://prts.wiki/w/%E5%89%A7%E6%83%85%E8%B5%84%E6%BA%90%E6%A6%82%E8%A7%88"],
-      ["PRTS 干员一览", "干员档案与数据", "https://prts.wiki/w/%E5%B9%B2%E5%91%98%E4%B8%80%E8%A7%88"],
-      ["fz.wiki 终末地 Wiki", "终末地任务 / 剧情入口", "https://www.fz.wiki/wiki/%E4%BB%BB%E5%8A%A1"]
+      ["PRTS 干员一览", "干员档案与数据", "https://prts.wiki/w/%E5%B9%B2%E5%91%98%E4%B8%80%E8%A7%88"]
     ];
     var linkHtml = '<div class="ark-card story-link-card"><h3 class="home-sec">外链网站</h3><div class="story-link-grid">' + links.map(function (x) { return '<a class="story-link" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x[0]) + ' ↗</b><span>' + esc(x[1]) + '</span></a>'; }).join("") + '</div></div>';
     return '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ARKNIGHTS · STORY</span></div><p class="plan-note">明日方舟剧情专区：外链网站与干员档案报道分为两个小专区；点击干员实时从 PRTS 读取官方干员档案。</p>' + linkHtml + arkArchiveSectionHTML();
@@ -2272,7 +2271,7 @@
       return;
     }
     var av = t.closest("[data-ark-view]");
-    if (av) { A.view = av.getAttribute("data-ark-view"); showAll(); return; }
+    if (av) { var _avv = av.getAttribute("data-ark-view"); if (_avv === "story" && A.view !== "story" && typeof window.__EF_PLAY_STORY_CUTSCENE__ === "function") { window.__EF_PLAY_STORY_CUTSCENE__("arknights", function () { A.view = "story"; showAll(); }); return; } A.view = _avv; showAll(); return; }
     if (t.closest("[data-ark-login]")) { if (window.__EF_SITE_ACCOUNT_ENABLED__ !== false && typeof window.__EF_SITE_LOGGED_IN__ === "function" && !window.__EF_SITE_LOGGED_IN__()) { if (typeof window.__EF_OPEN_SITE_AUTH__ === "function") window.__EF_OPEN_SITE_AUTH__("register"); showToast("请先注册并登录站内账号，再同步森空岛"); return; } var br0 = window.__SKLAND_BRIDGE__; if (br0 && br0.openLogin) br0.openLogin(); return; }
     if (t.closest('[data-ark-act="gacha-refresh"]')) { render("gacha"); return; }
     if (t.closest('[data-ark-act="ark-home-refresh"]')) { loadArkHomeInfo(); return; }

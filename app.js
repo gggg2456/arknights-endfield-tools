@@ -1128,11 +1128,11 @@
     var quick = entries.slice(0, 6).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var recent = entries.slice(6, 11).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var title = isArk ? "明日方舟WIKI" : "终末地WIKI"; var kicker = isArk ? "ARKNIGHTS ARCHIVE" : "ENDFIELD ARCHIVE"; var desc = isArk ? "玩家社区维护的《明日方舟》工具百科" : "玩家社区维护的《明日方舟：终末地》工具百科";
-    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-fz-browse="1">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div>' + '<canvas class="fz-hero-canvas" id="fz-hero-canvas" width="1024" height="384" aria-hidden="true"></canvas>' + '</div>' +
+    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-fz-browse="1">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div>' + (promoCard ? promoCard.replace('class="fz-side-card fz-promo"','class="fz-side-card fz-promo fz-hero-promo"') : '') + '<canvas class="fz-hero-canvas" id="fz-hero-canvas-' + (isArk ? "ark" : "ef") + '" data-hero-game="' + (isArk ? "arknights" : "endfield") + '" width="1024" height="384" aria-hidden="true"></canvas>' + '</div>' +
       '<div class="fz-hero-side"><div class="fz-side-card"><h3>近期新增干员</h3>' + featured.map(function (f) { return '<div class="fz-featured">' + (f.img ? '<img loading="lazy" src="' + esc(f.img) + '" alt="">' : '') + '<div><b>' + esc(f.name || "") + '</b><span>' + esc(f.meta || "") + ' · NEW</span></div></div>'; }).join("") + '</div>' +
       '<div class="fz-side-card"><h3>' + (isArk ? "近期关注" : "即将过生日的干员") + '</h3>' + (isArk ? news.slice(0, 3).map(function (n) { return '<div class="fz-bday"><b>' + esc(n.title.slice(0, 18)) + '</b><span>' + esc(n.tag) + '</span></div>'; }).join("") : '<div class="fz-bday"><b>弧光</b><span>明天</span></div><div class="fz-bday"><b>提弗洛斯</b><span>11 天后</span></div><div class="fz-bday"><b>小刻</b><span>54 天后</span></div>') + '</div>' +
       
-      '<div class="fz-stats-row">' + promoCard + '<div class="fz-side-card fz-stats"><h3>实时统计</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<button class="fz-stat-item" type="button"' + (x[2] === "skland" ? ' data-skland-action="start"' : ' ' + attrView + '="' + esc(x[2]) + '"') + '><b>' + esc(String(x[1])) + '</b><span>' + esc(x[0]) + '</span></button>'; }).join("") + '</div></div></div></div></section>' +
+      '<div class="fz-stats-row"><div class="fz-side-card fz-stats"><h3>实时统计</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<button class="fz-stat-item" type="button"' + (x[2] === "skland" ? ' data-skland-action="start"' : ' ' + attrView + '="' + esc(x[2]) + '"') + '><b>' + esc(String(x[1])) + '</b><span>' + esc(x[0]) + '</span></button>'; }).join("") + '</div></div></div></div></section>' +
       '<section class="fz-section"><div class="fz-sec-head"><h2>内容入口 <small>CONTENTS</small></h2></div><div class="fz-entry-grid">' + links + '</div></section>' +
       '<section class="fz-section"><div class="fz-sec-head"><h2>新手指引 <small>GETTING STARTED</small></h2></div><div class="fz-guide-grid">' +
       '<button class="fz-guide-card" type="button" data-docs-page="1"><em>01</em><b>浏览与检索</b><p>用顶部搜索、内容入口与侧边栏，快速定位干员、技能、基建、蓝图和档案。</p></button>' +
@@ -1155,8 +1155,8 @@
     ov.addEventListener("click", finish);
   };
   window.__EF_SETUP_HERO__ = function () {
-    var c = document.getElementById("fz-hero-canvas"); if (!c || c.__bound) return; c.__bound = true;
-    var ctx = c.getContext("2d"); var game = (document.body.dataset.game === "arknights") ? "arknights" : "endfield";
+    var c = document.querySelector("#main > .view:not([hidden]) .fz-hero-canvas") || document.querySelector(".fz-hero-canvas"); if (!c || c.__bound) return; c.__bound = true;
+    var ctx = c.getContext("2d"); var game = (c.getAttribute("data-hero-game") || document.body.dataset.game) === "arknights" ? "arknights" : "endfield";
     var accent = [255, 255, 255];
     var A = "rgba(" + accent.join(",") + ",";
     var W = 1024, H = 384; var PN = 380;

@@ -329,7 +329,7 @@
   }
   var R = {};
   R.home = function () {
-    if (typeof window.__EF_WIKI_HOME__ === "function") { setTimeout(function () { try { if (window.__EF_SETUP_HERO__) window.__EF_SETUP_HERO__(); } catch (e) {} }, 30); return window.__EF_WIKI_HOME__("arknights"); }
+    if (typeof window.__EF_WIKI_HOME__ === "function") { var _kh = window.__EF_WIKI_HOME__("arknights"); [30, 180].forEach(function (ms) { setTimeout(function () { try { if (window.__EF_SETUP_HERO__) window.__EF_SETUP_HERO__(); } catch (e) {} }, ms); }); return _kh; }
     setTimeout(function () { if (typeof window.__EF_GREET__ === "function") window.__EF_GREET__("arknights"); }, 380);
     var br = window.__SKLAND_BRIDGE__; var logged = !!(br && br.loggedIn());
     if (!window.__ARK_STAGES__) loadArkStageData(); if (!window.__ARK_SKINS__) loadArkSkinData();

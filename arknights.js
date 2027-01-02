@@ -2314,7 +2314,7 @@
       return;
     }
     var av = t.closest("[data-ark-view]");
-    if (av) { var _avv = av.getAttribute("data-ark-view"); if (_avv !== "story" && _avv !== A.view && typeof window.__EF_PLAY_PAGE_CUTSCENE__ === "function") { window.__EF_PLAY_PAGE_CUTSCENE__("arknights", _avv, function () { A.view = _avv; showAll(); }); return; } A.view = _avv; showAll(); return; }
+    if (av) { var _avv = av.getAttribute("data-ark-view"); if (_avv !== A.view && typeof window.__EF_PLAY_PAGE_CUTSCENE__ === "function") { window.__EF_PLAY_PAGE_CUTSCENE__("arknights", _avv, function () { A.view = _avv; showAll(); }); return; } A.view = _avv; showAll(); return; }
     if (t.closest("[data-ark-login]")) { if (window.__EF_SITE_ACCOUNT_ENABLED__ !== false && typeof window.__EF_SITE_LOGGED_IN__ === "function" && !window.__EF_SITE_LOGGED_IN__()) { if (typeof window.__EF_OPEN_SITE_AUTH__ === "function") window.__EF_OPEN_SITE_AUTH__("register"); showToast("请先注册并登录站内账号，再同步森空岛"); return; } var br0 = window.__SKLAND_BRIDGE__; if (br0 && br0.openLogin) br0.openLogin(); return; }
     if (t.closest('[data-ark-act="gacha-refresh"]')) { render("gacha"); return; }
     if (t.closest('[data-ark-act="ark-home-refresh"]')) { loadArkHomeInfo(); return; }

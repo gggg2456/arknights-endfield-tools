@@ -1,5 +1,7 @@
 [build]
   command = "echo skip"
+  # 仅当站点源码/静态资源变化时才构建；纯数据文件/版本指纹提交不触发 Netlify 部署，避免消耗额度
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- index.html app.js arknights.js netlify netlify.toml scripts package.json comps.json blueprints.json guides.json images"
   publish = "."
   functions = "netlify/functions"
 

@@ -7,7 +7,7 @@ const SESSION_TTL = 30 * 24 * 3600 * 1000;
 const CODE_TTL = 10 * 60 * 1000;
 
 function allowOrigin(origin) {
-  if (origin === "https://gggg2456.github.io" || origin === "https://gilded-vacherin-d51c84.netlify.app" || origin === "https://endfield-comps-17.netlify.app" || origin === "https://arknights-endfield-tools-9wlz.netlify.app" || origin === "https://resilient-kangaroo-7e467d.netlify.app" || origin === "https://arknights-endfield-tools-i26e.netlify.app" || origin === "https://arknights-endfield-tools-epos.netlify.app" || origin === "https://arknights-endfield-tools-n1kb.netlify.app" || origin === "https://endfield-comps-17.netlify.app") return origin;
+  if (origin === "https://gggg2456.github.io" || origin === "https://gilded-vacherin-d51c84.netlify.app" || origin === "https://endfield-comps-17.netlify.app" || origin === "https://arknights-endfield-tools-9wlz.netlify.app" || origin === "https://resilient-kangaroo-7e467d.netlify.app" || origin === "https://arknights-endfield-tools-i26e.netlify.app" || origin === "https://arknights-endfield-tools-epos.netlify.app" || origin === "https://arknights-endfield-tools-n1kb.netlify.app" || origin === "https://arknights-endfield-tools-gb7r.netlify.app" || origin === "https://endfield-comps-17.netlify.app") return origin;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || "")) return origin;
   return "";
 }
@@ -146,6 +146,16 @@ export default async (request, context) => {
     if (!u || !u.emailVerified || u.passHash !== hashPw(pw, u.salt)) return json(401, { error: "邮箱或密码错误" }, origin);
     const token = await makeSession(email);
     return json(200, { ok: true, token, account: pub(u) }, origin);
+  }
+  if (path === "/profile" && request.method === "POST") {
+    const b = await read(); if (!b) return json(400, { error: "请求体不是合法 JSON" }, origin);
+    const cur = await currentUser(request, b.token || "");
+    if (!cur) return json(401, { error: "未登录或会话已过期" }, origin);
+    const nick = String(b.nick || "").trim().slice(0, 30);
+    if (nick.length < 1) return json(400, { error: "请填写昵称" }, origin);
+    const u = cur.user; u.nick = nick; u.updatedAt = Date.now();
+    await store.setJSON(userKey(u.email), u);
+    return json(200, { ok: true, account: pub(u) }, origin);
   }
   if (path === "/me" && (request.method === "GET" || request.method === "POST")) {
     var bme = request.method === "POST" ? await read() : null;

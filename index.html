@@ -12273,7 +12273,7 @@ window.__ENDFIELD_MEDALS__ = {"source": "fz.wiki 蚀刻章总览", "updated": "2
     if (t.closest("[data-sidebar-collapse]")) { document.body.classList.toggle("sidebar-collapsed"); return; }
     if (t.closest("[data-sidebar-expand]")) { document.body.classList.remove("sidebar-collapsed"); return; }
     var pg = t.closest("[data-portal-game]");
-    if (pg) { var g = pg.getAttribute("data-portal-game"); playGameIntro(g, function () { if (g === "arknights") { setGame("arknights"); if (typeof maybeGreet === "function") maybeGreet("arknights"); } else { setGame("endfield"); state.view = "portal"; switchView("home", function () { renderHome(); document.title = TITLE; }, "home"); if (typeof maybeGreet === "function") maybeGreet("endfield"); } }); return; }
+    if (pg) { var g = pg.getAttribute("data-portal-game"); if (g === "arknights") { setGame("arknights"); if (typeof maybeGreet === "function") maybeGreet("arknights"); } else { setGame("endfield"); state.view = "portal"; switchView("home", function () { renderHome(); document.title = TITLE; }, "home"); if (typeof maybeGreet === "function") maybeGreet("endfield"); } return; }
     var ms = t.closest("[data-map-source]");
     if (ms) { state.mapSource = ms.getAttribute("data-map-source") || "official"; try { localStorage.setItem("ef_map_source", state.mapSource); } catch (er) {} renderMapView(); return; }
     var mc = t.closest("[data-map-copy]");

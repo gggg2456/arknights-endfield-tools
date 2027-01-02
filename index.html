@@ -5073,15 +5073,18 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
     document.body.appendChild(sc);
   }
   var arkItemsLoading = false;
-  function loadArkItemsData() {
-    if (window.__ARK_ITEMS__ || arkItemsLoading) return; arkItemsLoading = true;
-    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "ark-items-data.js?v=20270102a";
-    sc.onload = function () { arkItemsLoading = false; if (A.view === "items") render("items"); };
+  function loadArkItemsData(force) {
+    if (!force && window.__ARK_ITEMS__) return;
+    if (arkItemsLoading) return; arkItemsLoading = true;
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "ark-items-data.js?t=" + Date.now();
+    sc.onload = function () { arkItemsLoading = false; A.itemsLiveAt = Date.now(); if (A.view === "items") render("items"); };
     sc.onerror = function () { arkItemsLoading = false; if (A.view === "items") render("items"); };
     document.body.appendChild(sc);
   }
   R.items = function () {
     if (!window.__ARK_ITEMS__) { loadArkItemsData(); return '<div class="ark-head"><h2>道具</h2><span class="arch-en">ARKNIGHTS · ITEMS &amp; FURNITURE</span></div><div class="ark-card">正在加载道具与家具数据…</div>'; }
+    if (!A.itemsLiveAt) A.itemsLiveAt = Date.now();
+    if (Date.now() - A.itemsLiveAt > 300000 && !arkItemsLoading) loadArkItemsData(true);
     var D = window.__ARK_ITEMS__; var tab = A.itemsTab || "items"; var q = String(A.itemsQ || "").trim().toLowerCase(); var limit = Number(A.itemsLimit) || 80;
     var themeMap = {}; (D.themes || []).forEach(function (t) { themeMap[t.id] = t.name || t.id; });
     var list = tab === "furn" ? (D.furnitures || []) : (D.items || []);
@@ -5097,10 +5100,10 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
       return '<article class="ark-item-card"><div class="ark-item-ico"><img loading="lazy" src="' + esc(icon) + '" alt="' + esc(x.name) + '" onerror="this.style.visibility=\'hidden\'"></div><div class="ark-item-body"><b>' + esc(x.name) + '</b><em class="ark-star">' + stars + '</em>' + (x.usage ? '<p>' + esc(x.usage) + '</p>' : (x.desc ? '<p>' + esc(x.desc) + '</p>' : '')) + (x.obtain ? '<small>获取：' + esc(x.obtain) + '</small>' : '') + '</div></article>';
     }).join("");
     return '<div class="ark-head"><h2>道具</h2><span class="arch-en">ARKNIGHTS · ITEMS &amp; FURNITURE</span></div><p class="plan-note">明日方舟道具与家具汇总：收录官方 item_table 道具 ' + (D.items || []).length + ' 个、家具 ' + (D.furnitures || []).length + ' 件、家具主题 ' + (D.themes || []).length + ' 个；图标来自 PRTS 官方资源。放在「内容分类 → 道具」。</p>' +
-      '<div class="ark-toolbar"><button class="btn-ghost' + (tab === "items" ? " is-active" : "") + '" type="button" data-ark-items-tab="items">道具 ' + (D.items || []).length + '</button><button class="btn-ghost' + (tab === "furn" ? " is-active" : "") + '" type="button" data-ark-items-tab="furn">家具 ' + (D.furnitures || []).length + '</button><input type="search" data-ark-items-q placeholder="搜索名称 / 说明 / 类型…" value="' + esc(A.itemsQ || "") + '"><span class="ark-muted">匹配 ' + matched.length + ' 项</span></div>' +
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-items-refresh="1">刷新数据</button><button class="btn-ghost' + (tab === "items" ? " is-active" : "") + '" type="button" data-ark-items-tab="items">道具 ' + (D.items || []).length + '</button><button class="btn-ghost' + (tab === "furn" ? " is-active" : "") + '" type="button" data-ark-items-tab="furn">家具 ' + (D.furnitures || []).length + '</button><input type="search" data-ark-items-q placeholder="搜索名称 / 说明 / 类型…" value="' + esc(A.itemsQ || "") + '"><span class="ark-muted">匹配 ' + matched.length + ' 项</span></div>' +
       '<div class="ark-items-grid">' + (cards || '<div class="ark-card">没有匹配的条目</div>') + '</div>' +
       (matched.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-items-more="1">加载更多（剩余 ' + (matched.length - limit) + '）</button></div>' : '') +
-      '<p class="ark-note">来源：ArknightsGameResource item_table / building_data；道具图标与家具图标来自 PRTS 官方资源。</p>';
+      '<p class="ark-note">来源：ArknightsGameResource item_table / building_data；道具与家具图标来自 PRTS 官方资源；数据更新：' + esc(D.generated || "本地数据") + '；每次打开超过 5 分钟会自动刷新，也可手动点「刷新数据」。</p>';
   };
   R.encyclopedia = function () {
     if (!window.__ARK_ENEMY__) { loadArkEnemyData(); return '<div class="ark-head"><h2>百科全书</h2><span class="arch-en">ENEMY ENCYCLOPEDIA</span></div><div class="ark-card">正在加载敌人图鉴数据…</div>'; }
@@ -5545,6 +5548,7 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
     var arkMedalOpen = t.closest("[data-ark-medal-open]"); if (arkMedalOpen) { openArkMedalModal(arkMedalOpen.getAttribute("data-ark-medal-open")); return; }
     if (t.closest("[data-ark-medal-close]")) { var amm = document.getElementById("ark-medal-modal"); if (amm) amm.hidden = true; return; }
     var arkMedalToggle = t.closest("[data-ark-medal-toggle]"); if (arkMedalToggle) { var key0 = arkMedalToggle.getAttribute("data-ark-medal-toggle"); var oo = arkMedalOwnedMap(); if (oo[key0]) delete oo[key0]; else oo[key0] = 1; arkMedalOwnedSave(oo); var am2 = document.getElementById("ark-medal-modal"); if (am2) am2.hidden = true; render("medals"); return; }
+    if (t.closest("[data-ark-items-refresh]")) { loadArkItemsData(true); try { showToast("正在刷新道具/家具数据…"); } catch (e) {} return; }
     var itTab = t.closest("[data-ark-items-tab]"); if (itTab) { A.itemsTab = itTab.getAttribute("data-ark-items-tab") === "furn" ? "furn" : "items"; A.itemsLimit = 80; render("items"); return; }
     if (t.closest("[data-ark-items-more]")) { A.itemsLimit = (Number(A.itemsLimit) || 80) + 80; render("items"); return; }
     var arkMedalGroup = t.closest("[data-ark-medal-group]"); if (arkMedalGroup) { A.medalGroup = arkMedalGroup.getAttribute("data-ark-medal-group") || "all"; render("medals"); return; }

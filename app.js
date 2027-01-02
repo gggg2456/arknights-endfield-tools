@@ -5057,12 +5057,7 @@
       '<p class="ark-note">技能图标与说明来自 官方资料 官方资料。</p></div>';
     m.hidden = false;
   }
-  function portalAuthHTML() {
-    if (!SITE_ACCOUNT_ENABLED) return "";
-    var acc = siteCurrentAccount();
-    if (acc) return '<div class="portal-auth-card is-in"><div class="portal-auth-main"><span class="portal-auth-kicker">SITE ACCOUNT</span><b>已登录：' + esc(acc.nick || acc.email) + '</b><p>登录状态在本机保留 30 天；可继续同步森空岛并查看完整内容。</p></div><div class="portal-auth-actions"><button class="btn-ghost" type="button" data-site-auth-open="logout">退出登录</button></div></div>';
-    return '<div class="portal-auth-card"><div class="portal-auth-main"><span class="portal-auth-kicker">SKLAND · FIRST STEP</span><b>森空岛同步 / 登录注册</b><p>首次使用可先扫码同步森空岛，直接读取你的干员、抽卡、卫戍协议与战争回响数据；站内账号用于 AI 积分、赞助记录等，可在需要时再注册。</p></div><div class="portal-auth-actions"><button class="btn portal-auth-btn" type="button" data-skland-action="start">森空岛同步</button><button class="btn portal-auth-btn" type="button" data-site-auth-open="login">登录</button><button class="btn portal-auth-btn" type="button" data-site-auth-open="register">注册账号</button></div></div>';
-  }
+  function portalAuthHTML() { return ""; }
   function updatePortalAuth() { var el = document.getElementById("portal-auth-slot"); if (el) el.innerHTML = portalAuthHTML(); }
   function siteShare(label) {
     var title = (label || "明日方舟 × 终末地 工具站") + " · 明日方舟 × 终末地工具站";
@@ -5180,12 +5175,11 @@
     } catch (e) {}
     bgmRefreshUI();
     var root = document.getElementById("portal-root"); if (!root) return;
-    root.innerHTML = '<div class="portal-hero"><span class="portal-kicker">ARKNIGHTS · ENDFIELD TOOLBOX</span><h1>明日方舟 × 明日方舟：终末地</h1><p>明日方舟 × 终末地双游戏工具站：终末地配队、帝江号自动排班、基建蓝图、据点升级、角色技能、百科全书、地图与战争回响；明日方舟基建计算、养成规划、公招、基建技能、关卡、剧情地图、插图册、皮肤、材料收益与卫戍协议。</p><div class="portal-share"><button class="btn-ghost" type="button" data-ef-share="主界面">分享本站</button></div></div><div id="portal-auth-slot">' + portalAuthHTML() + '</div>' +
+    root.innerHTML = '<div class="portal-hero"><span class="portal-kicker">ARKNIGHTS · ENDFIELD TOOLBOX</span><h1>明日方舟 × 明日方舟：终末地</h1><p>明日方舟 × 终末地双游戏工具站：终末地配队、帝江号自动排班、基建蓝图、据点升级、角色技能、百科全书、地图与战争回响；明日方舟基建计算、养成规划、公招、基建技能、关卡、剧情地图、插图册、皮肤、材料收益与卫戍协议。</p><div class="portal-share"><button class="btn-ghost" type="button" data-ef-share="主界面">分享本站</button></div></div>' +
       '<div class="portal-games">' +
         '<button class="portal-game-card is-ef" type="button" data-portal-game="endfield"><span class="portal-game-ico"><img src="images/game-endfield.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ENDFIELD</em><b>明日方舟：终末地</b><span>配队 / 帝江号自动排班 / 基建蓝图 / 据点升级 / 角色技能 / 百科全书 / 地图 / 战争回响</span><i>进入终末地 →</i></span></button>' +
         '<button class="portal-game-card is-ak" type="button" data-portal-game="arknights"><span class="portal-game-ico"><img src="images/game-arknights.png?v=3" alt="" width="56" height="56"></span><span class="portal-game-main"><em>ARKNIGHTS</em><b>明日方舟</b><span>基建排班 / 养成规划 / 公招 / 角色技能 / 关卡 / 泰拉纪年剧情地图 / 插图册 / 皮肤 / 材料收益 / 卫戍协议</span><i>进入明日方舟 →</i></span></button>' +
       '</div>' +
-      '<div class="portal-login-note"><b>账户说明：</b>支持「分开登录」：明日方舟与终末地各用不同森空岛账号，互不覆盖；也支持「结合共用」：两个游戏共用同一账号。可在侧栏账户区或登录弹窗里随时切换。</div>' +
       '<div class="portal-greet-lang" id="portal-greet-lang"></div>';
     refreshGreetUI();
     showCurrentBroadcastSoon();

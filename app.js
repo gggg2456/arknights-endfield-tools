@@ -3567,11 +3567,15 @@
       if (pwd.length < 6) { siteAuthError("密码至少 6 位"); return; }
       if (!agreeEl || !agreeEl.checked) { siteAuthError("请先勾选同意《服务条款》和《隐私政策》"); return; }
       siteAuthError("");
+      siteAuthPending = { email: email, nick: nick, pw: pwd, invite: invCode };
       showToast("正在发送验证码…");
       siteApi("/api/auth/register/request", { method: "POST", body: { email: email, nick: nick, password: pwd } }).then(function (r) {
-        if (!r.ok) { var em = r.j.error || "发送失败，请稍后重试"; if (r.j.code === "EMAIL_SEND_FAILED") em = "验证码邮件发送失败，请稍后重试或检查邮箱/发件配置"; siteAuthError(em); return; }
-        siteAuthPending = { email: email, nick: nick, pw: pwd, invite: invCode }; openSiteAuth("register"); showToast("验证码已发送，请查收邮箱");
-      }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
+        if (!r.ok) {
+          if (r.status === 0) { openSiteAuth("register"); siteAuthError("请求网络异常；如果邮箱已收到验证码，可直接在下方输入"); return; }
+          var em = r.j.error || "发送失败，请稍后重试"; if (r.j.code === "EMAIL_SEND_FAILED") em = "验证码邮件发送失败，请稍后重试或检查邮箱/发件配置"; siteAuthError(em); return;
+        }
+        openSiteAuth("register"); showToast("验证码已发送，请查收邮箱");
+      }).catch(function () { openSiteAuth("register"); siteAuthError("请求网络异常；如果邮箱已收到验证码，可直接在下方输入"); });
       return;
     }
     if (mode === "register-verify") {

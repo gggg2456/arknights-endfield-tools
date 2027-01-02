@@ -1273,10 +1273,10 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives"];
-  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals",
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "story"];
+  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story",
     inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
-  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地",
+  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", story: "剧情 · 终末地",
  inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
@@ -2036,6 +2036,7 @@
       if (target === "cc") renderEndfieldCCView();
       if (target === "archives") renderEndfieldArchivesView();
       if (target === "medals") renderEndfieldMedalsView();
+      if (target === "story") renderEndfieldStoryView();
     }, key);
   }
 
@@ -4349,6 +4350,22 @@
     var acc = sklandState.achieve || null; var list = acc && Array.isArray(acc.achieveMedals) ? acc.achieveMedals : (Array.isArray(acc && acc.medals) ? acc.medals : []);
     var keys = {}; list.forEach(function (m) { if (!m) return; ["achieveId", "id", "medalId", "name", "medalName", "title"].forEach(function (k) { var v = m[k]; if (v) keys[efMedalNorm(v)] = 1; }); });
     return { keys: keys, count: (acc && acc.count != null ? Number(acc.count) : list.length) || 0, has: list.length > 0 || !!acc };
+  }
+  function renderEndfieldStoryView() {
+    var root = document.getElementById("story-root"); if (!root) return;
+    var counts = [["任务", 408], ["主线任务", 95], ["角色纪事", 38], ["世界任务", 62], ["工业任务", 39], ["支线任务", 58], ["周常突袭", 6], ["活动任务", 37], ["其他任务", 73]];
+    var chapters = [["序章", 2], ["第一章", 30], ["第二章", 63]];
+    var phases = [["进程Ⅰ", 6], ["进程Ⅱ", 5], ["进程Ⅲ", 10], ["进程Ⅳ", 5], ["进程Ⅴ", 9], ["进程Ⅵ", 8], ["进程Ⅶ", 12], ["进程Ⅷ · 离渊", 8]];
+    var current = ["入丹青", "知兴衰", "见纵横", "洞我执", "着新墨", "自由开拓·十阶段", "自由开拓·十一阶段", "自由开拓·十二阶段"];
+    var html = '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ENDFIELD · STORY</span></div><p class="plan-note">终末地剧情专区：主线章节、任务进程、角色纪事与任务汇总；数据整理自终末地 Wiki 任务门户，点击可前往官方 Wiki 查看完整任务原文。</p>' +
+      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · STORY</span><h1>终末地剧情</h1><p>从序章到第二章，按主线章节与进程查看任务总览；任务、角色纪事、世界任务、工业任务、支线、周常与活动任务一页汇总。</p><div class="fz-hero-btns"><a class="fz-btn-gold" href="https://www.fz.wiki/wiki/%E4%BB%BB%E5%8A%A1" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看任务门户 ↗</a><a class="fz-btn-line" href="https://www.fz.wiki/wiki/PRTS%E8%AE%B0%E5%BD%95" target="_blank" rel="noopener noreferrer">PRTS 记录 ↗</a></div></div>' +
+      '<div class="fz-hero-side"><div class="fz-side-card fz-stats"><h3>任务总览</h3><div class="fz-stat-grid">' + counts.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></div>' +
+      '<section class="fz-section"><div class="fz-sec-head"><h2>主线章节 <small>CHAPTERS</small></h2></div><div class="fz-entry-grid">' + chapters.map(function (x) { return '<div class="fz-entry"><span class="fz-entry-ico">📖</span><b>' + esc(x[0]) + '</b><em>' + x[1] + ' 个任务</em></div>'; }).join("") + '</div></section>' +
+      '<section class="fz-section"><div class="fz-sec-head"><h2>任务进程 <small>PROGRESS</small></h2></div><div class="fz-entry-grid">' + phases.map(function (x) { return '<a class="fz-entry" href="https://www.fz.wiki/wiki/' + encodeURIComponent("任务") + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><span class="fz-entry-ico">◆</span><b>' + esc(x[0]) + '</b><em>' + x[1] + ' 个任务</em></a>'; }).join("") + '</div></section>' +
+      '<section class="fz-section"><div class="fz-sec-head"><h2>当前进程 Ⅷ · 离渊 <small>ACTIVE</small></h2></div><div class="fz-quick-list">' + current.map(function (name) { return '<div class="fz-quick-row"><b>' + esc(name) + '</b><span>进程Ⅷ · 离渊</span></div>'; }).join("") + '</div></section>' +
+      '<section class="fz-section"><div class="fz-sec-head"><h2>剧情资料入口 <small>STORY ARCHIVE</small></h2></div><div class="fz-quick-list"><a class="fz-quick-row" href="https://www.fz.wiki/wiki/%E4%BB%BB%E5%8A%A1" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b>任务门户 · 全部任务</b><span>fz.wiki ↗</span></a><a class="fz-quick-row" href="https://www.fz.wiki/wiki/PRTS%E8%AE%B0%E5%BD%95" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b>PRTS 记录</b><span>fz.wiki ↗</span></a><a class="fz-quick-row" href="https://www.fz.wiki/wiki/%E5%B9%B2%E5%91%98" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b>干员档案</b><span>fz.wiki ↗</span></a></div></section>' +
+      '<p class="ark-note">当前为任务与章节汇总；逐任务正文请点击 fz.wiki 任务门户查看。</p>';
+    root.innerHTML = html;
   }
   function renderEndfieldMedalsView() {
     var root = document.getElementById("medals-root"); if (!root) return;

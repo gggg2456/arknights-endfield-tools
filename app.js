@@ -1217,38 +1217,22 @@
     function finish() { if (done) return; done = true; clearTimeout(timer); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { if (next) next(); } catch (e) {} }, 240); }
     ov.addEventListener("click", finish);
   };
+  var OFFICIAL_EF_CUTSCENES = [
+    { bvid: "BV1dmJB6pExL", title: "《明日方舟：终末地》过场动画 - 但求本心", tag: "官方过场动画" },
+    { bvid: "BV1wD2KzxEMY", title: "《明日方舟：终末地》2.0「苍白的终结者」版本概念CG", tag: "官方概念CG" },
+    { bvid: "BV18z2MzrEcG", title: "《明日方舟：终末地》特别映像「罗德岛：新躯」", tag: "官方特别映像" }
+  ];
   window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ = function (next) {
     var old = document.getElementById("ef-story-cutscene"); if (old) old.remove();
-    var D = window.__ENDFIELD_STORY__ || { chapters: [] };
-    var scenes = [];
-    try {
-      (D.chapters || []).forEach(function (c) { (c.processes || []).forEach(function (pr) { (pr.quests || []).forEach(function (q) { scenes.push({ chapter: c.label || "", process: pr.name || "", name: q.name || "", desc: q.description || "" }); }); }); });
-      scenes = scenes.filter(function (x) { return x.desc || x.name; }).slice(0, 10);
-    } catch (e) {}
-    if (!scenes.length) scenes = [{ chapter: "序章", process: "", name: "终末地", desc: "管理员来到塔卫二，故事由此开始。" }];
-    var ov = document.createElement("div"); ov.id = "ef-story-cutscene"; ov.className = "story-cutscene is-long";
-    ov.innerHTML = '<div class="sc-grid"></div><div class="sc-scan"></div><div class="sc-letterbox top"></div><div class="sc-letterbox bottom"></div><div class="sc-actor"><img src="images/characters/Kay.png" alt="" onerror="this.style.display=\'none\'"><img src="images/characters/Mimino.png" alt="" onerror="this.style.display=\'none\'"></div><div class="sc-long-content"><span class="sc-kicker" id="sc-long-kicker">ENDFIELD · STORY</span><div class="sc-long-meta" id="sc-long-meta"></div><h1 id="sc-long-title"></h1><p id="sc-long-desc"></p></div><div class="sc-long-bottom"><span id="sc-long-count"></span><div class="sc-dots" id="sc-long-dots"></div><button class="sc-skip" type="button">跳过 ›</button></div>';
+    var isAuto = typeof next === "function";
+    var ov = document.createElement("div"); ov.id = "ef-story-cutscene"; ov.className = "story-cutscene official-cut";
+    var src = "https://player.bilibili.com/player.html?bvid=" + OFFICIAL_EF_CUTSCENES[0].bvid + "&page=1&autoplay=1&danmaku=0&high_quality=1";
+    ov.innerHTML = '<div class="official-cut-head"><span class="sc-kicker">ENDFIELD · OFFICIAL CUTSCENE</span><b>' + esc(OFFICIAL_EF_CUTSCENES[0].title) + '</b></div><div class="official-cut-frame"><iframe src="' + src + '" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe></div><div class="official-cut-foot"><span>官方 B 站视频 · 若未自动播放可点击画面播放</span><button class="sc-skip official-cut-enter" type="button">' + (isAuto ? "跳过并进入剧情 ›" : "关闭 ›") + '</button></div>';
     document.body.appendChild(ov);
-    var idx = 0, finished = false, typingTimer = null, sceneTimer = null, charIdx = 0, fullText = "";
-    function stopAll() { clearInterval(typingTimer); clearTimeout(sceneTimer); }
-    function finish() { if (finished) return; finished = true; stopAll(); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { if (next) next(); } catch (e) {} }, 280); }
-    function typeText(txt, el) {
-      charIdx = 0; fullText = txt || ""; el.textContent = ""; clearInterval(typingTimer);
-      typingTimer = setInterval(function () { charIdx++; el.textContent = fullText.slice(0, charIdx); if (charIdx >= fullText.length) clearInterval(typingTimer); }, 28);
-    }
-    function showScene(i) {
-      if (finished) return; idx = i; var sc = scenes[i % scenes.length];
-      document.getElementById("sc-long-meta").textContent = (sc.chapter + (sc.process ? " · " + sc.process : "")) || "终末地剧情";
-      document.getElementById("sc-long-title").textContent = sc.name || "";
-      document.getElementById("sc-long-count").textContent = (i + 1) + " / " + scenes.length;
-      var dots = document.getElementById("sc-long-dots"); dots.innerHTML = scenes.map(function (_, k) { return '<i class="' + (k === i ? "on" : k < i ? "done" : "") + '"></i>'; }).join("");
-      var desc = sc.desc || ""; if (desc.length > 180) desc = desc.slice(0, 180) + "…";
-      typeText(desc || "…", document.getElementById("sc-long-desc"));
-      var actor = ov.querySelector(".sc-actor"); if (actor) actor.classList.toggle("is-right", i % 2 === 1);
-      sceneTimer = setTimeout(function () { if (idx + 1 < scenes.length) showScene(idx + 1); else finish(); }, Math.min(5200, 1700 + Math.min(180, (desc || "").length) * 19));
-    }
-    ov.addEventListener("click", finish);
-    showScene(0);
+    var done = false;
+    function finish() { if (done) return; done = true; ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} if (isAuto) { try { next(); } catch (e) {} } }, 260); }
+    ov.querySelector(".official-cut-enter").addEventListener("click", function (e) { e.stopPropagation(); finish(); });
+    ov.addEventListener("click", function (e) { if (e.target === ov) finish(); });
   };
   window.__EF_SETUP_HERO__ = function () {
     var c = document.querySelector("#main > .view:not([hidden]) .fz-hero-canvas") || document.querySelector(".fz-hero-canvas"); if (!c || c.__bound) return; c.__bound = true;
@@ -4761,7 +4745,8 @@
     var stats = [["任务", allQ.length], ["主线", allQ.filter(function (x) { return (D.chapters || []).some(function (c) { return (c.processes || []).some(function (p) { return (p.quests || []).indexOf(x.q) >= 0; }); }); }).length], ["角色纪事", (D.chronicles || []).reduce(function (n, c) { return n + (c.quests || []).length; }, 0)], ["其他任务", (D.groups || []).reduce(function (n, g) { return n + (g.subgroups || []).reduce(function (m, s) { return m + (s.quests || []).length; }, 0); }, 0)]];
     root.innerHTML = '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ENDFIELD · STORY</span></div><p class="plan-note">终末地剧情任务汇总：主线章节、角色纪事、世界/工业/支线/周常/活动任务全部按 官方资料 任务门户整理，共 ' + allQ.length + ' 个任务；点击任务查看简介并跳转原页。</p>' +
       '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · STORY</span><h1>终末地剧情</h1><p>按章节、进程与任务类型汇总全部 ' + allQ.length + ' 个剧情任务；支持搜索。</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-ef-story-tab="chapters">主线章节</button><button class="fz-btn-line" type="button" data-ef-story-tab="flat">其他任务</button></div></div><div class="fz-hero-side"><div class="fz-side-card fz-stats"><h3>任务总览</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></div>' +
-      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-story-play="1">▶ 播放剧情过场</button><div class="story-tabs"><button class="btn-ghost' + (tab === "chapters" ? " is-active" : "") + '" type="button" data-ef-story-tab="chapters">主线章节</button><button class="btn-ghost' + (tab === "chronicles" ? " is-active" : "") + '" type="button" data-ef-story-tab="chronicles">角色纪事</button><button class="btn-ghost' + (tab === "flat" ? " is-active" : "") + '" type="button" data-ef-story-tab="flat">其他任务</button></div><input type="search" data-ef-story-q placeholder="搜索任务名称 / 描述…" value="' + esc(window.__EF_STORY_Q__ || "") + '"><span class="ark-muted">匹配 ' + matched + ' 个</span></div>' +
+      '<section class="fz-section story-official-videos"><div class="fz-sec-head"><h2>官方过场动画 <small>OFFICIAL CUTSCENE</small></h2><a class="fz-more-link" href="https://space.bilibili.com/1265652806" target="_blank" rel="noopener noreferrer">官方 B 站 ↗</a></div><div class="story-video-grid">' + OFFICIAL_EF_CUTSCENES.map(function (v) { return '<div class="story-video-card"><div class="story-video-frame"><iframe loading="lazy" src="https://player.bilibili.com/player.html?bvid=' + v.bvid + '&page=1&autoplay=0&danmaku=0&high_quality=1" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe></div><b>' + esc(v.title) + '</b><span>' + esc(v.tag) + '</span></div>'; }).join("") + '</div></section>' +
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-story-play="1">▶ 播放官方过场</button><div class="story-tabs"><button class="btn-ghost' + (tab === "chapters" ? " is-active" : "") + '" type="button" data-ef-story-tab="chapters">主线章节</button><button class="btn-ghost' + (tab === "chronicles" ? " is-active" : "") + '" type="button" data-ef-story-tab="chronicles">角色纪事</button><button class="btn-ghost' + (tab === "flat" ? " is-active" : "") + '" type="button" data-ef-story-tab="flat">其他任务</button></div><input type="search" data-ef-story-q placeholder="搜索任务名称 / 描述…" value="' + esc(window.__EF_STORY_Q__ || "") + '"><span class="ark-muted">匹配 ' + matched + ' 个</span></div>' +
       (body || '<div class="ark-card">没有匹配的剧情任务</div>') +
       '<p class="ark-note">数据来源：官方资料 任务门户（408 个任务：主线 95 / 角色纪事 38 / 世界 62 / 工业 39 / 支线 58 / 周常 6 / 活动 37 / 其他 73）。</p>';
   }

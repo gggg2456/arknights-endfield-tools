@@ -1478,7 +1478,7 @@
     if (!root) return;
     root.innerHTML = wikiHomeHTML("endfield");
     setTimeout(function () { try { window.__EF_SETUP_HERO__(); } catch (e) {} }, 30);
-    setTimeout(function () { try { if (!window.__EF_NEWS_LIVE_AT || Date.now() - window.__EF_NEWS_LIVE_AT > 300000) { window.__EF_NEWS_LIVE_AT = Date.now(); var sc = document.createElement("script"); sc.src = "endfield-news-data.js?t=" + Date.now(); sc.onload = function () { if (state.view === "home") { try { root.innerHTML = wikiHomeHTML("endfield"); window.__EF_SETUP_HERO__(); } catch (e) {} } }; document.body.appendChild(sc); } } catch (e) {} }, 400);
+    setTimeout(function () { try { if (!window.__EF_NEWS_LIVE_AT || Date.now() - window.__EF_NEWS_LIVE_AT > 300000) { window.__EF_NEWS_LIVE_AT = Date.now(); var sc = document.createElement("script"); sc.src = window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("endfield-news-data.js") : ("endfield-news-data.js?t=" + Date.now()); sc.onload = function () { if (state.view === "home") { try { root.innerHTML = wikiHomeHTML("endfield"); window.__EF_SETUP_HERO__(); } catch (e) {} } }; document.body.appendChild(sc); } } catch (e) {} }, 400);
     return;
     var data = state.data || {};
     var chars = data.characters || [];
@@ -1710,7 +1710,7 @@
     if (cb) efArkCbs.push(cb);
     if (efArkLoading) return;
     efArkLoading = true;
-    loadEfScript("arknights-data.js?v=20261225f").then(function () { return loadEfScript("arknights.js?v=20261226l"); }).then(function () {
+    loadEfScript(window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("arknights-data.js") : "arknights-data.js?v=20261225f").then(function () { return loadEfScript("arknights.js?v=20261226l"); }).then(function () {
       efArkLoading = false; var cbs = efArkCbs.slice(); efArkCbs = [];
       cbs.forEach(function (f) { try { f(); } catch (e) {} });
     }).catch(function () {
@@ -2607,7 +2607,7 @@
     if (bpLiveLoading) return;
     if (!force && Date.now() - bpLastLive < 60000) return;
     bpLiveLoading = true;
-    fetch("blueprints.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetch(window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("blueprints.json") : ("blueprints.json?t=" + Date.now()), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       bpLiveLoading = false; bpLastLive = Date.now();
       if (!Array.isArray(j) || !j.length) return;
       BLUEPRINT_LIST = j;
@@ -2646,7 +2646,7 @@
   function refreshGuidesLive(force) {
     if (guidesLiveBusy) return; if (!force && Date.now() - guidesLiveLast < 60000) return;
     guidesLiveBusy = true;
-    fetch("guides.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    fetch(window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("guides.json") : ("guides.json?t=" + Date.now()), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       guidesLiveBusy = false; guidesLiveLast = Date.now();
       if (!j) return; GUIDES_LIVE = j;
       if (Array.isArray(j.defense) && j.defense.length) ENDFIELD_DEFENSE_VIDEOS = j.defense;
@@ -2811,7 +2811,7 @@
   function bpLayoutLoadRefs() {
     if (window.__BP_LAYOUT_REFS__) return Promise.resolve(window.__BP_LAYOUT_REFS__);
     return new Promise(function (resolve, reject) {
-      var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "blueprint-layout-data.js?v=20270101a";
+      var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("blueprint-layout-data.js") : "blueprint-layout-data.js?v=20270101a";
       sc.onload = function () { resolve(window.__BP_LAYOUT_REFS__ || { refs: [] }); };
       sc.onerror = function () { reject(new Error("参考图数据加载失败")); };
       document.body.appendChild(sc);
@@ -4326,7 +4326,7 @@
   function voiceLoadData(cb) {
     if (window.__EF_VOICE_DATA__) { cb(); return; }
     if (voiceLoading) return; voiceLoading = true;
-    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-voice-data.js?v=20261226a";
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("arknights-voice-data.js") : "arknights-voice-data.js?v=20261226a";
     sc.onload = function () { voiceLoading = false; cb(); };
     sc.onerror = function () { voiceLoading = false; cb(); };
     document.body.appendChild(sc);
@@ -4445,7 +4445,7 @@
     var root = document.getElementById("outpost-root"); if (!root) return;
     var lv = outpostLevel || "all", sid = outpostSettlement || "all";
     var D = outpostData();
-    if (!D) { root.innerHTML = '<div class="ark-head"><h2>据点升级</h2><span class="arch-en">OUTPOST TRADING</span></div><div class="ark-card">正在加载据点资源数据…</div>'; var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "outpost-data.js?v=20261227a"; sc.onload = function () { renderOutpostView(); }; document.body.appendChild(sc); return; }
+    if (!D) { root.innerHTML = '<div class="ark-head"><h2>据点升级</h2><span class="arch-en">OUTPOST TRADING</span></div><div class="ark-card">正在加载据点资源数据…</div>'; var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("outpost-data.js") : "outpost-data.js?v=20261227a"; sc.onload = function () { renderOutpostView(); }; document.body.appendChild(sc); return; }
     var byId = {}; (D.outposts || []).forEach(function (o) { byId[o.id] = o; });
     var settlements = OUTPOST_SETTLEMENTS.filter(function (c) { return sid === "all" || c.id === sid; });
     var cards = [];
@@ -4481,7 +4481,7 @@
   function loadEncyclopediaData(force, cb) {
     if (window.__EF_ENCYCLOPEDIA__ && !force) { if (cb) cb(); return; }
     if (encyLoading) return; encyLoading = true;
-    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "endfield-encyclopedia-data.js?v=20261226c" + (force ? "&t=" + Date.now() : "");
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("endfield-encyclopedia-data.js") : ("endfield-encyclopedia-data.js?v=20261226c" + (force ? "&t=" + Date.now() : ""));
     sc.onload = function () { encyLoading = false; if (cb) cb(); else if (state.view === "encyclopedia") renderEncyclopediaView(); };
     sc.onerror = function () { encyLoading = false; if (state.view === "encyclopedia") renderEncyclopediaView(); };
     document.body.appendChild(sc);

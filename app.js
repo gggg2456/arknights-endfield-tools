@@ -1219,23 +1219,27 @@
     function finish() { if (done) return; done = true; clearTimeout(timer); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { if (next) next(); } catch (e) {} }, 240); }
     ov.addEventListener("click", finish);
   };
-  var OFFICIAL_EF_CUTSCENES = [
-    { bvid: "BV1dmJB6pExL", title: "《明日方舟：终末地》过场动画 - 但求本心", tag: "官方过场动画" },
-    { bvid: "BV1wD2KzxEMY", title: "《明日方舟：终末地》2.0「苍白的终结者」版本概念CG", tag: "官方概念CG" },
-    { bvid: "BV18z2MzrEcG", title: "《明日方舟：终末地》特别映像「罗德岛：新躯」", tag: "官方特别映像" }
-  ];
-  window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ = function (next) {
+  function efCutsceneList() { var D = window.__ENDFIELD_CUTSCENES__; return (D && D.items) || []; }
+  function efDefaultCutscene() {
+    var list = efCutsceneList(); if (!list.length) return null;
+    var p = list.find(function (x) { return x.name === "进程·冷启动"; }); if (p) return p;
+    var st = list.filter(function (x) { return (x.order || 0) >= 0 && x.kind === "story"; });
+    return st[0] || list[0];
+  }
+  window.__EF_PLAY_EF_CUTSCENE_VIDEO__ = function (item, next, isAuto) {
     var old = document.getElementById("ef-story-cutscene"); if (old) old.remove();
-    var isAuto = typeof next === "function";
-    var ov = document.createElement("div"); ov.id = "ef-story-cutscene"; ov.className = "story-cutscene official-cut";
-    var src = "https://player.bilibili.com/player.html?bvid=" + OFFICIAL_EF_CUTSCENES[0].bvid + "&page=1&autoplay=1&danmaku=0&high_quality=1";
-    ov.innerHTML = '<div class="official-cut-head"><span class="sc-kicker">ENDFIELD · OFFICIAL CUTSCENE</span><b>' + esc(OFFICIAL_EF_CUTSCENES[0].title) + '</b></div><div class="official-cut-frame"><iframe src="' + src + '" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe></div><div class="official-cut-foot"><span>官方 B 站视频 · 若未自动播放可点击画面播放</span><button class="sc-skip official-cut-enter" type="button">' + (isAuto ? "跳过并进入剧情 ›" : "关闭 ›") + '</button></div>';
+    if (!item) item = efDefaultCutscene(); if (!item) { if (typeof next === "function") next(); return; }
+    var ov = document.createElement("div"); ov.id = "ef-story-cutscene"; ov.className = "story-cutscene official-cut is-long-video";
+    var dur = item.duration ? Math.round(item.duration) + " 秒" : "";
+    ov.innerHTML = '<div class="official-cut-head"><span class="sc-kicker">ENDFIELD · OFFICIAL CUTSCENE</span><b>' + esc(item.name || "剧情过场动画") + '</b><span class="official-cut-meta">' + esc([item.chapter, item.episode, dur].filter(Boolean).join(" · ")) + '</span></div><div class="official-cut-frame official-video-frame"><video controls autoplay playsinline preload="metadata" src="' + esc(item.video || "") + '"></video></div><div class="official-cut-foot"><span>官方游戏内过场动画 · 来自官方 wiki 影片资料</span><button class="sc-skip official-cut-enter" type="button">' + (isAuto ? "跳过并进入剧情 ›" : "关闭 ›") + '</button></div>';
     document.body.appendChild(ov);
-    var done = false;
-    function finish() { if (done) return; done = true; ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} if (isAuto) { try { next(); } catch (e) {} } }, 260); }
+    var done = false, vid = ov.querySelector("video");
+    function finish() { if (done) return; done = true; try { if (vid) vid.pause(); } catch (e) {} ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} if (isAuto && typeof next === "function") { try { next(); } catch (e) {} } }, 260); }
     ov.querySelector(".official-cut-enter").addEventListener("click", function (e) { e.stopPropagation(); finish(); });
     ov.addEventListener("click", function (e) { if (e.target === ov) finish(); });
+    if (vid) vid.addEventListener("ended", finish);
   };
+  window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ = function (next) { window.__EF_PLAY_EF_CUTSCENE_VIDEO__(efDefaultCutscene(), next, typeof next === "function"); };
   window.__EF_SETUP_HERO__ = function () {
     var c = document.querySelector("#main > .view:not([hidden]) .fz-hero-canvas") || document.querySelector(".fz-hero-canvas"); if (!c || c.__bound) return; c.__bound = true;
     var ctx = c.getContext("2d"); var game = (c.getAttribute("data-hero-game") || document.body.dataset.game) === "arknights" ? "arknights" : "endfield";
@@ -4793,7 +4797,7 @@
     var stats = [["任务", allQ.length], ["主线", allQ.filter(function (x) { return (D.chapters || []).some(function (c) { return (c.processes || []).some(function (p) { return (p.quests || []).indexOf(x.q) >= 0; }); }); }).length], ["角色纪事", (D.chronicles || []).reduce(function (n, c) { return n + (c.quests || []).length; }, 0)], ["其他任务", (D.groups || []).reduce(function (n, g) { return n + (g.subgroups || []).reduce(function (m, s) { return m + (s.quests || []).length; }, 0); }, 0)]];
     root.innerHTML = '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ENDFIELD · STORY</span></div><p class="plan-note">终末地剧情任务汇总：主线章节、角色纪事、世界/工业/支线/周常/活动任务全部按 官方资料 任务门户整理，共 ' + allQ.length + ' 个任务；点击任务查看简介并跳转原页。</p>' +
       '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · STORY</span><h1>终末地剧情</h1><p>按章节、进程与任务类型汇总全部 ' + allQ.length + ' 个剧情任务；支持搜索。</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-ef-story-tab="chapters">主线章节</button><button class="fz-btn-line" type="button" data-ef-story-tab="flat">其他任务</button></div></div><div class="fz-hero-side"><div class="fz-side-card fz-stats"><h3>任务总览</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></div>' +
-      '<section class="fz-section story-official-videos"><div class="fz-sec-head"><h2>官方过场动画 <small>OFFICIAL CUTSCENE</small></h2><a class="fz-more-link" href="https://space.bilibili.com/1265652806" target="_blank" rel="noopener noreferrer">官方 B 站 ↗</a></div><div class="story-video-grid">' + OFFICIAL_EF_CUTSCENES.map(function (v) { return '<div class="story-video-card"><div class="story-video-frame"><iframe loading="lazy" src="https://player.bilibili.com/player.html?bvid=' + v.bvid + '&page=1&autoplay=0&danmaku=0&high_quality=1" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe></div><b>' + esc(v.title) + '</b><span>' + esc(v.tag) + '</span></div>'; }).join("") + '</div></section>' +
+      '<section class="fz-section story-official-videos"><div class="fz-sec-head"><h2>剧情过场动画 <small>OFFICIAL CUTSCENE · ' + efCutsceneList().length + '</small></h2><span class="fz-more-link">点击卡片播放</span></div><div class="ef-cut-grid">' + efCutsceneList().map(function (v) { return '<button class="ef-cut-card" type="button" data-ef-cutscene-id="' + esc(v.id) + '"><span class="ef-cut-play">▶</span><b>' + esc(v.name || "") + '</b><em>' + esc([v.chapter, v.episode, (v.duration ? Math.round(v.duration) + "s" : "")].filter(Boolean).join(" · ")) + '</em></button>'; }).join("") + '</div></section>' +
       '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-story-play="1">▶ 播放官方过场</button><div class="story-tabs"><button class="btn-ghost' + (tab === "chapters" ? " is-active" : "") + '" type="button" data-ef-story-tab="chapters">主线章节</button><button class="btn-ghost' + (tab === "chronicles" ? " is-active" : "") + '" type="button" data-ef-story-tab="chronicles">角色纪事</button><button class="btn-ghost' + (tab === "flat" ? " is-active" : "") + '" type="button" data-ef-story-tab="flat">其他任务</button></div><input type="search" data-ef-story-q placeholder="搜索任务名称 / 描述…" value="' + esc(window.__EF_STORY_Q__ || "") + '"><span class="ark-muted">匹配 ' + matched + ' 个</span></div>' +
       (body || '<div class="ark-card">没有匹配的剧情任务</div>') +
       '<p class="ark-note">数据来源：官方资料 任务门户（408 个任务：主线 95 / 角色纪事 38 / 世界 62 / 工业 39 / 支线 58 / 周常 6 / 活动 37 / 其他 73）。</p>';
@@ -5916,6 +5920,7 @@
     var pullBtn = t.closest("[data-ef-pull]"); if (pullBtn) { window.__EF_POOL_PULL__(Number(pullBtn.getAttribute("data-ef-pull")) || 1); if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-pull-reset]")) { efPoolSim.history = []; efPoolSim.total = 0; efPoolSim.pity = 0; efPoolSim.stats = { "6": 0, "5": 0, "4": 0, "3": 0 }; efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-story-play]")) { if (typeof window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ === "function") window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__(null); return; }
+    var cutCard = t.closest("[data-ef-cutscene-id]"); if (cutCard) { var cutId = cutCard.getAttribute("data-ef-cutscene-id"); var cutItem = efCutsceneList().filter(function (x) { return x.id === cutId; })[0]; if (cutItem) window.__EF_PLAY_EF_CUTSCENE_VIDEO__(cutItem, null, false); return; }
     var stq = t.closest("[data-ef-story-open]"); if (stq) { openEfStoryModal(stq); return; }
     if (t.closest("[data-ef-story-close]")) { var esm = document.getElementById("ef-story-modal"); if (esm) esm.hidden = true; return; }
     var sttab = t.closest("[data-ef-story-tab]"); if (sttab) { efStoryTab = sttab.getAttribute("data-ef-story-tab") || "chapters"; if (state.view === "story") renderEndfieldStoryView(); return; }

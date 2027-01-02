@@ -20,5 +20,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add ark-rhodes-dynamic-data.js
-          git diff --cached --quiet || git commit -m "自动更新罗德岛动态频道数据"
+          git diff --cached --quiet || git commit -m "自动更新罗德岛动态频道数据 [skip netlify]"
           git push

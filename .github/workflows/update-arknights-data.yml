@@ -34,6 +34,6 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add arknights-data.js arknights-packs-data.js arknights-gallery-data.js arknights-enemy-data.js endfield-encyclopedia-data.js arknights-story-data.js arknights-gallery-data.js arknights-acquire-data.js arknights-enemy-data.js endfield-encyclopedia-data.js arknights-story-data.js arknights-gallery-data.js arknights-acquire-data.js arknights-gallery-data.js
-            git commit -m "chore: auto-update Arknights data (PRTS + yituliu + gift packs)"
+            git commit -m "chore: auto-update Arknights data (PRTS + yituliu + gift packs) [skip netlify]"
             git push
           fi

@@ -20,5 +20,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add endfield-news-data.js
-          git diff --cached --quiet || git commit -m "自动更新终末地官方研发通讯与GIF"
+          git diff --cached --quiet || git commit -m "自动更新终末地官方研发通讯与GIF [skip netlify]"
           git push

@@ -52,5 +52,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data-version.json
-          git diff --cached --quiet || git commit -m "自动更新数据版本指纹"
+          git diff --cached --quiet || git commit -m "自动更新数据版本指纹 [skip netlify]"
           git push

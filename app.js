@@ -1143,15 +1143,112 @@
       '<div class="fz-footer">欢迎来到' + title + ' · 玩家社区维护的非官方工具站 · 游戏内容版权归鹰角网络所有</div></div>';
   }
   window.__EF_WIKI_HOME__ = wikiHomeHTML;
-  window.__EF_PLAY_STORY_CUTSCENE__ = function (game, next) {
-    var old = document.getElementById("ef-story-cutscene"); if (old) old.remove();
-    var isArk = game === "arknights";
-    var ov = document.createElement("div"); ov.id = "ef-story-cutscene"; ov.className = "story-cutscene " + (isArk ? "is-ark" : "is-ef"); ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
-    ov.innerHTML = '<div class="sc-grid"></div><div class="sc-scan"></div><div class="sc-content"><span class="sc-kicker">' + (isArk ? "ARKNIGHTS · STORY" : "ENDFIELD · STORY") + '</span><h1>' + (isArk ? "剧情档案" : "终末地剧情") + '</h1><div class="sc-line"></div><p>' + (isArk ? "外链网站 · 干员档案报道" : "主线章节 · 角色纪事 · 世界与活动任务") + '</p></div><button class="sc-skip" type="button">跳过 ›</button>';
+  var PAGE_INTRO = {
+    endfield: {
+      portal: ["双游戏工具站", "ARKNIGHTS × ENDFIELD", "终末地工具与明日方舟工具，从这里进入", "◈"],
+      home: ["终末地WIKI", "ENDFIELD ARCHIVE", "配队 · 基建蓝图 · 角色技能 · 百科全书", "◆"],
+      comps: ["配队归档", "COMPS", "查看与搭配干员队伍", "⚔"],
+      chars: ["全部干员", "OPERATORS", "角色资料 · 职业 · 星级", "✦"],
+      wiki: ["技能 Wiki", "SKILL WIKI", "帝江号技能与干员技能资料", "✧"],
+      blueprints: ["基建蓝图库", "BLUEPRINTS", "蓝图分享 · 导入 · 扫描", "▦"],
+      inventory: ["BOX & 库存", "INVENTORY", "已拥有干员与武器", "▣"],
+      riic: ["基建排班", "RIIC", "帝江号自动排班求解器", "◈"],
+      gacha: ["抽卡分析", "GACHA", "寻访记录与概率分析", "✧"],
+      fun: ["战争回响", "WAR ECHOES", "玩法数据与统计", "◆"],
+      map: ["地图", "MAP", "塔卫二资源与探索地图", "▧"],
+      music: ["音乐", "MUSIC", "终末地音乐试听", "♫"],
+      voice: ["角色语音", "VOICES", "中 / 日 / 英语音资料", "♬"],
+      medals: ["蚀刻章", "MEDALS", "蚀刻章收集与森空岛同步", "✪"],
+      outpost: ["据点升级", "OUTPOST", "据点建设与升级规划", "⌂"],
+      encyclopedia: ["百科全书", "ENCYCLOPEDIA", "物品 · 装备 · 敌人资料", "▤"],
+      charskills: ["角色技能", "CHARSKILLS", "角色完整战斗技能", "⚔"],
+      silhouette: ["角色剪影", "SILHOUETTE", "剪影识别与角色档案", "☗"],
+      version20: ["2.0 汇总", "VERSION 2.0", "新版本内容一览", "✦"],
+      cc: ["危机合约", "CONTINGENCY CONTRACT", "合约数据与音乐", "⚡"],
+      archives: ["档案库", "ARCHIVES", "干员档案与世界观资料", "▤"],
+      story: ["终末地剧情", "ENDFIELD STORY", "过场剧情 · 主线章节 · 任务", "▶"],
+      shop: ["商店", "SHOP", "源石交易所 · 采购中心 · 凭证", "▣"],
+      pool: ["卡池", "GACHA POOL", "卡池汇总与抽卡模拟", "✧"],
+      news: ["游戏动态", "GAME NEWS", "官方研发通讯与版本内容", "◈"]
+    },
+    arknights: {
+      portal: ["双游戏工具站", "ARKNIGHTS × ENDFIELD", "从这里选择游戏", "◈"],
+      home: ["明日方舟WIKI", "ARKNIGHTS ARCHIVE", "罗德岛档案与工具", "◆"],
+      charskills: ["干员技能", "OPERATORS", "干员与技能资料", "⚔"],
+      riic: ["基建排班", "RIIC", "罗德岛基建排班计算", "◈"],
+      grow: ["养成计算", "GROW", "材料与养成规划", "✦"],
+      check: ["账号体检", "CHECK", "账号与资源体检", "✧"],
+      cost: ["练卡建议", "COST", "干员养成优先级", "▤"],
+      mastery: ["专精规划", "MASTERY", "技能专精路线", "◆"],
+      recruit: ["公招计算", "RECRUIT", "公开招募标签计算", "▣"],
+      stages: ["关卡", "STAGES", "主线 · 活动 · 材料关卡", "▧"],
+      story: ["明日方舟剧情", "ARKNIGHTS STORY", "外链网站 · 干员档案报道", "▶"],
+      gallery: ["插图册", "GALLERY", "立绘与剧情插画", "▥"],
+      skins: ["皮肤", "SKINS", "时装图鉴", "♢"],
+      wiki: ["基建技能", "WIKI", "基建技能资料", "✧"],
+      encyclopedia: ["百科全书", "ENCYCLOPEDIA", "敌人与敌方图鉴", "▤"],
+      items: ["道具", "ITEMS & FURNITURE", "道具与家具资料", "▣"],
+      music: ["音乐", "MUSIC", "明日方舟音乐", "♫"],
+      voice: ["角色语音", "VOICES", "干员语音资料", "♬"],
+      medals: ["蚀刻章", "MEDALS", "蚀刻章图鉴", "✪"],
+      skland: ["森空岛同步", "SKLAND", "同步真实游戏数据", "◈"],
+      gacha: ["抽卡分析", "GACHA", "寻访记录分析", "✧"],
+      pull: ["攒抽计算器", "PULL PLANNER", "计算未来可攒抽数", "◆"],
+      mat: ["材料收益", "MATERIALS", "材料关卡收益", "▤"],
+      data: ["数据工具", "DATA TOOLS", "游戏数据与计算工具", "▣"],
+      cc: ["危机合约", "CONTINGENCY CONTRACT", "合约数据与音乐", "⚡"],
+      rogue: ["集成战略", "INTEGRATED STRATEGIES", "肉鸽主题与收藏品", "◆"],
+      fun: ["卫戍协议", "AUTO CHESS", "自走棋数据与阵容", "♟"]
+    }
+  };
+  function pageIntroData(game, view) {
+    var g = PAGE_INTRO[game] || PAGE_INTRO.endfield; var d = g[view] || [view, "PAGE", "页面加载中", "◆"];
+    return { title: d[0], kicker: d[1], sub: d[2], glyph: d[3] };
+  }
+  window.__EF_PLAY_STORY_CUTSCENE__ = function (game, next) { window.__EF_PLAY_PAGE_CUTSCENE__(game, "story", next); };
+  window.__EF_PLAY_PAGE_CUTSCENE__ = function (game, view, next) {
+    if (game === "endfield" && view === "story") { window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__(next); return; }
+    var d = pageIntroData(game, view); var isArk = game === "arknights";
+    var old = document.getElementById("ef-page-cutscene"); if (old) old.remove();
+    var ov = document.createElement("div"); ov.id = "ef-page-cutscene"; ov.className = "page-cutscene " + (isArk ? "is-ark" : "is-ef");
+    ov.innerHTML = '<div class="pc-grid"></div><div class="pc-scan"></div><div class="pc-glyph">' + esc(d.glyph) + '</div><div class="pc-content"><span class="pc-kicker">' + (isArk ? "ARKNIGHTS" : "ENDFIELD") + ' · ' + esc(d.kicker) + '</span><h1>' + esc(d.title) + '</h1><div class="pc-line"></div><p>' + esc(d.sub) + '</p></div><button class="sc-skip" type="button">跳过 ›</button><span class="pc-bar"></span>';
     document.body.appendChild(ov);
-    var done = false, timer = setTimeout(finish, 1800);
-    function finish() { if (done) return; done = true; clearTimeout(timer); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { next(); } catch (e) {} }, 260); }
+    var done = false; var timer = setTimeout(finish, 1350);
+    function finish() { if (done) return; done = true; clearTimeout(timer); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { if (next) next(); } catch (e) {} }, 240); }
     ov.addEventListener("click", finish);
+  };
+  window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ = function (next) {
+    var old = document.getElementById("ef-story-cutscene"); if (old) old.remove();
+    var D = window.__ENDFIELD_STORY__ || { chapters: [] };
+    var scenes = [];
+    try {
+      (D.chapters || []).forEach(function (c) { (c.processes || []).forEach(function (pr) { (pr.quests || []).forEach(function (q) { scenes.push({ chapter: c.label || "", process: pr.name || "", name: q.name || "", desc: q.description || "" }); }); }); });
+      scenes = scenes.filter(function (x) { return x.desc || x.name; }).slice(0, 10);
+    } catch (e) {}
+    if (!scenes.length) scenes = [{ chapter: "序章", process: "", name: "终末地", desc: "管理员来到塔卫二，故事由此开始。" }];
+    var ov = document.createElement("div"); ov.id = "ef-story-cutscene"; ov.className = "story-cutscene is-long";
+    ov.innerHTML = '<div class="sc-grid"></div><div class="sc-scan"></div><div class="sc-letterbox top"></div><div class="sc-letterbox bottom"></div><div class="sc-actor"><img src="images/characters/Kay.png" alt="" onerror="this.style.display=\'none\'"><img src="images/characters/Mimino.png" alt="" onerror="this.style.display=\'none\'"></div><div class="sc-long-content"><span class="sc-kicker" id="sc-long-kicker">ENDFIELD · STORY</span><div class="sc-long-meta" id="sc-long-meta"></div><h1 id="sc-long-title"></h1><p id="sc-long-desc"></p></div><div class="sc-long-bottom"><span id="sc-long-count"></span><div class="sc-dots" id="sc-long-dots"></div><button class="sc-skip" type="button">跳过 ›</button></div>';
+    document.body.appendChild(ov);
+    var idx = 0, finished = false, typingTimer = null, sceneTimer = null, charIdx = 0, fullText = "";
+    function stopAll() { clearInterval(typingTimer); clearTimeout(sceneTimer); }
+    function finish() { if (finished) return; finished = true; stopAll(); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { if (next) next(); } catch (e) {} }, 280); }
+    function typeText(txt, el) {
+      charIdx = 0; fullText = txt || ""; el.textContent = ""; clearInterval(typingTimer);
+      typingTimer = setInterval(function () { charIdx++; el.textContent = fullText.slice(0, charIdx); if (charIdx >= fullText.length) clearInterval(typingTimer); }, 28);
+    }
+    function showScene(i) {
+      if (finished) return; idx = i; var sc = scenes[i % scenes.length];
+      document.getElementById("sc-long-meta").textContent = (sc.chapter + (sc.process ? " · " + sc.process : "")) || "终末地剧情";
+      document.getElementById("sc-long-title").textContent = sc.name || "";
+      document.getElementById("sc-long-count").textContent = (i + 1) + " / " + scenes.length;
+      var dots = document.getElementById("sc-long-dots"); dots.innerHTML = scenes.map(function (_, k) { return '<i class="' + (k === i ? "on" : k < i ? "done" : "") + '"></i>'; }).join("");
+      var desc = sc.desc || ""; if (desc.length > 180) desc = desc.slice(0, 180) + "…";
+      typeText(desc || "…", document.getElementById("sc-long-desc"));
+      var actor = ov.querySelector(".sc-actor"); if (actor) actor.classList.toggle("is-right", i % 2 === 1);
+      sceneTimer = setTimeout(function () { if (idx + 1 < scenes.length) showScene(idx + 1); else finish(); }, Math.min(5200, 1700 + Math.min(180, (desc || "").length) * 19));
+    }
+    ov.addEventListener("click", finish);
+    showScene(0);
   };
   window.__EF_SETUP_HERO__ = function () {
     var c = document.querySelector("#main > .view:not([hidden]) .fz-hero-canvas") || document.querySelector(".fz-hero-canvas"); if (!c || c.__bound) return; c.__bound = true;
@@ -2194,10 +2291,6 @@
     try { var _sb = document.getElementById("admin-sidebar"), _ov = document.getElementById("nav-overlay"), _nt = document.getElementById("nav-toggle"); if (_sb) _sb.classList.remove("is-open"); if (_ov) _ov.classList.remove("is-open"); if (_nt) _nt.setAttribute("aria-expanded", "false"); document.body.classList.remove("nav-open"); } catch (e) {}
     var key = btn.getAttribute("data-nav");
     var target = btn.getAttribute("data-view");
-    if (target === "story" && state.view !== "story" && typeof window.__EF_PLAY_STORY_CUTSCENE__ === "function") {
-      if (btn.__skipStoryAnim) { btn.__skipStoryAnim = false; }
-      else { btn.__skipStoryAnim = true; window.__EF_PLAY_STORY_CUTSCENE__("endfield", function () { try { openNavItem(btn); } catch (e) {} }); return; }
-    }
     if (currentGame === "arknights") { if (window.__ARK_APP__) window.__ARK_APP__.show(); return; }
     if (!target || NAV_VIEWS.indexOf(target) < 0) return;
     if (target === "home") {
@@ -2274,6 +2367,10 @@
   window.__ARK_FUN_BGM_SYNC__ = arkWeiBgmSync;
   function switchView(next, after, navKey) {
     if (NAV_VIEWS.indexOf(next) < 0) return;
+    if (!window.__EF_PAGE_ANIM_BYPASS__ && next !== state.view && typeof window.__EF_PLAY_PAGE_CUTSCENE__ === "function") {
+      window.__EF_PLAY_PAGE_CUTSCENE__("endfield", next, function () { window.__EF_PAGE_ANIM_BYPASS__ = true; try { switchView(next, after, navKey); } finally { window.__EF_PAGE_ANIM_BYPASS__ = false; } });
+      return;
+    }
     if (next !== "portal") document.body.classList.remove("portal-home"); else { document.body.classList.add("portal-home"); try { var _hl2 = document.querySelector(".fz-head-logo"); if (_hl2) _hl2.innerHTML = "ARKNIGHTS × ENDFIELD <span>双游戏工具站</span>"; } catch (e) {} }
     if (state.view === next) { updateNav(navKey || NAV_FOR_VIEW[next] || "home"); if (after) after(); return; }
     if (next !== "voice") stopVoicePlayback();
@@ -4633,7 +4730,7 @@
     (D.groups || []).forEach(function (g) { (g.subgroups || []).forEach(function (sg) { (sg.quests || []).forEach(function (x) { allQ.push({ q: x, cat: g.label || "", sub: sg.label || "" }); }); }); });
     function hit(x) { return !q || ((x.name || "") + " " + (x.description || "") + " " + (x.title || "")).toLowerCase().indexOf(q) >= 0; }
     function questCard(x, cat, sub) {
-      return '<button class="ef-story-quest" type="button" data-ef-story-open="' + esc(x.title || x.name || "") + '" data-ef-story-name="' + esc(x.name || "") + '" data-ef-story-desc="' + esc(x.description || "") + '" data-ef-story-cat="' + esc(cat || "") + '" data-ef-story-sub="' + esc(sub || "") + '"><b>' + esc(x.name || "") + '</b>' + (x.description ? '<span>' + esc(String(x.description).slice(0, 80)) + '</span>' : '') + '</button>';
+      return '<button class="ef-story-quest" type="button" data-ef-story-open="' + esc(x.title || x.name || "") + '" data-ef-story-name="' + esc(x.name || "") + '" data-ef-story-desc="' + esc(x.description || "") + '" data-ef-story-cat="' + esc(cat || "") + '" data-ef-story-sub="' + esc(sub || "") + '"><b>' + esc(x.name || "") + '</b>' + (x.description ? '<span>' + esc(String(x.description).slice(0, 140)) + '</span>' : '') + '</button>';
     }
     var body = "";
     if (tab === "chapters") {
@@ -4664,7 +4761,7 @@
     var stats = [["任务", allQ.length], ["主线", allQ.filter(function (x) { return (D.chapters || []).some(function (c) { return (c.processes || []).some(function (p) { return (p.quests || []).indexOf(x.q) >= 0; }); }); }).length], ["角色纪事", (D.chronicles || []).reduce(function (n, c) { return n + (c.quests || []).length; }, 0)], ["其他任务", (D.groups || []).reduce(function (n, g) { return n + (g.subgroups || []).reduce(function (m, s) { return m + (s.quests || []).length; }, 0); }, 0)]];
     root.innerHTML = '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ENDFIELD · STORY</span></div><p class="plan-note">终末地剧情任务汇总：主线章节、角色纪事、世界/工业/支线/周常/活动任务全部按 官方资料 任务门户整理，共 ' + allQ.length + ' 个任务；点击任务查看简介并跳转原页。</p>' +
       '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · STORY</span><h1>终末地剧情</h1><p>按章节、进程与任务类型汇总全部 ' + allQ.length + ' 个剧情任务；支持搜索。</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-ef-story-tab="chapters">主线章节</button><button class="fz-btn-line" type="button" data-ef-story-tab="flat">其他任务</button></div></div><div class="fz-hero-side"><div class="fz-side-card fz-stats"><h3>任务总览</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></div>' +
-      '<div class="ark-toolbar"><div class="story-tabs"><button class="btn-ghost' + (tab === "chapters" ? " is-active" : "") + '" type="button" data-ef-story-tab="chapters">主线章节</button><button class="btn-ghost' + (tab === "chronicles" ? " is-active" : "") + '" type="button" data-ef-story-tab="chronicles">角色纪事</button><button class="btn-ghost' + (tab === "flat" ? " is-active" : "") + '" type="button" data-ef-story-tab="flat">其他任务</button></div><input type="search" data-ef-story-q placeholder="搜索任务名称 / 描述…" value="' + esc(window.__EF_STORY_Q__ || "") + '"><span class="ark-muted">匹配 ' + matched + ' 个</span></div>' +
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-story-play="1">▶ 播放剧情过场</button><div class="story-tabs"><button class="btn-ghost' + (tab === "chapters" ? " is-active" : "") + '" type="button" data-ef-story-tab="chapters">主线章节</button><button class="btn-ghost' + (tab === "chronicles" ? " is-active" : "") + '" type="button" data-ef-story-tab="chronicles">角色纪事</button><button class="btn-ghost' + (tab === "flat" ? " is-active" : "") + '" type="button" data-ef-story-tab="flat">其他任务</button></div><input type="search" data-ef-story-q placeholder="搜索任务名称 / 描述…" value="' + esc(window.__EF_STORY_Q__ || "") + '"><span class="ark-muted">匹配 ' + matched + ' 个</span></div>' +
       (body || '<div class="ark-card">没有匹配的剧情任务</div>') +
       '<p class="ark-note">数据来源：官方资料 任务门户（408 个任务：主线 95 / 角色纪事 38 / 世界 62 / 工业 39 / 支线 58 / 周常 6 / 活动 37 / 其他 73）。</p>';
   }
@@ -5785,6 +5882,7 @@
     var pfilter = t.closest("[data-ef-pool-filter]"); if (pfilter) { window.__EF_POOL_FILTER__ = pfilter.getAttribute("data-ef-pool-filter") || "all"; if (state.view === "pool") renderEndfieldPoolView(); return; }
     var pullBtn = t.closest("[data-ef-pull]"); if (pullBtn) { window.__EF_POOL_PULL__(Number(pullBtn.getAttribute("data-ef-pull")) || 1); if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-pull-reset]")) { efPoolSim.history = []; efPoolSim.total = 0; efPoolSim.pity = 0; efPoolSim.stats = { "6": 0, "5": 0, "4": 0, "3": 0 }; efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
+    if (t.closest("[data-ef-story-play]")) { if (typeof window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ === "function") window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__(null); return; }
     var stq = t.closest("[data-ef-story-open]"); if (stq) { openEfStoryModal(stq); return; }
     if (t.closest("[data-ef-story-close]")) { var esm = document.getElementById("ef-story-modal"); if (esm) esm.hidden = true; return; }
     var sttab = t.closest("[data-ef-story-tab]"); if (sttab) { efStoryTab = sttab.getAttribute("data-ef-story-tab") || "chapters"; if (state.view === "story") renderEndfieldStoryView(); return; }

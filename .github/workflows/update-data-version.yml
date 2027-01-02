@@ -33,6 +33,7 @@ on:
       - "ark-comic-data.js"
       - "endfield-comic-data.js"
       - "hero-models-data.js"
+      - "ark-rhodes-dynamic-data.js"
   workflow_dispatch:
 permissions:
   contents: write

@@ -2209,6 +2209,22 @@
       '<div class="gacha-sim-stats"><div><b>' + (arkGachaSim.total || 0) + '</b><span>累计抽数</span></div><div><b>' + (arkGachaSim.pity || 0) + ' / 99</b><span>距离 6★</span></div><div><b>' + (arkGachaSim.stats["6"] || 0) + '</b><span>6★</span></div><div><b>' + (arkGachaSim.stats["5"] || 0) + '</b><span>5★</span></div><div><b>' + (arkGachaSim.stats["4"] || 0) + '</b><span>4★</span></div></div>' +
       '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-gachapool-pull="1">抽 1 次</button><button class="btn-ghost" type="button" data-ark-gachapool-pull="10">十连</button><button class="btn-ghost" type="button" data-ark-gachapool-reset="1">重置模拟</button></div><div class="gacha-history">' + (hist || '<span class="ark-muted">暂无抽卡记录</span>') + '</div></div>';
   };
+  var arkRidcQ = "";
+  window.__ARK_RIDC_RENDER__ = function () { var root = document.getElementById("ark-root-ridc"); if (root) root.innerHTML = R.ridc(); };
+  R.ridc = function () {
+    arkRidcQ = String(window.__ARK_RIDC_Q__ || "");
+    var D = window.__ARK_RHODES_DYNAMIC__; if (!D || !(D.items || []).length) return '<div class="ark-head"><h2>罗德岛动态频道</h2><span class="arch-en">RHODES ISLAND · DYNAMIC</span></div><div class="ark-card">动态数据加载中…</div>';
+    var q = String(arkRidcQ || "").trim().toLowerCase();
+    var list = (D.items || []).filter(function (x) { if (!q) return true; return ((x.author || "") + " " + (x.text || "")).toLowerCase().indexOf(q) >= 0; });
+    var cards = list.map(function (x) {
+      var imgs = (x.images || []).map(function (u) { return '<img loading="lazy" src="' + esc(u) + '" alt="' + esc(x.author || "") + ' 的动态配图" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">'; }).join("");
+      return '<article class="ridc-card"><header class="ridc-card-head">' + (x.avatar ? '<img class="ridc-ava" loading="lazy" src="' + esc(x.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '') + '<div><b>' + esc(x.author || "罗德岛") + '</b><span>' + esc(x.type || "动态") + ' · 罗德岛动态频道</span></div></header><p class="ridc-text">' + esc(x.text || "").replace(/\n/g, "<br>") + '</p>' + (imgs ? '<div class="ridc-imgs">' + imgs + '</div>' : '') + '<footer class="ridc-foot">点击图片可放大查看</footer></article>';
+    }).join("");
+    return '<div class="ark-head"><h2>罗德岛动态频道</h2><span class="arch-en">RHODES ISLAND · DYNAMIC</span></div><p class="plan-note">收录《明日方舟》游戏内「罗德岛动态频道」全部干员日常动态：这里是专为干员们分享日常动态而设立的内部通讯频道，博士可以浏览并点赞干员们已发布的日常。当前共 ' + (D.items || []).length + ' 条。</p>' +
+      '<div class="ark-toolbar"><input type="search" data-ridc-q placeholder="搜索干员 / 动态内容…" value="' + esc(arkRidcQ) + '" autocomplete="off"><span class="ark-muted">匹配 ' + list.length + ' 条</span><a class="btn-ghost" href="' + esc(D.sourceUrl || "https://wiki.biligame.com/arknights/%E7%BD%97%E5%BE%B7%E5%B2%9B%E5%8A%A8%E6%80%81%E9%A2%91%E9%81%93") + '" target="_blank" rel="noopener noreferrer">前往 BWiki 原页 ↗</a></div>' +
+      '<div class="ridc-feed">' + (cards || '<div class="ark-card">没有匹配的动态</div>') + '</div>' +
+      '<p class="ark-note">内容来源：Bilibili Wiki「罗德岛动态频道」 · 共 ' + (D.items || []).length + ' 条；表情、配图与原频道一致。</p>';
+  };
   window.__ARK_COMIC_RENDER__ = function () { var root = document.getElementById("ark-root-comic"); if (!root) return; if (window.__EF_COMIC_RENDER_ROOT__) window.__EF_COMIC_RENDER_ROOT__("arknights"); };
   R.comic = function () { return (window.__EF_COMIC_HTML__ ? window.__EF_COMIC_HTML__("arknights") : '<div class="ark-card">漫画数据加载中…</div>'); };
   R.gacha = function () {
@@ -2247,7 +2263,7 @@
     ["riic", "基建计算器"], ["grow", "练卡建议"],
     ["check", "账号体检"], ["cost", "养成计算"], ["mastery", "专精规划"], ["recruit", "公招计算"],
     ["cc", "危机合约"], ["rogue", "集成战略"], ["wiki", "基建技能"], ["charskills", "角色技能"], ["stages", "关卡"], ["story", "剧情"], ["gallery", "插图册"], ["skins", "皮肤"], ["encyclopedia", "百科全书"], ["items", "道具"], ["music", "音乐"], ["fun", "卫戍协议"],
-    ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["gachapool", "卡池模拟"], ["comic", "123罗德岛"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"], ["medals", "蚀刻章"]
+    ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["gachapool", "卡池模拟"], ["comic", "123罗德岛"], ["ridc", "罗德岛动态"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"], ["medals", "蚀刻章"]
   ];
   function ensure() {
     var main = document.getElementById("main"); if (!main) return;
@@ -2260,6 +2276,7 @@
         '<div class="ark-nav-group">内容分类</div>' + ["charskills", "riic", "grow", "check", "cost", "mastery", "recruit", "stages", "story", "gallery", "skins", "wiki", "encyclopedia", "items", "music", "voice", "medals"].map(navBtn).join("") +
         '<div class="ark-nav-group">活动专区</div>' + ["cc", "rogue", "fun", "gachapool"].map(navBtn).join("") +
         '<div class="ark-nav-group">漫画</div>' + navBtn("comic") +
+        '<div class="ark-nav-group">频道</div>' + navBtn("ridc") +
         '<div class="ark-nav-group">账号与工具</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("");
       var siteNav = document.getElementById("site-nav"); if (siteNav && siteNav.parentNode) siteNav.parentNode.insertBefore(nav, siteNav.nextSibling); else (document.getElementById("admin-sidebar") || document.body).appendChild(nav);
     }

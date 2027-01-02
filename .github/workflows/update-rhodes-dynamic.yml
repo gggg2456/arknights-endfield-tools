@@ -1,0 +1,24 @@
+name: Update Rhodes Island dynamic channel
+on:
+  schedule:
+    - cron: "29 4 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Fetch Rhodes Island dynamic channel
+        run: node scripts/update-rhodes-dynamic.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ark-rhodes-dynamic-data.js
+          git diff --cached --quiet || git commit -m "自动更新罗德岛动态频道数据"
+          git push

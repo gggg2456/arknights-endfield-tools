@@ -8143,6 +8143,7 @@
   // pv-data-late-apply
   document.addEventListener("input", function (e) {
     if (e.target && e.target.matches && e.target.matches("[data-ef-video-q]")) { showEfVideoSuggestions(e.target.value); return; }
+    if (e.target && e.target.matches && e.target.matches("[data-ridc-q]")) { clearTimeout(window.__ARK_RIDC_T__); var rq = e.target.value; window.__ARK_RIDC_T__ = setTimeout(function () { if (typeof window.__ARK_RIDC_RENDER__ === "function") { window.__ARK_RIDC_Q__ = rq; window.__ARK_RIDC_RENDER__(); } }, 200); return; }
     if (e.target && e.target.matches && e.target.matches("[data-comic-q]")) { clearTimeout(window.__EF_COMIC_T__); var cq = e.target.value; window.__EF_COMIC_T__ = setTimeout(function () { efComicState.q = cq; efComicState.limit = 90; var isArkCur = document.body.dataset.game === "arknights"; if (window.__EF_COMIC_RENDER_ROOT__) window.__EF_COMIC_RENDER_ROOT__(isArkCur ? "arknights" : "endfield"); }, 200); return; }
     if (e.target && e.target.matches && e.target.matches("[data-ef-story-q]")) { clearTimeout(window.__EF_STORY_T__); var v = e.target.value; window.__EF_STORY_T__ = setTimeout(function () { window.__EF_STORY_Q__ = v; if (state.view === "story") renderEndfieldStoryView(); }, 200); return; }
     if (e.target && e.target.matches && e.target.matches("[data-ef-medal-q]")) { clearTimeout(window.__EF_MEDAL_T__); var v = e.target.value; window.__EF_MEDAL_T__ = setTimeout(function () { window.__EF_MEDAL_Q__ = v; if (state.view === "medals") renderEndfieldMedalsView(); }, 200); }

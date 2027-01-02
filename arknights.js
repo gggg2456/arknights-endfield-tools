@@ -2209,6 +2209,8 @@
       '<div class="gacha-sim-stats"><div><b>' + (arkGachaSim.total || 0) + '</b><span>累计抽数</span></div><div><b>' + (arkGachaSim.pity || 0) + ' / 99</b><span>距离 6★</span></div><div><b>' + (arkGachaSim.stats["6"] || 0) + '</b><span>6★</span></div><div><b>' + (arkGachaSim.stats["5"] || 0) + '</b><span>5★</span></div><div><b>' + (arkGachaSim.stats["4"] || 0) + '</b><span>4★</span></div></div>' +
       '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-gachapool-pull="1">抽 1 次</button><button class="btn-ghost" type="button" data-ark-gachapool-pull="10">十连</button><button class="btn-ghost" type="button" data-ark-gachapool-reset="1">重置模拟</button></div><div class="gacha-history">' + (hist || '<span class="ark-muted">暂无抽卡记录</span>') + '</div></div>';
   };
+  window.__ARK_COMIC_RENDER__ = function () { var root = document.getElementById("ark-root-comic"); if (!root) return; if (window.__EF_COMIC_RENDER_ROOT__) window.__EF_COMIC_RENDER_ROOT__("arknights"); };
+  R.comic = function () { return (window.__EF_COMIC_HTML__ ? window.__EF_COMIC_HTML__("arknights") : '<div class="ark-card">漫画数据加载中…</div>'); };
   R.gacha = function () {
     var br = window.__SKLAND_BRIDGE__; var logged = !!(br && br.loggedIn());
     var head = '<div class="ark-head"><h2>抽卡分析</h2><span class="arch-en">GACHA ANALYSIS</span></div><p class="plan-note">数据来自森空岛同步：统计六星数、出率、各卡池分布与当前保底进度；未登录时只显示登录提示。</p>';
@@ -2245,7 +2247,7 @@
     ["riic", "基建计算器"], ["grow", "练卡建议"],
     ["check", "账号体检"], ["cost", "养成计算"], ["mastery", "专精规划"], ["recruit", "公招计算"],
     ["cc", "危机合约"], ["rogue", "集成战略"], ["wiki", "基建技能"], ["charskills", "角色技能"], ["stages", "关卡"], ["story", "剧情"], ["gallery", "插图册"], ["skins", "皮肤"], ["encyclopedia", "百科全书"], ["items", "道具"], ["music", "音乐"], ["fun", "卫戍协议"],
-    ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["gachapool", "卡池模拟"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"], ["medals", "蚀刻章"]
+    ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["gachapool", "卡池模拟"], ["comic", "123罗德岛"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"], ["medals", "蚀刻章"]
   ];
   function ensure() {
     var main = document.getElementById("main"); if (!main) return;
@@ -2257,8 +2259,8 @@
       nav.innerHTML = '<div class="ark-nav-group">浏览</div>' + navBtn("home") +
         '<div class="ark-nav-group">内容分类</div>' + ["charskills", "riic", "grow", "check", "cost", "mastery", "recruit", "stages", "story", "gallery", "skins", "wiki", "encyclopedia", "items", "music", "voice", "medals"].map(navBtn).join("") +
         '<div class="ark-nav-group">活动专区</div>' + ["cc", "rogue", "fun", "gachapool"].map(navBtn).join("") +
-        '<div class="ark-nav-group">账号与工具</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("") +
-        '<div class="ark-nav-group">帮助</div><button class="nav-item" type="button" data-ai-open="1">' + nico("voice") + '阿米娅助理</button>';
+        '<div class="ark-nav-group">漫画</div>' + navBtn("comic") +
+        '<div class="ark-nav-group">账号与工具</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("");
       var siteNav = document.getElementById("site-nav"); if (siteNav && siteNav.parentNode) siteNav.parentNode.insertBefore(nav, siteNav.nextSibling); else (document.getElementById("admin-sidebar") || document.body).appendChild(nav);
     }
     VIEWS.forEach(function (v) {

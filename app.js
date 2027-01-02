@@ -1177,6 +1177,7 @@
       cc: ["危机合约", "CONTINGENCY CONTRACT", "合约数据与音乐", "⚡"],
       archives: ["档案库", "ARCHIVES", "干员档案与世界观资料", "▤"],
       video: ["影片", "ENDFIELD VIDEOS", "剧情过场 · 引导 · 演示影片", "▶"],
+      comic: ["加油吧！终末地", "ENDFIELD COMIC", "官方四格 · 塔卫二日常", "▣"],
       shop: ["商店", "SHOP", "源石交易所 · 采购中心 · 凭证", "▣"],
       pool: ["卡池", "GACHA POOL", "卡池汇总与抽卡模拟", "✧"],
       news: ["游戏动态", "GAME NEWS", "官方研发通讯与版本内容", "◈"]
@@ -1623,10 +1624,10 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "video", "shop", "pool", "news"];
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "video", "comic", "shop", "pool", "news"];
   var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", shop: "shop", pool: "pool", news: "news",
     inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
-  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", video: "影片 · 终末地", shop: "商店 · 终末地", pool: "卡池 · 终末地", news: "游戏动态 · 终末地",
+  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", video: "影片 · 终末地", comic: "加油吧！终末地 · 终末地", shop: "商店 · 终末地", pool: "卡池 · 终末地", news: "游戏动态 · 终末地",
  inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "战场回响 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
@@ -2400,6 +2401,7 @@
       if (target === "archives") renderEndfieldArchivesView();
       if (target === "medals") renderEndfieldMedalsView();
       if (target === "video") renderEndfieldVideosView();
+      if (target === "comic") renderEndfieldComicView();
       if (target === "shop") renderEndfieldShopView();
       if (target === "pool") renderEndfieldPoolView();
       if (target === "news") renderEndfieldNewsView();
@@ -4760,6 +4762,64 @@
       (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-video-more="1">加载更多（剩余 ' + (list.length - limit) + '）</button></div>' : '') +
       '<p class="ark-note">影片来源：fz.wiki 影片 · 共 ' + all.length + ' 段。</p>';
   }
+  var efComicState = { q: "", limit: 90 };
+  function efComicData(game) { return game === "arknights" ? window.__ARK_COMIC__ : window.__ENDFIELD_COMIC__; }
+  function efComicClean(s) { return String(s == null ? "" : s).replace(/[\u200b-\u200f\u202a-\u202e]/g, "").trim(); }
+  window.__EF_COMIC_HTML__ = function (game) {
+    var D = efComicData(game); if (!D) return '<div class="ark-card">漫画数据加载中…</div>';
+    var isArk = game === "arknights";
+    var eps = D.episodes || []; var total = eps.length; var q = efComicState.q.trim().toLowerCase();
+    var list = eps.map(function (e, i) { return { e: e, no: total - i }; }).filter(function (x) { if (!q) return true; return ((x.e.title || "") + " " + (x.e.shortTitle || "") + " 第" + x.no + "话").toLowerCase().indexOf(q) >= 0; });
+    var limit = Number(efComicState.limit) || 90; var shown = list.slice(0, limit);
+    var cards = shown.map(function (x) {
+      var idx = total - x.no; var d = x.e.displayTime ? new Date(x.e.displayTime * 1000) : null; var ds = d ? (d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")) : "";
+      return '<button class="comic-ep-card" type="button" data-comic-ep="' + idx + '" data-comic-game="' + game + '"><em>' + (isArk ? "第 " + x.no + " 话" : "第 " + x.no + " 话") + '</em><b>' + esc(efComicClean(x.e.shortTitle || x.e.title || "")) + '</b><span>' + esc(efComicClean(x.e.title || "")) + (ds ? " · " + esc(ds) : "") + '</span></button>';
+    }).join("");
+    var title = isArk ? "123罗德岛" : "加油吧！终末地";
+    var sub = isArk ? "123罗德岛！？" : "加油吧！终末地";
+    return '<div class="ark-head"><h2>' + esc(title) + '</h2><span class="arch-en">' + (isArk ? "123 RHODES ISLAND" : "GO! ENDFIELD") + '</span></div><p class="plan-note">' + esc(D.introduction || "") + ' 官方四格漫画，共 ' + total + ' 话；点击任意一话进入漫画阅读。</p>' +
+      '<div class="comic-banner"><div class="comic-cover"><img src="' + esc(D.cover || "") + '" alt="' + esc(sub) + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'"></div><div class="comic-meta"><span class="v20-tag">' + (isArk ? "官方漫画" : "官方四格") + '</span><h1>' + esc(sub) + '</h1><p>' + esc(D.subtitle || "") + '</p><p class="ark-note">作者：鹰角网络 · 共 ' + total + ' 话 · ' + (isArk ? "泰拉记事社" : "塔卫二记事社") + '</p><div class="comic-actions"><button class="fz-btn-gold" type="button" data-comic-ep="0" data-comic-game="' + game + '">开始阅读</button><a class="fz-btn-line" href="https://comic.hypergryph.com/' + (isArk ? "terra-historicus" : "talos-ii-historicus") + '/comic/' + esc(D.comicId || "") + '" target="_blank" rel="noopener noreferrer">前往官方漫画页 ↗</a></div></div></div>' +
+      '<div class="ark-toolbar"><input type="search" data-comic-q placeholder="搜索话数 / 标题…" value="' + esc(efComicState.q) + '" autocomplete="off"><span class="ark-muted">共 ' + list.length + ' 话</span></div>' +
+      '<div class="comic-grid">' + (cards || '<div class="ark-card">没有匹配的漫画</div>') + '</div>' +
+      (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-comic-more="1">加载更多（剩余 ' + (list.length - limit) + ' 话）</button></div>' : '');
+  };
+  function renderEndfieldComicView() {
+    var root = document.getElementById("comic-root"); if (!root) return;
+    efComicState.limit = efComicState.limit || 90;
+    root.innerHTML = window.__EF_COMIC_HTML__("endfield");
+  }
+  window.__EF_COMIC_RENDER_ROOT__ = function (game) { var isArk = game === "arknights"; var root = document.getElementById(isArk ? "ark-root-comic" : "comic-root"); if (!root) return; if (isArk) { efComicState.limit = efComicState.limit || 90; root.innerHTML = window.__EF_COMIC_HTML__("arknights"); } else renderEndfieldComicView(); };
+  window.__EF_COMIC_OPEN__ = function (game, idx) {
+    var D = efComicData(game); if (!D) return; var eps = D.episodes || []; var i = Math.max(0, Math.min(eps.length - 1, Number(idx) || 0)); var ep = eps[i]; if (!ep) return;
+    var old = document.getElementById("comic-reader"); if (old) old.remove();
+    var ov = document.createElement("div"); ov.id = "comic-reader"; ov.className = "comic-reader is-" + game;
+    var no = eps.length - i; var total = eps.length;
+    ov.innerHTML = '<div class="comic-reader-bar"><button class="comic-reader-close" type="button" data-comic-close="1">✕ 关闭</button><div class="comic-reader-title"><span>' + esc(game === "arknights" ? "123罗德岛！？" : "加油吧！终末地") + '</span><b>第 ' + no + ' 话 · ' + esc(efComicClean(ep.shortTitle || ep.title || "")) + '</b></div><div class="comic-reader-nav"><button class="btn-ghost" type="button" data-comic-prev="' + (i + 1) + '"' + (i + 1 >= total ? " disabled" : "") + '>‹ 上一话</button><button class="btn-ghost" type="button" data-comic-next="' + (i - 1) + '"' + (i - 1 < 0 ? " disabled" : "") + '>下一话 ›</button></div></div><div class="comic-reader-pages" data-comic-pages="1"><div class="comic-loading">正在加载漫画…</div></div>';
+    ov.setAttribute("data-comic-current", String(i)); ov.setAttribute("data-comic-game", game);
+    document.body.appendChild(ov); document.documentElement.classList.add("comic-open");
+    window.__EF_COMIC_LOAD_PAGES__(game, i);
+  };
+  window.__EF_COMIC_LOAD_PAGES__ = function (game, idx) {
+    var ov = document.getElementById("comic-reader"); if (!ov) return; var wrap = ov.querySelector("[data-comic-pages]"); if (!wrap) return;
+    var D = efComicData(game); var eps = (D && D.episodes) || []; var ep = eps[idx]; if (!ep) return;
+    var cid = D.comicId; var token = String(Date.now()) + Math.random(); wrap.__token = token;
+    wrap.innerHTML = '<div class="comic-loading">正在加载漫画…</div>';
+    fetch("/api/comic?id=" + encodeURIComponent(cid) + "&episode=" + encodeURIComponent(ep.cid)).then(function (r) { return r.json(); }).then(function (j) {
+      var data = j && j.data; if (!data || !Array.isArray(data.pageInfos)) throw new Error((j && j.msg) || "漫画信息读取失败");
+      var n = data.pageInfos.length; wrap.innerHTML = "";
+      var done = 0;
+      function addPage(p, n2) {
+        return fetch("/api/comic?id=" + encodeURIComponent(cid) + "&episode=" + encodeURIComponent(ep.cid) + "&page=" + (p + 1)).then(function (r) { return r.json(); }).then(function (pj) {
+          if (wrap.__token !== token) return;
+          var url = pj && pj.data && pj.data.url; if (!url) return;
+          var img = document.createElement("img"); img.className = "comic-page-img"; img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.src = url; img.alt = "第 " + (eps.length - idx) + " 话 第 " + (p + 1) + " 页";
+          wrap.appendChild(img); done++;
+        }).catch(function () {});
+      }
+      var ps = []; for (var p = 0; p < n; p++) ps.push(addPage(p, n));
+      Promise.all(ps).then(function () { if (wrap.__token === token && !wrap.querySelector("img")) wrap.innerHTML = '<div class="comic-loading">漫画图片加载失败，请稍后重试</div>'; });
+    }).catch(function (e) { if (wrap.__token === token) wrap.innerHTML = '<div class="comic-loading">' + esc((e && e.message) || "漫画加载失败") + '</div>'; });
+  };
   window.__EF_PLAY_GACHA_ANIM__ = function (game, banner, results, done) {
     var old = document.getElementById("gacha-anim"); if (old) old.remove();
     var isArk = game === "arknights"; var arr = results || [];
@@ -6015,6 +6075,11 @@
     var efVideoBtn = t.closest("[data-ef-video-id]"); if (efVideoBtn) { ev.preventDefault(); ev.stopPropagation(); var vidId = efVideoBtn.getAttribute("data-ef-video-id"); var V = window.__ENDFIELD_VIDEOS__; var vv = V && (V.items || []).filter(function (x) { return x.id === vidId; })[0]; if (vv) { var cutAudio = ""; try { var C = window.__ENDFIELD_CUTSCENES__; var cc = C && (C.items || []).filter(function (x) { return x.name === vv.name; })[0]; if (cc) cutAudio = cc.audio || ""; } catch (e) {} window.__EF_PLAY_EF_CUTSCENE_VIDEO__(Object.assign({}, vv, { audio: vv.audio || cutAudio }), null, false); } return; }
     var efVSearch = t.closest("[data-ef-video-search-btn]"); if (efVSearch) { var vqEl = document.querySelector("[data-ef-video-q]"); efVideoQ = vqEl ? vqEl.value : ""; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); return; }
     var efVSug = t.closest("[data-ef-video-suggest-id]"); if (efVSug) { ev.preventDefault(); ev.stopPropagation(); var svid = efVSug.getAttribute("data-ef-video-suggest-id"); var V2 = window.__ENDFIELD_VIDEOS__; var sv = V2 && (V2.items || []).filter(function (x) { return x.id === svid; })[0]; if (sv) { var sa = ""; try { var C2 = window.__ENDFIELD_CUTSCENES__; var c2 = C2 && (C2.items || []).filter(function (x) { return x.name === sv.name; })[0]; if (c2) sa = c2.audio || ""; } catch (e) {} window.__EF_PLAY_EF_CUTSCENE_VIDEO__(Object.assign({}, sv, { audio: sv.audio || sa }), null, false); } return; }
+    var comEp = t.closest("[data-comic-ep]"); if (comEp) { ev.preventDefault(); window.__EF_COMIC_OPEN__(comEp.getAttribute("data-comic-game") || "endfield", Number(comEp.getAttribute("data-comic-ep")) || 0); return; }
+    if (t.closest("[data-comic-close]")) { var cro = document.getElementById("comic-reader"); if (cro) cro.remove(); document.documentElement.classList.remove("comic-open"); return; }
+    var comPrev = t.closest("[data-comic-prev]"); if (comPrev && !comPrev.disabled) { var cg = (document.getElementById("comic-reader") || {}).getAttribute("data-comic-game") || "endfield"; window.__EF_COMIC_OPEN__(cg, Number(comPrev.getAttribute("data-comic-prev")) || 0); return; }
+    var comNext = t.closest("[data-comic-next]"); if (comNext && !comNext.disabled) { var cg2 = (document.getElementById("comic-reader") || {}).getAttribute("data-comic-game") || "endfield"; window.__EF_COMIC_OPEN__(cg2, Number(comNext.getAttribute("data-comic-next")) || 0); return; }
+    if (t.closest("[data-comic-more]")) { efComicState.limit = (Number(efComicState.limit) || 90) + 90; if (state.view === "comic") renderEndfieldComicView(); else if (window.__ARK_COMIC_RENDER__) window.__ARK_COMIC_RENDER__(); return; }
     var cutCard = t.closest("[data-ef-cutscene-id]"); if (cutCard) { ev.preventDefault(); ev.stopPropagation(); var cutId = cutCard.getAttribute("data-ef-cutscene-id"); var cutItem = efCutsceneList().filter(function (x) { return x.id === cutId; })[0]; if (cutItem) window.__EF_PLAY_EF_CUTSCENE_VIDEO__(cutItem, null, false); return; }
     var stq = t.closest("[data-ef-story-open]"); if (stq) { openEfStoryModal(stq); return; }
     if (t.closest("[data-ef-story-close]")) { var esm = document.getElementById("ef-story-modal"); if (esm) esm.hidden = true; return; }
@@ -7242,6 +7307,7 @@
     if (mc) { var cur = state.mapSource || "official"; var u = (EF_MAP_SOURCES[cur] || EF_MAP_SOURCES.official).url; try { navigator.clipboard.writeText(u).then(function () { showToast("已复制地图链接"); }, function () { showToast("复制失败，请手动复制链接"); }); } catch (er) { showToast("复制失败，请手动复制链接"); } return; }
   });
   document.addEventListener("keydown", function (e) { if (e.target && e.target.id === "ai-input" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); aiSend(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { var cro = document.getElementById("comic-reader"); if (cro) { cro.remove(); document.documentElement.classList.remove("comic-open"); } } });
   document.addEventListener("keydown", function (e) { if (e.target && e.target.matches && e.target.matches("[data-ef-video-q]") && e.key === "Enter") { e.preventDefault(); efVideoQ = e.target.value; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); } });
   document.addEventListener("click", function (e) { if (!e.target || !e.target.closest || !e.target.closest(".ef-video-search-wrap")) { var sb = document.getElementById("ef-video-suggest"); if (sb) sb.hidden = true; } }, true);
   document.addEventListener("pointermove", function (e) {
@@ -8083,6 +8149,7 @@
   // pv-data-late-apply
   document.addEventListener("input", function (e) {
     if (e.target && e.target.matches && e.target.matches("[data-ef-video-q]")) { showEfVideoSuggestions(e.target.value); return; }
+    if (e.target && e.target.matches && e.target.matches("[data-comic-q]")) { clearTimeout(window.__EF_COMIC_T__); var cq = e.target.value; window.__EF_COMIC_T__ = setTimeout(function () { efComicState.q = cq; efComicState.limit = 90; var isArkCur = document.body.dataset.game === "arknights"; if (window.__EF_COMIC_RENDER_ROOT__) window.__EF_COMIC_RENDER_ROOT__(isArkCur ? "arknights" : "endfield"); }, 200); return; }
     if (e.target && e.target.matches && e.target.matches("[data-ef-story-q]")) { clearTimeout(window.__EF_STORY_T__); var v = e.target.value; window.__EF_STORY_T__ = setTimeout(function () { window.__EF_STORY_Q__ = v; if (state.view === "story") renderEndfieldStoryView(); }, 200); return; }
     if (e.target && e.target.matches && e.target.matches("[data-ef-medal-q]")) { clearTimeout(window.__EF_MEDAL_T__); var v = e.target.value; window.__EF_MEDAL_T__ = setTimeout(function () { window.__EF_MEDAL_Q__ = v; if (state.view === "medals") renderEndfieldMedalsView(); }, 200); }
   });

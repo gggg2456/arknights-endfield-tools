@@ -4793,20 +4793,22 @@
   }
   function renderEndfieldShopView() {
     var root = document.getElementById("shop-root"); if (!root) return;
-    var shopLink = "https://www.官方资料/wiki/%E5%95%86%E5%BA%97";
     var groups = [
-      { name: "源石交易所", en: "ORIGINIUM EXCHANGE", desc: "源石充值档位与 MyCard 等充值车位入口；不同区服价格不同，以游戏内为准。", items: ["源石交易所 · CN / OS", "源石充值档位", "MyCard 充值车位"] },
-      { name: "采购中心", en: "PROCUREMENT CENTER", desc: "常驻兑换商店：信用商店、凭证交易所等。", items: ["信用商店", "高级凭证交易所", "通用凭证交易所", "采购中心常驻商品"] },
-      { name: "凭证交易所", en: "CERTIFICATE EXCHANGE", desc: "寻访凭证、干员寻访凭证及各类兑换凭证。", items: ["高级凭证区", "通用凭证区", "寻访凭证 / 干员寻访凭证"] },
-      { name: "协议通行证", en: "PROTOCOL PASS", desc: "通行证等级奖励与兑换内容。", items: ["协议通行证", "通行证等级奖励", "通行证兑换"] },
-      { name: "活动兑换商店", en: "EVENT SHOPS", desc: "限时活动兑换商店，随版本更新。", items: ["当前版本活动兑换", "签到 / 活动商店", "限时寻访凭证"] },
-      { name: "外观与收藏", en: "COSMETICS & COLLECTIBLES", desc: "时装、头饰、名片、收藏品、礼品与美食等商店。", items: ["时装商店", "头饰 / 名片", "收藏品商店", "礼品店 / 美食商店"] }
+      { name: "源石交易所", en: "ORIGINIUM EXCHANGE", desc: "源石充值、充值档位与充值车位入口；不同区服价格与支付方式以游戏内为准。", items: [["源石充值", "充值档位 / 首充 / 月卡"], ["源石交易所", "源石兑换与充值入口"], ["MyCard 充值车位", "第三方充值车位入口"], ["充值记录", "以游戏内支付记录为准"]] },
+      { name: "采购中心", en: "PROCUREMENT CENTER", desc: "日常采购与信用兑换区域，可使用游戏内货币兑换养成材料与道具。", items: [["信用商店", "信用点兑换"], ["高级凭证交易所", "高级凭证兑换"], ["通用凭证交易所", "通用凭证兑换"], ["采购中心常驻商品", "每日 / 每周刷新"]] },
+      { name: "凭证交易所", en: "CERTIFICATE EXCHANGE", desc: "各类寻访凭证与兑换凭证的获取和兑换说明，刷新周期以游戏内公告为准。", items: [["高级凭证区", "高级凭证兑换"], ["通用凭证区", "通用凭证兑换"], ["寻访凭证", "干员寻访凭证"], ["干员寻访凭证", "限定寻访凭证"]] },
+      { name: "协议通行证", en: "PROTOCOL PASS", desc: "通行证等级奖励、通行证兑换与通行证任务入口。", items: [["协议通行证", "通行证购买与进度"], ["通行证等级奖励", "等级奖励领取"], ["通行证兑换", "通行证兑换商店"], ["通行证任务", "每周 / 赛季任务"]] },
+      { name: "活动兑换商店", en: "EVENT SHOPS", desc: "随版本更新开放的限时活动兑换商店，请在活动结束前完成兑换。", items: [["当前版本活动兑换", "随版本更新"], ["签到 / 活动商店", "签到与活动奖励"], ["限时寻访凭证", "活动限定兑换"], ["活动复刻商店", "复刻活动兑换"]] },
+      { name: "外观与收藏", en: "COSMETICS & COLLECTIBLES", desc: "时装、头饰、名片、收藏品、礼品与美食等外观向商店内容。", items: [["时装商店", "干员时装"], ["头饰 / 名片", "外观装扮"], ["收藏品商店", "收藏与展示"], ["礼品店 / 美食商店", "礼品与料理"]] }
     ];
-    var cards = groups.map(function (g) { return '<section class="fz-side-card" style="margin-bottom:12px"><h3>' + esc(g.name) + ' <small style="font:9px var(--mono);color:#888;letter-spacing:.12em">' + esc(g.en) + '</small></h3><p class="ark-muted" style="font-size:11px;line-height:1.6;margin:0 0 8px">' + esc(g.desc) + '</p><div class="fz-quick-list">' + g.items.map(function (it) { return '<div class="fz-quick-row"><b>' + esc(it) + '</b><span>商店</span></div>'; }).join("") + '</div></section>'; }).join("");
-    root.innerHTML = '<div class="ark-head"><h2>商店</h2><span class="arch-en">ENDFIELD · SHOP</span></div><p class="plan-note">终末地商店汇总：按源石交易所、采购中心、凭证交易所、协议通行证、活动兑换、外观与收藏分类；具体价格与库存以游戏内为准，完整商品表请前往 官方资料 商店页。</p>' +
-      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · SHOP</span><h1>终末地商店</h1><p>源石充值、采购中心、凭证兑换、通行证与限时活动商店一页汇总。</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-home-go="shop">浏览商店分类</button></div></div><div class="fz-hero-side"><div class="fz-side-card"><h3>商店分类</h3><div class="fz-quick-list">' + groups.map(function (g) { return '<div class="fz-quick-row"><b>' + esc(g.name) + '</b><span>' + g.items.length + ' 项</span></div>'; }).join("") + '</div></div></div></div>' +
-      '<div class="fz-two-col"><div>' + cards.split('</section>').slice(0, 3).join('</section>') + '</section></div><div>' + cards.split('</section>').slice(3).join('</section>') + '</section></div></div>' +
-      '<p class="ark-note">本页为分类汇总；未公开或会变动的价格/库存不在本站写死。</p>';
+    var totalItems = groups.reduce(function (n, g) { return n + g.items.length; }, 0);
+    var cards = groups.map(function (g, gi) {
+      return '<section class="ark-card ef-shop-card"><div class="ef-shop-head"><div><span class="ef-shop-no">0' + (gi + 1) + '</span><h3>' + esc(g.name) + '</h3><em>' + esc(g.en) + '</em></div><span class="ef-shop-count">' + g.items.length + ' 项</span></div><p class="ark-muted ef-shop-desc">' + esc(g.desc) + '</p><ul class="ef-shop-list">' + g.items.map(function (it) { return '<li><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></li>'; }).join("") + '</ul></section>';
+    }).join("");
+    root.innerHTML = '<div class="ark-head"><h2>商店</h2><span class="arch-en">ENDFIELD · SHOP</span></div><p class="plan-note">终末地商店分类汇总：源石交易所、采购中心、凭证交易所、协议通行证、活动兑换、外观与收藏，共 ' + groups.length + ' 个分类 / ' + totalItems + ' 个入口；具体价格、库存与刷新时间以游戏内为准。</p>' +
+      '<div class="ef-shop-summary"><div><b>' + groups.length + '</b><span>商店分类</span></div><div><b>' + totalItems + '</b><span>内容入口</span></div><div><b>6</b><span>主要商店区域</span></div></div>' +
+      '<div class="ef-shop-grid">' + cards + '</div>' +
+      '<div class="ark-card ef-shop-tip"><b>说明</b><p class="ark-note">本页为分类与入口汇总，不写死会变动的价格、库存与活动时间；实际内容请以游戏内商店界面与官方公告为准。</p></div>';
   }
   var efStoryTab = "chapters";
   function efStoryQuestLink(q) { return "https://www.官方资料/wiki/" + encodeURI(String(q.title || q.name || "")); }

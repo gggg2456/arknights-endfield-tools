@@ -7572,7 +7572,11 @@ window.__ARK_GACHA_POOLS__ = {"source": "ArknightsGameResource gacha_table（当
     var st = list.filter(function (x) { return (x.order || 0) >= 0 && x.kind === "story"; });
     return st[0] || list[0];
   }
+  window.__EF_STOP_ALL_CUTSCENE_VIDEOS__ = function () {
+    try { document.querySelectorAll("#ef-story-cutscene video, #ef-story-cutscene iframe, .ef-cut-card video").forEach(function (v) { try { if (v.pause) v.pause(); if (v.tagName === "VIDEO") { v.removeAttribute("src"); v.load(); } } catch (e) {} }); } catch (e) {}
+  };
   window.__EF_PLAY_EF_CUTSCENE_VIDEO__ = function (item, next, isAuto) {
+    window.__EF_STOP_ALL_CUTSCENE_VIDEOS__();
     var old = document.getElementById("ef-story-cutscene"); if (old) old.remove();
     if (!item) item = efDefaultCutscene(); if (!item) { if (typeof next === "function") next(); return; }
     var ov = document.createElement("div"); ov.id = "ef-story-cutscene"; ov.className = "story-cutscene official-cut is-long-video";
@@ -7580,7 +7584,7 @@ window.__ARK_GACHA_POOLS__ = {"source": "ArknightsGameResource gacha_table（当
     ov.innerHTML = '<div class="official-cut-head"><span class="sc-kicker">ENDFIELD · OFFICIAL CUTSCENE</span><b>' + esc(item.name || "剧情过场动画") + '</b><span class="official-cut-meta">' + esc([item.chapter, item.episode, dur].filter(Boolean).join(" · ")) + '</span></div><div class="official-cut-frame official-video-frame"><video controls autoplay playsinline preload="metadata" src="' + esc(item.video || "") + '"></video></div><div class="official-cut-foot"><span>官方游戏内过场动画 · 来自官方 wiki 影片资料</span><button class="sc-skip official-cut-enter" type="button">' + (isAuto ? "跳过并进入剧情 ›" : "关闭 ›") + '</button></div>';
     document.body.appendChild(ov);
     var done = false, vid = ov.querySelector("video");
-    function finish() { if (done) return; done = true; try { if (vid) vid.pause(); } catch (e) {} ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} if (isAuto && typeof next === "function") { try { next(); } catch (e) {} } }, 260); }
+    function finish() { if (done) return; done = true; try { if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); } } catch (e) {} ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} if (isAuto && typeof next === "function") { try { next(); } catch (e) {} } }, 260); }
     ov.querySelector(".official-cut-enter").addEventListener("click", function (e) { e.stopPropagation(); finish(); });
     ov.addEventListener("click", function (e) { if (e.target === ov) finish(); });
     if (vid) vid.addEventListener("ended", finish);
@@ -12274,7 +12278,7 @@ window.__ARK_GACHA_POOLS__ = {"source": "ArknightsGameResource gacha_table（当
     var pullBtn = t.closest("[data-ef-pull]"); if (pullBtn) { var _pn = Number(pullBtn.getAttribute("data-ef-pull")) || 1; var _drawn = window.__EF_POOL_PULL__(_pn); var _curP = window.__EF_POOL_CURRENT__ || {}; if (typeof window.__EF_PLAY_GACHA_ANIM__ === "function" && _drawn) { window.__EF_PLAY_GACHA_ANIM__("endfield", { name: _curP.name || "终末地卡池", up: _curP.upNames || "", image: _curP.backgroundUrl || "", icon: _curP.iconUrl || "" }, _drawn, function () { if (state.view === "pool") renderEndfieldPoolView(); }); } else if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-pull-reset]")) { efPoolSim.history = []; efPoolSim.total = 0; efPoolSim.pity = 0; efPoolSim.stats = { "6": 0, "5": 0, "4": 0, "3": 0 }; efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-story-play]")) { if (typeof window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ === "function") window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__(null); return; }
-    var cutCard = t.closest("[data-ef-cutscene-id]"); if (cutCard) { var cutId = cutCard.getAttribute("data-ef-cutscene-id"); var cutItem = efCutsceneList().filter(function (x) { return x.id === cutId; })[0]; if (cutItem) window.__EF_PLAY_EF_CUTSCENE_VIDEO__(cutItem, null, false); return; }
+    var cutCard = t.closest("[data-ef-cutscene-id]"); if (cutCard) { ev.preventDefault(); ev.stopPropagation(); var cutId = cutCard.getAttribute("data-ef-cutscene-id"); var cutItem = efCutsceneList().filter(function (x) { return x.id === cutId; })[0]; if (cutItem) window.__EF_PLAY_EF_CUTSCENE_VIDEO__(cutItem, null, false); return; }
     var stq = t.closest("[data-ef-story-open]"); if (stq) { openEfStoryModal(stq); return; }
     if (t.closest("[data-ef-story-close]")) { var esm = document.getElementById("ef-story-modal"); if (esm) esm.hidden = true; return; }
     var sttab = t.closest("[data-ef-story-tab]"); if (sttab) { efStoryTab = sttab.getAttribute("data-ef-story-tab") || "chapters"; if (state.view === "story") renderEndfieldStoryView(); return; }

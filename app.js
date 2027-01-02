@@ -5890,6 +5890,8 @@
     if (homeStyle) { openComps(homeStyle.getAttribute("data-home-style")); return; }
     if (t.closest("[data-settings-open]")) { openSettingsModal(); return; }
     if (t.closest("[data-settings-close]")) { var stm = document.getElementById("settings-modal"); if (stm) stm.hidden = true; return; }
+    if (t.closest("[data-download-app]")) { downloadAppZip(); return; }
+    if (t.closest("[data-dl-tip-close]")) { var tipEl = document.getElementById("fz-dl-tip"); if (tipEl) tipEl.remove(); try { localStorage.setItem("ef_dl_prompt_dismissed_v1", "1"); } catch (e) {} return; }
     var stAi = t.closest("[data-settings-ai-fab]"); if (stAi) { try { localStorage.setItem("ef_ai_fab_enabled_v1", stAi.getAttribute("data-settings-ai-fab") === "off" ? "0" : "1"); } catch (e) {} applyAiFabPref(); openSettingsModal(); return; }
     var stTheme = t.closest("[data-settings-theme]"); if (stTheme) { try { localStorage.setItem("ef_theme", stTheme.getAttribute("data-settings-theme")); } catch (e) {} if (typeof applyTheme === "function") applyTheme(); openSettingsModal(); return; }
     var stUiLang = t.closest("[data-settings-ui-lang]"); if (stUiLang) { try { localStorage.setItem("ef_ui_lang_v1", stUiLang.getAttribute("data-settings-ui-lang") === "en" ? "en" : "zh"); } catch (e) {} applyUiLang(true); openSettingsModal(); return; }
@@ -7249,6 +7251,9 @@
     var meta = document.querySelector('meta[name="color-scheme"]'); if (meta) meta.setAttribute("content", "dark light");
     var btn = document.getElementById("theme-toggle");
     if (btn) btn.textContent = pref === "auto" ? ("🖥 跟随系统 · " + (dark ? "夜光" : "白光")) : (pref === "light" ? "☀️ 白光" : "🌙 夜光");
+    var fb = document.getElementById("fz-theme-btn");
+    if (fb) fb.textContent = pref === "auto" ? ("🖥 跟随系统 · " + (dark ? "夜" : "日")) : (pref === "light" ? "☀️ 日间" : "🌙 夜间");
+    var db = document.getElementById("fz-download-btn"); if (db) db.title = "下载 App（GitHub 压缩包）";
   }
   function cycleTheme() {
     var order = ["auto", "light", "dark"]; var p = themePref(); var next = order[(order.indexOf(p) + 1) % order.length];
@@ -7256,8 +7261,48 @@
     applyTheme();
   }
   if (themeMq && themeMq.addEventListener) themeMq.addEventListener("change", function () { if (themePref() === "auto") applyTheme(); });
-  document.addEventListener("click", function (e) { var t = e.target; if (t && t.closest && t.closest("[data-theme-toggle]")) { cycleTheme(); } });
-  applyTheme();
+  function cycleThemeAnimated(trigger) {
+    var order = ["auto", "light", "dark"]; var p = themePref(); var next = order[(order.indexOf(p) + 1) % order.length];
+    var btn = (trigger && trigger.closest) ? trigger.closest("[data-theme-toggle]") : null;
+    var r = btn ? btn.getBoundingClientRect() : { left: window.innerWidth - 60, top: 30, width: 30, height: 30 };
+    var x = r.left + r.width / 2, y = r.top + r.height / 2;
+    var maxR = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) + 4);
+    var root = document.documentElement;
+    root.style.setProperty("--theme-x", x + "px"); root.style.setProperty("--theme-y", y + "px"); root.style.setProperty("--theme-r", maxR + "px");
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var applyNext = function () { try { localStorage.setItem(THEME_KEY, next); } catch (e) {} applyTheme(); };
+    if (document.startViewTransition && !reduced) {
+      try { document.startViewTransition(applyNext); return; } catch (e) {}
+    }
+    if (reduced) { applyNext(); return; }
+    var darkNext = next === "dark" || (next === "auto" && themeMq && themeMq.matches);
+    var ov = document.createElement("div"); ov.className = "theme-ripple";
+    ov.style.background = darkNext ? "#181818" : "#f2f3f5";
+    ov.style.setProperty("--rx", x + "px"); ov.style.setProperty("--ry", y + "px"); ov.style.setProperty("--rr", maxR + "px");
+    document.body.appendChild(ov);
+    requestAnimationFrame(function () { ov.classList.add("is-open"); });
+    setTimeout(function () { applyNext(); try { ov.remove(); } catch (e) {} }, 560);
+  }
+  document.addEventListener("click", function (e) { var t = e.target; if (t && t.closest && t.closest("[data-theme-toggle]")) { cycleThemeAnimated(t); return; } });
+  // 下载 App / 长时间停留提示
+  function downloadAppZip() {
+    try {
+      var a = document.createElement("a"); a.href = "https://github.com/gggg2456/arknights-endfield-tools/archive/refs/heads/main.zip"; a.download = "arknights-endfield-tools-main.zip"; document.body.appendChild(a); a.click(); setTimeout(function () { try { a.remove(); } catch (e) {} }, 500);
+      var tip = document.getElementById("fz-dl-tip"); if (tip) tip.remove();
+      try { localStorage.setItem("ef_dl_prompt_dismissed_v1", "1"); } catch (e) {}
+      if (typeof showToast === "function") showToast("正在下载 GitHub 压缩包…");
+    } catch (e) {}
+  }
+  window.__EF_DOWNLOAD_APP__ = downloadAppZip;
+  function showDownloadPrompt() {
+    if (document.getElementById("fz-dl-tip")) return;
+    try { if (localStorage.getItem("ef_dl_prompt_dismissed_v1") === "1") return; } catch (e) {}
+    var t = document.createElement("div"); t.id = "fz-dl-tip"; t.className = "fz-dl-tip";
+    t.innerHTML = '<div class="fz-dl-tip-ico">⬇</div><div class="fz-dl-tip-txt"><b>下载 App 体验更流畅</b><span>支持离线查看，下载 GitHub 压缩包即可</span></div><button type="button" class="fz-dl-tip-go" data-download-app="1">下载 App</button><button type="button" class="fz-dl-tip-x" data-dl-tip-close="1" aria-label="关闭">×</button>';
+    document.body.appendChild(t);
+  }
+  window.__EF_SHOW_DL_PROMPT__ = showDownloadPrompt;
+  setTimeout(function () { try { if (location.protocol !== "file:") showDownloadPrompt(); } catch (e) {} }, 60000);
   /* ---------- 启动 ---------- */
   function showBootError(err) {
     var box = $("#boot-error");

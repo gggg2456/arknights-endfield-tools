@@ -2171,6 +2171,42 @@
       : '<div class="ark-card"><b>尚未同步森空岛</b><p class="ark-note">同步后可读取账号基础信息、干员与武器 Box、基建设施、抽卡记录等数据；也可继续使用本地 Box / 文件导入。本站不会要求鹰角账号密码或短信验证码。</p><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-login>森空岛同步</button></div></div>';
     return '<div class="ark-head"><h2>森空岛同步</h2><span class="arch-en">SKLAND SYNC</span></div><p class="plan-note">森空岛扫码或凭证授权入口：凭证仅用于同步和展示你的游戏数据，请勿通过聊天、Issue 或公开渠道发送。</p>' + body;
   };
+  var arkGachaSim = { pool: "", total: 0, pity: 0, stats: { "6": 0, "5": 0, "4": 0, "3": 0 }, history: [] };
+  try { var _ags = JSON.parse(localStorage.getItem("ark_gacha_sim_v1") || "null"); if (_ags && typeof _ags === "object") arkGachaSim = Object.assign(arkGachaSim, _ags); } catch (e) {}
+  function arkGachaSimSave() { try { localStorage.setItem("ark_gacha_sim_v1", JSON.stringify(arkGachaSim)); } catch (e) {} }
+  function arkGachaSimCur() {
+    var D = window.__ARK_GACHA_POOLS__ || { banners: [] }; var list = D.banners || [];
+    if (!list.length) return null;
+    if (!arkGachaSim.pool || !list.some(function (b) { return b.id === arkGachaSim.pool; })) arkGachaSim.pool = list[0].id;
+    return list.filter(function (b) { return b.id === arkGachaSim.pool; })[0] || list[0];
+  }
+  window.__ARK_GACHA_PULL__ = function (n) {
+    var D = window.__ARK_GACHA_POOLS__ || { banners: [], fiveStars: [] }; var cur = arkGachaSimCur(); if (!cur) return [];
+    var drawn = []; arkGachaSim.stats = arkGachaSim.stats || { "6": 0, "5": 0, "4": 0, "3": 0 };
+    for (var i = 0; i < n; i++) {
+      arkGachaSim.total = (arkGachaSim.total || 0) + 1; arkGachaSim.pity = (arkGachaSim.pity || 0) + 1;
+      var rate = 2; if (arkGachaSim.pity > 50) rate = 2 + (arkGachaSim.pity - 50) * 2; if (arkGachaSim.pity >= 99) rate = 100;
+      var roll = Math.random() * 100, r = 3, name = "3★干员", avatar = "";
+      if (roll < rate) { r = 6; arkGachaSim.pity = 0; var six = cur.sixStars && cur.sixStars.length ? cur.sixStars : [{ name: "6★干员", avatar: "" }]; var pick6 = six[Math.floor(Math.random() * six.length)]; name = pick6.name; avatar = pick6.avatar || ""; }
+      else if (roll < rate + 8) { r = 5; var five = D.fiveStars || []; if (five.length) { var p5 = five[Math.floor(Math.random() * five.length)]; name = p5.name; avatar = p5.avatar || ""; } else name = "5★干员"; }
+      else if (roll < rate + 58) { r = 4; name = "4★干员"; } else { r = 3; name = "3★干员"; }
+      arkGachaSim.stats[String(r)] = (arkGachaSim.stats[String(r)] || 0) + 1;
+      var entry = { r: r, name: name, avatar: avatar };
+      drawn.push(entry); (arkGachaSim.history || (arkGachaSim.history = [])).unshift({ r: r, name: name, avatar: avatar, ts: Date.now() });
+    }
+    arkGachaSim.history = (arkGachaSim.history || []).slice(0, 120); arkGachaSimSave(); return drawn;
+  };
+  R.gachapool = function () {
+    var D = window.__ARK_GACHA_POOLS__; if (!D || !(D.banners || []).length) return '<div class="ark-head"><h2>卡池模拟</h2><span class="arch-en">ARKNIGHTS · GACHA</span></div><div class="ark-card">当前卡池数据加载中…</div>';
+    var cur = arkGachaSimCur(); var banners = D.banners || [];
+    var hist = (arkGachaSim.history || []).slice(0, 60).map(function (h) { return '<span class="gacha-pill r' + (h.r || 3) + '">' + esc(h.name || "") + ' ' + (h.r || 3) + '★</span>'; }).join("");
+    var sixCards = (cur.sixStars || []).slice(0, 10).map(function (o) { return '<span class="ark-ga-up"><img src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt="" onerror="this.style.display=\'none\'"><b>' + esc(o.name) + '</b></span>'; }).join("");
+    return '<div class="ark-head"><h2>卡池模拟</h2><span class="arch-en">ARKNIGHTS · GACHA</span></div><p class="plan-note">明日方舟当前开放卡池与抽卡模拟：卡池来自官方 gacha_table，默认展示当期「' + esc(cur.name) + '」；抽卡动画为官方卡池风格模拟，概率为官方标准（6★ 2% / 5★ 8% / 4★ 50% / 3★ 40%，50 抽后递增）。</p>' +
+      '<div class="ark-toolbar"><select data-ark-gachapool-select>' + banners.map(function (b) { return '<option value="' + esc(b.id) + '"' + (b.id === cur.id ? " selected" : "") + '>' + esc(b.name) + '（' + esc(b.open) + ' ~ ' + esc(b.close) + '）</option>'; }).join("") + '</select><span class="ark-muted">当前卡池：' + esc(cur.name) + '</span></div>' +
+      '<div class="fz-side-card gacha-sim"><div class="ark-ga-banner">' + (cur.sixStars && cur.sixStars[0] ? '<img src="' + esc(arkAssetUrl(cur.sixStars[0].avatar || "")) + '" alt="">' : '') + '<div><b>' + esc(cur.name) + '</b><span>当期 UP 干员</span><div class="ark-ga-ups">' + sixCards + '</div></div></div>' +
+      '<div class="gacha-sim-stats"><div><b>' + (arkGachaSim.total || 0) + '</b><span>累计抽数</span></div><div><b>' + (arkGachaSim.pity || 0) + ' / 99</b><span>距离 6★</span></div><div><b>' + (arkGachaSim.stats["6"] || 0) + '</b><span>6★</span></div><div><b>' + (arkGachaSim.stats["5"] || 0) + '</b><span>5★</span></div><div><b>' + (arkGachaSim.stats["4"] || 0) + '</b><span>4★</span></div></div>' +
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-gachapool-pull="1">抽 1 次</button><button class="btn-ghost" type="button" data-ark-gachapool-pull="10">十连</button><button class="btn-ghost" type="button" data-ark-gachapool-reset="1">重置模拟</button></div><div class="gacha-history">' + (hist || '<span class="ark-muted">暂无抽卡记录</span>') + '</div></div>';
+  };
   R.gacha = function () {
     var br = window.__SKLAND_BRIDGE__; var logged = !!(br && br.loggedIn());
     var head = '<div class="ark-head"><h2>抽卡分析</h2><span class="arch-en">GACHA ANALYSIS</span></div><p class="plan-note">数据来自森空岛同步：统计六星数、出率、各卡池分布与当前保底进度；未登录时只显示登录提示。</p>';
@@ -2207,7 +2243,7 @@
     ["riic", "基建计算器"], ["grow", "练卡建议"],
     ["check", "账号体检"], ["cost", "养成计算"], ["mastery", "专精规划"], ["recruit", "公招计算"],
     ["cc", "危机合约"], ["rogue", "集成战略"], ["wiki", "基建技能"], ["charskills", "角色技能"], ["stages", "关卡"], ["story", "剧情"], ["gallery", "插图册"], ["skins", "皮肤"], ["encyclopedia", "百科全书"], ["items", "道具"], ["music", "音乐"], ["fun", "卫戍协议"],
-    ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"], ["medals", "蚀刻章"]
+    ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["gachapool", "卡池模拟"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"], ["medals", "蚀刻章"]
   ];
   function ensure() {
     var main = document.getElementById("main"); if (!main) return;
@@ -2218,7 +2254,7 @@
       function navBtn(k) { return '<button class="nav-item" type="button" data-ark-view="' + k + '">' + nico(k) + labelOf(k) + '</button>'; }
       nav.innerHTML = '<div class="ark-nav-group">浏览</div>' + navBtn("home") +
         '<div class="ark-nav-group">内容分类</div>' + ["charskills", "riic", "grow", "check", "cost", "mastery", "recruit", "stages", "story", "gallery", "skins", "wiki", "encyclopedia", "items", "music", "voice", "medals"].map(navBtn).join("") +
-        '<div class="ark-nav-group">活动专区</div>' + ["cc", "rogue", "fun"].map(navBtn).join("") +
+        '<div class="ark-nav-group">活动专区</div>' + ["cc", "rogue", "fun", "gachapool"].map(navBtn).join("") +
         '<div class="ark-nav-group">账号与工具</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("") +
         '<div class="ark-nav-group">帮助</div><button class="nav-item" type="button" data-ai-open="1">' + nico("voice") + '阿米娅助理</button>';
       var siteNav = document.getElementById("site-nav"); if (siteNav && siteNav.parentNode) siteNav.parentNode.insertBefore(nav, siteNav.nextSibling); else (document.getElementById("admin-sidebar") || document.body).appendChild(nav);
@@ -2323,6 +2359,9 @@
     if (t.closest("[data-ark-items-refresh]")) { loadArkItemsData(true); try { showToast("正在刷新道具/家具数据…"); } catch (e) {} return; }
     var itTab = t.closest("[data-ark-items-tab]"); if (itTab) { A.itemsTab = itTab.getAttribute("data-ark-items-tab") === "furn" ? "furn" : "items"; A.itemsLimit = 80; render("items"); return; }
     if (t.closest("[data-ark-items-more]")) { A.itemsLimit = (Number(A.itemsLimit) || 80) + 80; render("items"); return; }
+    var agSel = t.closest("[data-ark-gachapool-select]"); if (agSel) { arkGachaSim.pool = agSel.value; arkGachaSimSave(); render("gachapool"); return; }
+    var agPull = t.closest("[data-ark-gachapool-pull]"); if (agPull) { var agN = Number(agPull.getAttribute("data-ark-gachapool-pull")) || 1; var agDrawn = window.__ARK_GACHA_PULL__(agN); var agCur = arkGachaSimCur(); if (typeof window.__EF_PLAY_GACHA_ANIM__ === "function" && agDrawn.length) { var agSix = (agCur.sixStars || []).slice(0, 3).map(function (x) { return x.name; }).join(" / "); window.__EF_PLAY_GACHA_ANIM__("arknights", { name: agCur.name, up: agSix, image: (agCur.sixStars[0] && agCur.sixStars[0].avatar) || "", icon: (agCur.sixStars[0] && agCur.sixStars[0].avatar) || "" }, agDrawn, function () { if (A.view === "gachapool") render("gachapool"); }); } else render("gachapool"); return; }
+    if (t.closest("[data-ark-gachapool-reset]")) { arkGachaSim = { pool: arkGachaSim.pool, total: 0, pity: 0, stats: { "6": 0, "5": 0, "4": 0, "3": 0 }, history: [] }; arkGachaSimSave(); render("gachapool"); return; }
     var arkMedalGroup = t.closest("[data-ark-medal-group]"); if (arkMedalGroup) { A.medalGroup = arkMedalGroup.getAttribute("data-ark-medal-group") || "all"; render("medals"); return; }
     var arkVoicePlayBtn = t.closest("[data-ark-voice-play]"); if (arkVoicePlayBtn) { arkVoicePlay(arkVoicePlayBtn.getAttribute("data-ark-voice-play")); return; }
     if (t.closest("[data-ark-voice-reload]")) { var vn = A.voiceOp || "阿米娅"; if (A.voiceCache) delete A.voiceCache[vn]; A.voiceError = ""; render("voice"); return; }

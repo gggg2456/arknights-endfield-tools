@@ -4686,6 +4686,17 @@
   var efPoolSim = { poolId: "", history: [], total: 0, pity: 0, stats: { "6": 0, "5": 0, "4": 0, "3": 0 } };
   try { var _ps = JSON.parse(localStorage.getItem("ef_gacha_sim_v1") || "null"); if (_ps && typeof _ps === "object") efPoolSim = Object.assign(efPoolSim, _ps); } catch (e) {}
   function efPoolSave() { try { localStorage.setItem("ef_gacha_sim_v1", JSON.stringify(efPoolSim)); } catch (e) {} }
+  window.__EF_PLAY_GACHA_ANIM__ = function (game, banner, results, done) {
+    var old = document.getElementById("gacha-anim"); if (old) old.remove();
+    var isArk = game === "arknights"; var arr = results || [];
+    var ov = document.createElement("div"); ov.id = "gacha-anim"; ov.className = "gacha-anim " + (isArk ? "is-ark" : "is-ef");
+    var cards = arr.map(function (x, i) { var r = Number(x.r || x.rarity || 3); return '<div class="ga-card r' + r + '" style="animation-delay:' + (i * 0.06) + 's"><div class="ga-stars">' + new Array(r + 1).join("★") + '</div>' + (x.avatar ? '<img src="' + esc(x.avatar) + '" alt="">' : '<span class="ga-ico">' + (r >= 5 ? "✦" : "◆") + '</span>') + '<b>' + esc(x.name || (r + "★")) + '</b><em>' + (isArk ? "明日方舟" : "终末地") + ' · ' + r + '★</em></div>'; }).join("");
+    ov.innerHTML = '<div class="ga-bg" style="background-image:url(\'' + esc(banner.image || "") + '\')"></div><div class="ga-rings"><i></i><i></i><i></i></div><div class="ga-head"><span>' + (isArk ? "ARKNIGHTS · GACHA" : "ENDFIELD · GACHA") + '</span><div class="ga-banner">' + (banner.icon ? '<img src="' + esc(banner.icon) + '" alt="">' : '') + '<div><b>' + esc(banner.name || "当期卡池") + '</b><em>UP：' + esc(banner.up || "—") + '</em></div></div></div><div class="ga-cards">' + cards + '</div><button class="ga-skip" type="button">跳过 / 继续</button>';
+    document.body.appendChild(ov);
+    var closed = false, timer = setTimeout(finish, 2600);
+    function finish() { if (closed) return; closed = true; clearTimeout(timer); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { if (typeof done === "function") done(); } catch (e) {} }, 260); }
+    ov.addEventListener("click", finish);
+  };
   function renderEndfieldPoolView() {
     var root = document.getElementById("pool-root"); if (!root) return;
     var D = window.__ENDFIELD_GACHA_POOLS__ || { entries: [] }; var entries = D.entries || [];
@@ -4695,6 +4706,7 @@
     var groups = []; entries.forEach(function (e) { if (e.typeGroup && groups.indexOf(e.typeGroup) < 0) groups.push(e.typeGroup); });
     var shown = entries.filter(function (e) { return filter === "all" || e.typeGroup === filter; });
     var cur = entries.filter(function (e) { return e.poolId === efPoolSim.poolId; })[0] || entries[0];
+    window.__EF_POOL_CURRENT__ = cur;
     var cards = shown.map(function (e) {
       return '<button class="gacha-card' + (e.poolId === efPoolSim.poolId ? " is-active" : "") + '" type="button" data-ef-pool-select="' + esc(e.poolId) + '">' +
         (e.backgroundUrl ? '<img class="gacha-bg" loading="lazy" src="' + esc(e.backgroundUrl) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
@@ -4713,6 +4725,7 @@
     var D = window.__ENDFIELD_GACHA_POOLS__ || { entries: [] }; var cur = (D.entries || []).filter(function (e) { return e.poolId === efPoolSim.poolId; })[0] || {};
     var ups = String(cur.upNames || "").split(/[、,，/]/).map(function (x) { return x.trim(); }).filter(Boolean);
     var hist = efPoolSim.history || []; efPoolSim.stats = efPoolSim.stats || { "6": 0, "5": 0, "4": 0, "3": 0 };
+    var _drawn = [];
     for (var i = 0; i < n; i++) {
       efPoolSim.total = (efPoolSim.total || 0) + 1; efPoolSim.pity = (efPoolSim.pity || 0) + 1;
       var r = Math.random() * 100, rarity = 3, name = "3★物品";
@@ -4720,9 +4733,10 @@
       else if (r < 8.8) { rarity = 5; name = "5★干员"; }
       else if (r < 58.8) { rarity = 4; name = "4★物品"; }
       efPoolSim.stats[String(rarity)] = (efPoolSim.stats[String(rarity)] || 0) + 1;
-      hist.unshift({ r: rarity, name: name, pool: cur.name || "", ts: Date.now() });
+      var _entry = { r: rarity, name: name, pool: cur.name || "", ts: Date.now() };
+      hist.unshift(_entry); _drawn.push(_entry);
     }
-    efPoolSim.history = hist.slice(0, 120); efPoolSave();
+    efPoolSim.history = hist.slice(0, 120); efPoolSave(); return _drawn;
   };
   function renderEndfieldNewsView() {
     var root = document.getElementById("news-root"); if (!root) return;
@@ -5917,7 +5931,7 @@
     if (t.closest("[data-bp-live-refresh]")) { refreshBlueprintsLive(true); refreshGuidesLive(true); showToast("正在刷新最新蓝图与攻略…"); return; }
     var psel = t.closest("[data-ef-pool-select]"); if (psel) { efPoolSim.poolId = psel.getAttribute("data-ef-pool-select"); efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
     var pfilter = t.closest("[data-ef-pool-filter]"); if (pfilter) { window.__EF_POOL_FILTER__ = pfilter.getAttribute("data-ef-pool-filter") || "all"; if (state.view === "pool") renderEndfieldPoolView(); return; }
-    var pullBtn = t.closest("[data-ef-pull]"); if (pullBtn) { window.__EF_POOL_PULL__(Number(pullBtn.getAttribute("data-ef-pull")) || 1); if (state.view === "pool") renderEndfieldPoolView(); return; }
+    var pullBtn = t.closest("[data-ef-pull]"); if (pullBtn) { var _pn = Number(pullBtn.getAttribute("data-ef-pull")) || 1; var _drawn = window.__EF_POOL_PULL__(_pn); var _curP = window.__EF_POOL_CURRENT__ || {}; if (typeof window.__EF_PLAY_GACHA_ANIM__ === "function" && _drawn) { window.__EF_PLAY_GACHA_ANIM__("endfield", { name: _curP.name || "终末地卡池", up: _curP.upNames || "", image: _curP.backgroundUrl || "", icon: _curP.iconUrl || "" }, _drawn, function () { if (state.view === "pool") renderEndfieldPoolView(); }); } else if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-pull-reset]")) { efPoolSim.history = []; efPoolSim.total = 0; efPoolSim.pity = 0; efPoolSim.stats = { "6": 0, "5": 0, "4": 0, "3": 0 }; efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-story-play]")) { if (typeof window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ === "function") window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__(null); return; }
     var cutCard = t.closest("[data-ef-cutscene-id]"); if (cutCard) { var cutId = cutCard.getAttribute("data-ef-cutscene-id"); var cutItem = efCutsceneList().filter(function (x) { return x.id === cutId; })[0]; if (cutItem) window.__EF_PLAY_EF_CUTSCENE_VIDEO__(cutItem, null, false); return; }

@@ -2224,7 +2224,7 @@
   }
   function labelOf(k) { for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i][0] === k) return VIEWS[i][1]; return k; }
   function render(id) {
-    ensure(); A.view = id;
+    ensure(); A.view = id; if (id !== "cc") { try { if (window.__EF_CC_MUSIC__) window.__EF_CC_MUSIC__.stop(); } catch (e) {} }
     var sec = document.getElementById("view-ark-" + id); if (!sec) return;
     var root = document.getElementById("ark-root-" + id); if (!root) return;
     try { root.innerHTML = (R[id] || function () { return ""; })(); } catch (e) { root.innerHTML = '<div class="ark-err">渲染出错：' + esc(e.message || e) + '</div>'; }
@@ -2243,6 +2243,7 @@
     if (typeof window.__STOP_HIDDEN_MEDIA__ === "function") window.__STOP_HIDDEN_MEDIA__();
   }
   function hideAll() {
+    try { if (window.__EF_CC_MUSIC__) window.__EF_CC_MUSIC__.stop(); } catch (e) {}
     $$("#main > .view").forEach(function (v) { if (v.id.indexOf("view-ark-") === 0) { v.hidden = true; v.classList.remove("is-active"); } });
     var nav = document.getElementById("ark-nav"); if (nav) nav.hidden = true;
     var sn = document.getElementById("site-nav"); if (sn) sn.hidden = false;

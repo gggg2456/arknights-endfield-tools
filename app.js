@@ -2129,6 +2129,7 @@
     if (next !== "portal") document.body.classList.remove("portal-home"); else document.body.classList.add("portal-home");
     if (state.view === next) { updateNav(navKey || NAV_FOR_VIEW[next] || "home"); if (after) after(); return; }
     if (next !== "voice") stopVoicePlayback();
+    if (next !== "cc" && typeof ccMusicStop === "function") { try { ccMusicStop(); } catch (e) {} }
     if (next !== "home" && typeof hideGreeting === "function") hideGreeting();
     var cur = document.getElementById("view-" + state.view);
     var nxt = document.getElementById("view-" + next);
@@ -4979,6 +4980,8 @@
     var el = document.getElementById(rootId); if (el) el.innerHTML = gachaResultHTML(game, data);
   };
   document.addEventListener("click", function (e) {
+    var leaveCc = e.target && e.target.closest ? e.target.closest("[data-portal-game], .game-btn, #back-portal, [data-nav='home'], [data-ark-view='home']") : null;
+    if (leaveCc) { try { ccMusicStop(); } catch (er) {} }
     var ccMusicToggle = e.target && e.target.closest ? e.target.closest("[data-cc-music-toggle]") : null;
     if (ccMusicToggle) { var cma = document.getElementById("cc-music-audio"); if (cma && !cma.paused) { cma.pause(); ccMusicSetStatus("已暂停"); } else { ccMusicPlay(window.__EF_CC_GAME__); } return; }
     var ccMusicOpt = e.target && e.target.closest ? e.target.closest("[data-cc-music-select]") : null;
@@ -7267,6 +7270,7 @@
     } catch (e) {}
   }
   window.addEventListener("hashchange", function () {
+    if (String(location.hash || "").indexOf("#cc") !== 0) { try { ccMusicStop(); } catch (e) {} }
     if (location.hash === "#sponsor") { openSponsorModal(); return; }
     if (location.hash === "#dev") { try { history.replaceState(null, "", location.pathname); } catch (e) {} return; }
     var st = parseCompsHash();

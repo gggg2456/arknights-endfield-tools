@@ -7401,6 +7401,23 @@
   }
   window.__EF_SHOW_DL_PROMPT__ = showDownloadPrompt;
   setTimeout(function () { try { if (location.protocol !== "file:") showDownloadPrompt(); } catch (e) {} }, 60000);
+  applyTheme();
+  // 实时数据检测：定时读取 GitHub 数据版本指纹，数据变化自动刷新
+  (function liveDataWatch() {
+    if (location.protocol === "file:") return;
+    var url = "https://raw.githubusercontent.com/gggg2456/arknights-endfield-tools/main/data-version.json";
+    var base = null;
+    function check() {
+      if (document.visibilityState === "hidden") return;
+      fetch(url + "?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.version) return;
+        if (base === null) { base = j.version; window.__EF_DATA_VERSION__ = j.version; return; }
+        if (j.version !== base) { base = j.version; location.reload(); }
+      }).catch(function () {});
+    }
+    setTimeout(check, 45000);
+    setInterval(check, 120000);
+  })();
   /* ---------- 启动 ---------- */
   function showBootError(err) {
     var box = $("#boot-error");

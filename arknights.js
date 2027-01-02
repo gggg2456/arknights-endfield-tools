@@ -1977,7 +1977,7 @@
     var o = BY[name] || {}; var m = document.getElementById("ark-archive-modal");
     if (!m) { m = document.createElement("div"); m.id = "ark-archive-modal"; m.className = "modal"; document.body.appendChild(m); }
     var head = '<div class="ef-skill-detail-head"><span class="ark-archive-ava is-big"><img src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt=""></span><div><span class="ark-star">' + esc(String(o.rarity || "")) + '★</span><h3>' + esc(name) + '</h3><p class="ark-note">' + arkClassIcon(o.profession) + ' ' + esc(o.profession || "") + ' · 干员档案报道</p></div></div>';
-    m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-ark-archive-close="1">关闭</button>' + head + '<div id="ark-archive-body" class="arc-reader">正在从 PRTS 实时读取 ' + esc(name) + ' 的干员档案…</div><div class="ark-toolbar"><a class="btn-ghost" href="https://prts.wiki/w/' + encodeURIComponent("干员/" + name) + '" target="_blank" rel="noopener noreferrer">在 PRTS 查看原页 ↗</a></div></div>';
+    m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-ark-archive-close="1">关闭</button>' + head + '<div id="ark-archive-body" class="arc-reader">正在从 PRTS 实时读取 ' + esc(name) + ' 的干员档案…</div></div>';
     m.hidden = false;
     function applyArchive(text) {
       var body = document.getElementById("ark-archive-body"); if (!body) return false;
@@ -1991,7 +1991,7 @@
       arkPrtsJsonp(name, function (j) {
         var text = j && j.parse && j.parse.text ? arkArchiveTextFromHtml(j.parse.text["*"] || j.parse.text) : "";
         if (!applyArchive(text)) {
-          var body = document.getElementById("ark-archive-body"); if (body) body.innerHTML = '实时读取失败或 PRTS 暂未返回该干员档案，请点击下方「在 PRTS 查看原页」。<br><br>已读取到的基础信息：' + esc((o.rarity || "") + "★ " + (o.profession || ""));
+          var body = document.getElementById("ark-archive-body"); if (body) body.innerHTML = '实时读取失败或 PRTS 暂未返回该干员档案，请稍后重试。<br><br>已读取到的基础信息：' + esc((o.rarity || "") + "★ " + (o.profession || ""));
         }
       });
     }

@@ -1090,7 +1090,7 @@
     ] : [
       ["角色技能", "CHARSKILLS", "charskills", "⚔", "images/icons/class/guard.png"], ["配队", "COMPS", "comps", "🧩", "images/game-endfield.png"], ["技能 Wiki", "WIKI", "wiki", "🛠", "images/icons/class/supporter.png"], ["基建蓝图库", "BLUEPRINTS", "blueprints", "📐", "images/icons/class/defender.png"], ["基建排班", "RIIC", "riic", "🏗", "images/icons/class/vanguard.png"], ["据点升级", "OUTPOST", "outpost", "🏕", "images/icons/class/assault.png"],
       ["地图", "MAP", "map", "🗺", "images/game-endfield.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/favicon.png"], ["危机合约", "CC", "cc", "⚡", "images/icons/element/heat.png"], ["档案库", "ARCHIVES", "archives", "📖", "images/icons/class/caster.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/icons/class/guard.png"], ["角色剪影", "SILHOUETTE", "silhouette", "👤", "images/assistant/perlica.png"],
-      ["音乐", "MUSIC", "music", "🎵", "images/favicon.png"], ["角色语音", "VOICES", "voice", "🎙", "images/assistant/perlica.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/game-endfield.png"], ["BOX & 库存", "INVENTORY", "inventory", "📦", "images/icons/class/assault.png"], ["战争回响", "WAR ECHOES", "fun", "♟", "images/icons/class/vanguard.png"], ["2.0 汇总", "VERSION 2.0", "version20", "✨", "images/favicon.png"]
+      ["音乐", "MUSIC", "music", "🎵", "images/favicon.png"], ["角色语音", "VOICES", "voice", "🎙", "images/assistant/perlica.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/game-endfield.png"], ["BOX & 库存", "INVENTORY", "inventory", "📦", "images/icons/class/assault.png"], ["战争回响", "WAR ECHOES", "fun", "♟", "images/icons/class/vanguard.png"], ["商店", "SHOP", "shop", "🛒", "images/favicon.png"]
     ];
     var attrView = isArk ? "data-ark-view" : "data-home-go";
     var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + (x[4] ? '<img loading="lazy" src="' + esc(x[4]) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">' + x[3] + '</span>' : x[3]) + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
@@ -1273,10 +1273,10 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "story"];
-  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story",
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "story", "shop"];
+  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", shop: "shop",
     inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
-  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", story: "剧情 · 终末地",
+  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", story: "剧情 · 终末地", shop: "商店 · 终末地",
  inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
@@ -2037,6 +2037,7 @@
       if (target === "archives") renderEndfieldArchivesView();
       if (target === "medals") renderEndfieldMedalsView();
       if (target === "story") renderEndfieldStoryView();
+      if (target === "shop") renderEndfieldShopView();
     }, key);
   }
 
@@ -4350,6 +4351,23 @@
     var acc = sklandState.achieve || null; var list = acc && Array.isArray(acc.achieveMedals) ? acc.achieveMedals : (Array.isArray(acc && acc.medals) ? acc.medals : []);
     var keys = {}; list.forEach(function (m) { if (!m) return; ["achieveId", "id", "medalId", "name", "medalName", "title"].forEach(function (k) { var v = m[k]; if (v) keys[efMedalNorm(v)] = 1; }); });
     return { keys: keys, count: (acc && acc.count != null ? Number(acc.count) : list.length) || 0, has: list.length > 0 || !!acc };
+  }
+  function renderEndfieldShopView() {
+    var root = document.getElementById("shop-root"); if (!root) return;
+    var shopLink = "https://www.fz.wiki/wiki/%E5%95%86%E5%BA%97";
+    var groups = [
+      { name: "源石交易所", en: "ORIGINIUM EXCHANGE", desc: "源石充值档位与 MyCard 等充值车位入口；不同区服价格不同，以游戏内为准。", items: ["源石交易所 · CN / OS", "源石充值档位", "MyCard 充值车位"] },
+      { name: "采购中心", en: "PROCUREMENT CENTER", desc: "常驻兑换商店：信用商店、凭证交易所等。", items: ["信用商店", "高级凭证交易所", "通用凭证交易所", "采购中心常驻商品"] },
+      { name: "凭证交易所", en: "CERTIFICATE EXCHANGE", desc: "寻访凭证、干员寻访凭证及各类兑换凭证。", items: ["高级凭证区", "通用凭证区", "寻访凭证 / 干员寻访凭证"] },
+      { name: "协议通行证", en: "PROTOCOL PASS", desc: "通行证等级奖励与兑换内容。", items: ["协议通行证", "通行证等级奖励", "通行证兑换"] },
+      { name: "活动兑换商店", en: "EVENT SHOPS", desc: "限时活动兑换商店，随版本更新。", items: ["当前版本活动兑换", "签到 / 活动商店", "限时寻访凭证"] },
+      { name: "外观与收藏", en: "COSMETICS & COLLECTIBLES", desc: "时装、头饰、名片、收藏品、礼品与美食等商店。", items: ["时装商店", "头饰 / 名片", "收藏品商店", "礼品店 / 美食商店"] }
+    ];
+    var cards = groups.map(function (g) { return '<section class="fz-side-card" style="margin-bottom:12px"><h3>' + esc(g.name) + ' <small style="font:9px var(--mono);color:#888;letter-spacing:.12em">' + esc(g.en) + '</small></h3><p class="ark-muted" style="font-size:11px;line-height:1.6;margin:0 0 8px">' + esc(g.desc) + '</p><div class="fz-quick-list">' + g.items.map(function (it) { return '<div class="fz-quick-row"><b>' + esc(it) + '</b><span>商店</span></div>'; }).join("") + '</div></section>'; }).join("");
+    root.innerHTML = '<div class="ark-head"><h2>商店</h2><span class="arch-en">ENDFIELD · SHOP</span></div><p class="plan-note">终末地商店汇总：按源石交易所、采购中心、凭证交易所、协议通行证、活动兑换、外观与收藏分类；具体价格与库存以游戏内为准，完整商品表请前往 fz.wiki 商店页。</p>' +
+      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · SHOP</span><h1>终末地商店</h1><p>源石充值、采购中心、凭证兑换、通行证与限时活动商店一页汇总。</p><div class="fz-hero-btns"><a class="fz-btn-gold" href="' + shopLink + '" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看商店 ↗</a><a class="fz-btn-line" href="https://www.fz.wiki/wiki/%E5%B9%B2%E5%91%98" target="_blank" rel="noopener noreferrer">干员资料 ↗</a></div></div><div class="fz-hero-side"><div class="fz-side-card"><h3>商店分类</h3><div class="fz-quick-list">' + groups.map(function (g) { return '<div class="fz-quick-row"><b>' + esc(g.name) + '</b><span>' + g.items.length + ' 项</span></div>'; }).join("") + '</div></div></div></div>' +
+      '<div class="fz-two-col"><div>' + cards.split('</section>').slice(0, 3).join('</section>') + '</section></div><div>' + cards.split('</section>').slice(3).join('</section>') + '</section></div></div>' +
+      '<p class="ark-note">来源：fz.wiki 商店页；本页为分类汇总与入口，未公开或会变动的价格/库存不在本站写死。</p>';
   }
   function renderEndfieldStoryView() {
     var root = document.getElementById("story-root"); if (!root) return;

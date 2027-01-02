@@ -1107,7 +1107,7 @@
     var attrView = isArk ? "data-ark-view" : "data-home-go";
     var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + (x[4] ? '<img loading="lazy" src="' + esc(x[4]) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">' + x[3] + '</span>' : x[3]) + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
     var promoGifs = []; if (!isArk && window.__ENDFIELD_NEWS__) { promoGifs = (window.__ENDFIELD_NEWS__.blocks || []).filter(function (b) { return b.t === "img" && /\.gif(\?|$)/i.test(b.src || ""); }).map(function (b) { return b.src; }); }
-    var promoCard = !isArk && promoGifs.length ? '<div class="fz-side-card fz-promo" data-home-go="news" role="button" tabindex="0"><h3>游戏动态 <small>GAME NEWS</small></h3><img src="' + esc(promoGifs[0]) + '" alt="官方宣传图" loading="lazy"></div>' : (isArk ? (function () { var pv = (window.__EF_PV_DATA__ && window.__EF_PV_DATA__.pv && window.__EF_PV_DATA__.pv.arknights) || null; if (!pv) return '<div class="fz-side-card fz-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><img src="images/game-arknights.png" alt="明日方舟"></div>'; var d = new Date((Number(pv.pubdate) || 0) * 1000); var ds = isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10); return '<div class="fz-side-card fz-promo fz-hero-promo fz-ark-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><a class="fz-ark-pv" href="' + esc(pv.url || ("https://www.bilibili.com/video/" + (pv.bvid || ""))) + '" target="_blank" rel="noopener noreferrer"><span class="fz-ark-pv-pic"><img src="' + esc(pv.pic || "images/pv/arknights.jpg") + '" alt="' + esc(pv.title || "宣传PV") + '" onerror="this.style.display=\'none\'"><span class="fz-ark-pv-play">▶</span></span><b>' + esc(pv.title || "") + '</b><small>' + esc(ds) + ' · 查看宣传 PV ↗</small></a></div>'; })() : '');
+    var promoCard = !isArk && promoGifs.length ? '<div class="fz-side-card fz-promo" data-home-go="news" role="button" tabindex="0"><h3>游戏动态 <small>GAME NEWS</small></h3><img src="' + esc(promoGifs[0]) + '" alt="官方宣传图" loading="lazy"></div>' : (isArk ? (function () { var pv = (window.__EF_PV_DATA__ && window.__EF_PV_DATA__.pv && window.__EF_PV_DATA__.pv.arknights) || null; if (!pv) return '<div class="fz-side-card fz-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><img src="images/game-arknights.png" alt="明日方舟"></div>'; var d = new Date((Number(pv.pubdate) || 0) * 1000); var ds = isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10); return '<div class="fz-side-card fz-promo fz-hero-promo fz-ark-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><a class="fz-ark-pv" href="' + esc(pv.url || ("https://www.bilibili.com/video/" + (pv.bvid || ""))) + '" target="_blank" rel="noopener noreferrer"><span class="fz-ark-pv-pic"><img src="' + esc(pv.pic || "images/pv/arknights.jpg") + '" alt="' + esc(pv.title || "宣传PV") + '" onerror="this.style.display=\'none\'"><span class="fz-ark-pv-play">▶</span><span class="fz-ark-pv-cap">' + esc(pv.title || "") + '</span></span></a></div>'; })() : '');
     var news = [];
     if (isArk) {
       var st = (window.__ARK_STAGES__ && window.__ARK_STAGES__.stages) || [];
@@ -1328,12 +1328,19 @@
       morphing = true; morphProg = 0;
     }
     // 旋转控制
-    var yaw = -0.45, pitch = -0.18, autoYaw = 0.0035, drag = null;
-    function pointerDown(e) { drag = { x: (e.touches ? e.touches[0].clientX : e.clientX), y: (e.touches ? e.touches[0].clientY : e.clientY) }; c.style.cursor = "grabbing"; }
-    function pointerMove(e) { if (!drag) return; var cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY; yaw += (cx - drag.x) * 0.008; pitch = Math.max(-0.9, Math.min(0.9, pitch + (cy - drag.y) * 0.005)); drag = { x: cx, y: cy }; if (e.cancelable) e.preventDefault(); }
+    var yaw = -0.45, pitch = -0.18, roll = 0, drag = null;
+    function pointerDown(e) { var t = e.touches ? e.touches[0] : e; drag = { x: t.clientX, y: t.clientY, roll: !!(e.shiftKey || e.button === 2) }; c.style.cursor = "grabbing"; if (e.cancelable) e.preventDefault(); }
+    function pointerMove(e) { if (!drag) return; var t = e.touches ? e.touches[0] : e; var cx = t.clientX, cy = t.clientY; if (drag.roll) { roll += (cx - drag.x) * 0.007; } else { yaw += (cx - drag.x) * 0.008; pitch += (cy - drag.y) * 0.005; } drag.x = cx; drag.y = cy; if (e.cancelable) e.preventDefault(); }
     function pointerUp() { drag = null; c.style.cursor = "grab"; }
-    c.addEventListener("mousedown", pointerDown); c.addEventListener("mousemove", pointerMove); c.addEventListener("mouseup", pointerUp); c.addEventListener("mouseleave", pointerUp);
-    c.addEventListener("touchstart", pointerDown, { passive: true }); c.addEventListener("touchmove", pointerMove, { passive: false }); c.addEventListener("touchend", pointerUp);
+    var heroHost = c.closest(".fz-hero") || c;
+    function canRotate(e) { var t = e.target; if (!t || !t.closest) return true; return !t.closest("button,a,input,select,textarea,.fz-btn-gold,.fz-btn-line,.fz-ark-pv"); }
+    heroHost.addEventListener("mousedown", function (e) { if (canRotate(e)) pointerDown(e); });
+    window.addEventListener("mousemove", pointerMove);
+    window.addEventListener("mouseup", function () { if (drag) pointerUp(); });
+    heroHost.addEventListener("touchstart", function (e) { if (canRotate(e)) pointerDown(e); }, { passive: true });
+    window.addEventListener("touchmove", pointerMove, { passive: false });
+    window.addEventListener("touchend", function () { if (drag) pointerUp(); });
+    heroHost.addEventListener("contextmenu", function (e) { if (canRotate(e)) e.preventDefault(); });
     // 星空
     var stars = []; for (var i = 0; i < 70; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, z: 0.3 + Math.random() * 1, r: 0.4 + Math.random() * 1.1, ph: Math.random() * 6.28 });
     var last = performance.now(), t0 = 0, frame = 0;
@@ -1361,11 +1368,13 @@
       stars.forEach(function (st) { st.x -= st.z * 0.25; if (st.x < 0) st.x = W; var tw = .3 + .5 * Math.sin(t0 * 0.002 + st.ph); ctx.fillStyle = A + (st.z * .16 * tw) + ")"; ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.283); ctx.fill(); });
       // 投影
       var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      var cr = Math.cos(roll), sr = Math.sin(roll);
       function project(x, y, z) {
         var x1 = x * cy - z * sy, z1 = x * sy + z * cy;
         var y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+        var x2 = x1 * cr - y1 * sr, y2 = x1 * sr + y1 * cr;
         var persp = 900 / (900 + z2);
-        return { sx: W * 0.60 + x1 * persp, sy: H * 0.54 + y1 * persp, z: z2, p: persp };
+        return { sx: W * 0.60 + x2 * persp, sy: H * 0.54 + y2 * persp, z: z2, p: persp };
       }
       // 线条（星舰轮廓）
       if (!showLogo || morphing) {

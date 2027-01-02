@@ -4369,21 +4369,59 @@
       '<div class="fz-two-col"><div>' + cards.split('</section>').slice(0, 3).join('</section>') + '</section></div><div>' + cards.split('</section>').slice(3).join('</section>') + '</section></div></div>' +
       '<p class="ark-note">来源：fz.wiki 商店页；本页为分类汇总与入口，未公开或会变动的价格/库存不在本站写死。</p>';
   }
+  var efStoryTab = "chapters";
+  function efStoryQuestLink(q) { return "https://www.fz.wiki/wiki/" + encodeURI(String(q.title || q.name || "")); }
   function renderEndfieldStoryView() {
     var root = document.getElementById("story-root"); if (!root) return;
-    var counts = [["任务", 408], ["主线任务", 95], ["角色纪事", 38], ["世界任务", 62], ["工业任务", 39], ["支线任务", 58], ["周常突袭", 6], ["活动任务", 37], ["其他任务", 73]];
-    var chapters = [["序章", 2], ["第一章", 30], ["第二章", 63]];
-    var phases = [["进程Ⅰ", 6], ["进程Ⅱ", 5], ["进程Ⅲ", 10], ["进程Ⅳ", 5], ["进程Ⅴ", 9], ["进程Ⅵ", 8], ["进程Ⅶ", 12], ["进程Ⅷ · 离渊", 8]];
-    var current = ["入丹青", "知兴衰", "见纵横", "洞我执", "着新墨", "自由开拓·十阶段", "自由开拓·十一阶段", "自由开拓·十二阶段"];
-    var html = '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ENDFIELD · STORY</span></div><p class="plan-note">终末地剧情专区：主线章节、任务进程、角色纪事与任务汇总；数据整理自终末地 Wiki 任务门户，点击可前往官方 Wiki 查看完整任务原文。</p>' +
-      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · STORY</span><h1>终末地剧情</h1><p>从序章到第二章，按主线章节与进程查看任务总览；任务、角色纪事、世界任务、工业任务、支线、周常与活动任务一页汇总。</p><div class="fz-hero-btns"><a class="fz-btn-gold" href="https://www.fz.wiki/wiki/%E4%BB%BB%E5%8A%A1" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看任务门户 ↗</a><a class="fz-btn-line" href="https://www.fz.wiki/wiki/PRTS%E8%AE%B0%E5%BD%95" target="_blank" rel="noopener noreferrer">PRTS 记录 ↗</a></div></div>' +
-      '<div class="fz-hero-side"><div class="fz-side-card fz-stats"><h3>任务总览</h3><div class="fz-stat-grid">' + counts.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></div>' +
-      '<section class="fz-section"><div class="fz-sec-head"><h2>主线章节 <small>CHAPTERS</small></h2></div><div class="fz-entry-grid">' + chapters.map(function (x) { return '<div class="fz-entry"><span class="fz-entry-ico">📖</span><b>' + esc(x[0]) + '</b><em>' + x[1] + ' 个任务</em></div>'; }).join("") + '</div></section>' +
-      '<section class="fz-section"><div class="fz-sec-head"><h2>任务进程 <small>PROGRESS</small></h2></div><div class="fz-entry-grid">' + phases.map(function (x) { return '<a class="fz-entry" href="https://www.fz.wiki/wiki/' + encodeURIComponent("任务") + '" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><span class="fz-entry-ico">◆</span><b>' + esc(x[0]) + '</b><em>' + x[1] + ' 个任务</em></a>'; }).join("") + '</div></section>' +
-      '<section class="fz-section"><div class="fz-sec-head"><h2>当前进程 Ⅷ · 离渊 <small>ACTIVE</small></h2></div><div class="fz-quick-list">' + current.map(function (name) { return '<div class="fz-quick-row"><b>' + esc(name) + '</b><span>进程Ⅷ · 离渊</span></div>'; }).join("") + '</div></section>' +
-      '<section class="fz-section"><div class="fz-sec-head"><h2>剧情资料入口 <small>STORY ARCHIVE</small></h2></div><div class="fz-quick-list"><a class="fz-quick-row" href="https://www.fz.wiki/wiki/%E4%BB%BB%E5%8A%A1" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b>任务门户 · 全部任务</b><span>fz.wiki ↗</span></a><a class="fz-quick-row" href="https://www.fz.wiki/wiki/PRTS%E8%AE%B0%E5%BD%95" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b>PRTS 记录</b><span>fz.wiki ↗</span></a><a class="fz-quick-row" href="https://www.fz.wiki/wiki/%E5%B9%B2%E5%91%98" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><b>干员档案</b><span>fz.wiki ↗</span></a></div></section>' +
-      '<p class="ark-note">当前为任务与章节汇总；逐任务正文请点击 fz.wiki 任务门户查看。</p>';
-    root.innerHTML = html;
+    var D = window.__ENDFIELD_STORY__; if (!D) { root.innerHTML = '<div class="ark-head"><h2>剧情</h2></div><div class="ark-card">剧情任务数据加载中…</div>'; return; }
+    var q = String(window.__EF_STORY_Q__ || "").trim().toLowerCase();
+    var tab = efStoryTab;
+    var allQ = [];
+    (D.chapters || []).forEach(function (c) { (c.processes || []).forEach(function (p) { (p.quests || []).forEach(function (x) { allQ.push({ q: x, cat: c.label || "", sub: p.name || "" }); }); }); });
+    (D.chronicles || []).forEach(function (c) { (c.quests || []).forEach(function (x) { allQ.push({ q: x, cat: "角色纪事", sub: c.title || c.episodeName || "" }); }); });
+    (D.groups || []).forEach(function (g) { (g.subgroups || []).forEach(function (sg) { (sg.quests || []).forEach(function (x) { allQ.push({ q: x, cat: g.label || "", sub: sg.label || "" }); }); }); });
+    function hit(x) { return !q || ((x.name || "") + " " + (x.description || "") + " " + (x.title || "")).toLowerCase().indexOf(q) >= 0; }
+    function questCard(x, cat, sub) {
+      return '<button class="ef-story-quest" type="button" data-ef-story-open="' + esc(x.title || x.name || "") + '" data-ef-story-name="' + esc(x.name || "") + '" data-ef-story-desc="' + esc(x.description || "") + '" data-ef-story-cat="' + esc(cat || "") + '" data-ef-story-sub="' + esc(sub || "") + '"><b>' + esc(x.name || "") + '</b>' + (x.description ? '<span>' + esc(String(x.description).slice(0, 80)) + '</span>' : '') + '</button>';
+    }
+    var body = "";
+    if (tab === "chapters") {
+      body = (D.chapters || []).map(function (c) {
+        var procs = (c.processes || []).map(function (p) {
+          var qs = (p.quests || []).filter(hit); if (!qs.length) return "";
+          return '<div class="ef-story-proc"><h3>' + esc((p.num ? "进程" + p.num + " · " : "") + (p.name || "")) + ' <small>' + qs.length + '</small></h3><div class="ef-story-quests">' + qs.map(function (x) { return questCard(x, c.label || "", p.name || ""); }).join("") + '</div></div>';
+        }).join("");
+        if (!procs) return "";
+        return '<section class="fz-section"><div class="fz-sec-head"><h2>' + esc(c.label || "") + ' <small>CHAPTER</small></h2></div>' + procs + '</section>';
+      }).join("");
+    } else if (tab === "chronicles") {
+      body = (D.chronicles || []).map(function (c, i) {
+        var qs = (c.quests || []).filter(hit); if (!qs.length) return "";
+        return '<section class="fz-section"><div class="fz-sec-head"><h2>' + esc(c.title || c.episodeName || ("角色纪事 " + (i + 1))) + ' <small>' + esc(c.operator || "") + '</small></h2></div><div class="ef-story-quests">' + qs.map(function (x) { return questCard(x, "角色纪事", c.title || ""); }).join("") + '</div></section>';
+      }).join("");
+    } else {
+      body = (D.groups || []).map(function (g) {
+        var subs = (g.subgroups || []).map(function (sg) {
+          var qs = (sg.quests || []).filter(hit); if (!qs.length) return "";
+          return '<div class="ef-story-proc"><h3>' + esc(sg.label || "") + ' <small>' + qs.length + '</small></h3><div class="ef-story-quests">' + qs.map(function (x) { return questCard(x, g.label || "", sg.label || ""); }).join("") + '</div></div>';
+        }).join("");
+        if (!subs) return "";
+        return '<section class="fz-section"><div class="fz-sec-head"><h2>' + esc(g.label || "") + ' <small>QUESTS</small></h2></div>' + subs + '</section>';
+      }).join("");
+    }
+    var matched = allQ.filter(function (x) { return hit(x.q); }).length;
+    var stats = [["任务", allQ.length], ["主线", allQ.filter(function (x) { return (D.chapters || []).some(function (c) { return (c.processes || []).some(function (p) { return (p.quests || []).indexOf(x.q) >= 0; }); }); }).length], ["角色纪事", (D.chronicles || []).reduce(function (n, c) { return n + (c.quests || []).length; }, 0)], ["其他任务", (D.groups || []).reduce(function (n, g) { return n + (g.subgroups || []).reduce(function (m, s) { return m + (s.quests || []).length; }, 0); }, 0)]];
+    root.innerHTML = '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ENDFIELD · STORY</span></div><p class="plan-note">终末地剧情任务汇总：主线章节、角色纪事、世界/工业/支线/周常/活动任务全部按 fz.wiki 任务门户整理，共 ' + allQ.length + ' 个任务；点击任务查看简介并跳转原页。</p>' +
+      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · STORY</span><h1>终末地剧情</h1><p>按章节、进程与任务类型汇总全部 ' + allQ.length + ' 个剧情任务；支持搜索。</p><div class="fz-hero-btns"><a class="fz-btn-gold" href="https://www.fz.wiki/wiki/%E4%BB%BB%E5%8A%A1" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看任务门户 ↗</a><a class="fz-btn-line" href="https://www.fz.wiki/wiki/PRTS%E8%AE%B0%E5%BD%95" target="_blank" rel="noopener noreferrer">PRTS 记录 ↗</a></div></div><div class="fz-hero-side"><div class="fz-side-card fz-stats"><h3>任务总览</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + x[1] + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></div>' +
+      '<div class="ark-toolbar"><div class="story-tabs"><button class="btn-ghost' + (tab === "chapters" ? " is-active" : "") + '" type="button" data-ef-story-tab="chapters">主线章节</button><button class="btn-ghost' + (tab === "chronicles" ? " is-active" : "") + '" type="button" data-ef-story-tab="chronicles">角色纪事</button><button class="btn-ghost' + (tab === "flat" ? " is-active" : "") + '" type="button" data-ef-story-tab="flat">其他任务</button></div><input type="search" data-ef-story-q placeholder="搜索任务名称 / 描述…" value="' + esc(window.__EF_STORY_Q__ || "") + '"><span class="ark-muted">匹配 ' + matched + ' 个</span></div>' +
+      (body || '<div class="ark-card">没有匹配的剧情任务</div>') +
+      '<p class="ark-note">数据来源：fz.wiki 任务门户（408 个任务：主线 95 / 角色纪事 38 / 世界 62 / 工业 39 / 支线 58 / 周常 6 / 活动 37 / 其他 73）。</p>';
+  }
+  function openEfStoryModal(el) {
+    var name = el.getAttribute("data-ef-story-name") || "", desc = el.getAttribute("data-ef-story-desc") || "", title = el.getAttribute("data-ef-story-open") || name, cat = el.getAttribute("data-ef-story-cat") || "", sub = el.getAttribute("data-ef-story-sub") || "";
+    var m = document.getElementById("ef-story-modal"); if (!m) { m = document.createElement("div"); m.id = "ef-story-modal"; m.className = "modal"; document.body.appendChild(m); }
+    m.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ef-story-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big"><span>剧</span></div><div><span class="v20-tag">' + esc(cat) + (sub ? " · " + esc(sub) : "") + '</span><h3>' + esc(name) + '</h3></div></div><div class="ef-medal-desc"><b>任务简介</b><p>' + esc(desc || "暂无简介") + '</p></div><div class="ark-toolbar"><a class="btn-ghost" href="https://www.fz.wiki/wiki/' + encodeURI(title) + '" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看任务原文 ↗</a></div></div>';
+    m.hidden = false;
   }
   function renderEndfieldMedalsView() {
     var root = document.getElementById("medals-root"); if (!root) return;
@@ -5490,6 +5528,9 @@
     var bpExport = t.closest("[data-bp-export]");
     if (bpExport) { exportBlueprintJson(bpExport.getAttribute("data-bp-export")); return; }
     if (t.closest("[data-bp-live-refresh]")) { refreshBlueprintsLive(true); refreshGuidesLive(true); showToast("正在刷新最新蓝图与攻略…"); return; }
+    var stq = t.closest("[data-ef-story-open]"); if (stq) { openEfStoryModal(stq); return; }
+    if (t.closest("[data-ef-story-close]")) { var esm = document.getElementById("ef-story-modal"); if (esm) esm.hidden = true; return; }
+    var sttab = t.closest("[data-ef-story-tab]"); if (sttab) { efStoryTab = sttab.getAttribute("data-ef-story-tab") || "chapters"; if (state.view === "story") renderEndfieldStoryView(); return; }
     if (t.closest("[data-ef-medal-open]")) { openEfMedalModal(t.closest("[data-ef-medal-open]").getAttribute("data-ef-medal-open")); return; }
     if (t.closest("[data-ef-medal-close]")) { var emm = document.getElementById("ef-medal-modal"); if (emm) emm.hidden = true; return; }
     if (t.closest("[data-ef-medal-refresh]")) { try { sklandTryAutoRestore(); showToast("正在刷新森空岛蚀刻章…"); } catch (e) {} return; }
@@ -7438,6 +7479,7 @@
   window.addEventListener("load", function () { try { if (typeof loadLatestPv === "function") loadLatestPv(false); } catch (e) {} });
   // pv-data-late-apply
   document.addEventListener("input", function (e) {
+    if (e.target && e.target.matches && e.target.matches("[data-ef-story-q]")) { clearTimeout(window.__EF_STORY_T__); var v = e.target.value; window.__EF_STORY_T__ = setTimeout(function () { window.__EF_STORY_Q__ = v; if (state.view === "story") renderEndfieldStoryView(); }, 200); return; }
     if (e.target && e.target.matches && e.target.matches("[data-ef-medal-q]")) { clearTimeout(window.__EF_MEDAL_T__); var v = e.target.value; window.__EF_MEDAL_T__ = setTimeout(function () { window.__EF_MEDAL_Q__ = v; if (state.view === "medals") renderEndfieldMedalsView(); }, 200); }
   });
   document.addEventListener("paste", function (e) {

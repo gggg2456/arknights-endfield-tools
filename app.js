@@ -1103,9 +1103,11 @@
     } else {
       var evs = (typeof ENDFIELD_EVENTS !== "undefined" ? ENDFIELD_EVENTS : []) || [];
       news = evs.slice(0, 4).map(function (e) { return { date: (e.start || "").slice(0, 10), title: e.name || "", tag: e.type || "活动" }; });
+      var nw = window.__ENDFIELD_NEWS__;
+      if (nw && nw.title) news.unshift({ date: (nw.updated || "").slice(0, 10), title: nw.title, tag: "研发通讯" });
       if (!news.length) news = [{ date: "", title: "2.0 版本内容与档案持续更新", tag: "版本" }, { date: "", title: "基建蓝图库、蚀刻章与角色技能已上线", tag: "工具" }];
     }
-    var newsHtml = news.map(function (n) { return '<div class="fz-news-row"><span class="fz-news-tag">' + esc(n.tag) + '</span><div><b>' + esc(n.title) + '</b><small>' + esc(n.date) + '</small></div></div>'; }).join("");
+    var newsHtml = news.map(function (n) { var clk = (isArk ? "" : ' role="button" tabindex="0" data-home-go="news" style="cursor:pointer"'); return '<div class="fz-news-row"' + clk + '><span class="fz-news-tag">' + esc(n.tag) + '</span><div><b>' + esc(n.title) + '</b><small>' + esc(n.date) + '</small></div></div>'; }).join("");
     var quick = entries.slice(0, 6).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var recent = entries.slice(6, 11).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var title = isArk ? "明日方舟WIKI" : "终末地WIKI"; var kicker = isArk ? "ARKNIGHTS ARCHIVE" : "ENDFIELD ARCHIVE"; var desc = isArk ? "玩家社区维护的《明日方舟》工具百科" : "玩家社区维护的《明日方舟：终末地》工具百科";
@@ -1274,10 +1276,10 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "story", "shop", "pool"];
-  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", shop: "shop", pool: "pool",
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "story", "shop", "pool", "news"];
+  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", shop: "shop", pool: "pool", news: "news",
     inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
-  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", story: "剧情 · 终末地", shop: "商店 · 终末地", pool: "卡池 · 终末地",
+  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", story: "剧情 · 终末地", shop: "商店 · 终末地", pool: "卡池 · 终末地", news: "游戏动态 · 终末地",
  inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
@@ -2040,6 +2042,7 @@
       if (target === "story") renderEndfieldStoryView();
       if (target === "shop") renderEndfieldShopView();
       if (target === "pool") renderEndfieldPoolView();
+      if (target === "news") renderEndfieldNewsView();
     }, key);
   }
 
@@ -4396,6 +4399,18 @@
     }
     efPoolSim.history = hist.slice(0, 120); efPoolSave();
   };
+  function renderEndfieldNewsView() {
+    var root = document.getElementById("news-root"); if (!root) return;
+    var N = window.__ENDFIELD_NEWS__; if (!N) { root.innerHTML = '<div class="ark-head"><h2>游戏动态</h2></div><div class="ark-card">暂无游戏动态数据</div>'; return; }
+    var blocks = (N.blocks || []).map(function (b) {
+      if (b.t === "h") return '<h2 class="ef-news-h">' + esc(b.x) + '</h2>';
+      if (b.t === "img") return '<figure class="ef-news-img"><img loading="lazy" src="' + esc(b.src) + '" alt="' + esc(b.alt || "") + '" onerror="this.style.display=\'none\'"></figure>';
+      return '<p class="ef-news-p">' + esc(b.x) + '</p>';
+    }).join("");
+    root.innerHTML = '<div class="ark-head"><h2>游戏动态</h2><span class="arch-en">ENDFIELD · NEWS</span></div><p class="plan-note">终末地官方研发通讯 / 游戏动态：内容来自 fz.wiki 游戏动态，保留原文与配图；可直接跳转原文章。</p>' +
+      '<article class="ef-news-article"><span class="fz-kicker">ENDFIELD ARCHIVE · NEWS</span><h1>' + esc(N.title || "") + '</h1><p class="ef-news-desc">' + esc(N.desc || "") + '</p><div class="ef-news-meta">更新：' + esc((N.updated || "").slice(0, 10)) + ' · <a href="' + esc(N.url || "https://www.fz.wiki/") + '" target="_blank" rel="noopener noreferrer">在 fz.wiki 查看原文 ↗</a></div><div class="ef-news-body">' + blocks + '</div></article>' +
+      '<div class="ark-toolbar"><a class="btn-ghost" href="https://www.fz.wiki/wiki/%E6%B8%B8%E6%88%8F%E5%8A%A8%E6%80%81" target="_blank" rel="noopener noreferrer">全部游戏动态 ↗</a></div>';
+  }
   function renderEndfieldShopView() {
     var root = document.getElementById("shop-root"); if (!root) return;
     var shopLink = "https://www.fz.wiki/wiki/%E5%95%86%E5%BA%97";

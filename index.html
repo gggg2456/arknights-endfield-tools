@@ -3704,6 +3704,11 @@
 
   .fz-ef-pv-promo .fz-ark-pv-play{border-color:#d8bf00!important;color:#d8bf00!important}
 
+
+  .fz-hero-hint{position:absolute;right:8px;bottom:6px;z-index:3;font:9px var(--mono);letter-spacing:.06em;color:rgba(255,255,255,.45);pointer-events:none;user-select:none}
+  html[data-theme="light"] .fz-hero-hint{color:rgba(0,0,0,.45)}
+  @media (max-width:900px){.fz-hero-hint{position:static;display:block;text-align:right;margin-top:4px}}
+
 </style>
 </head>
 <body>
@@ -7714,7 +7719,7 @@ window.__ARK_BIRTHDAYS__ = {"source": "PRTS 干员页面生日资料", "total": 
     var quick = entries.slice(0, 6).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var recent = entries.slice(6, 11).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var title = isArk ? "明日方舟WIKI" : "终末地WIKI"; var kicker = isArk ? "ARKNIGHTS ARCHIVE" : "ENDFIELD ARCHIVE"; var desc = isArk ? "玩家社区维护的《明日方舟》工具百科" : "玩家社区维护的《明日方舟：终末地》工具百科";
-    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-fz-browse="1">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div>' + (promoCard ? promoCard.replace('class="fz-side-card fz-promo"','class="fz-side-card fz-promo fz-hero-promo"') : '') + '<canvas class="fz-hero-canvas" id="fz-hero-canvas-' + (isArk ? "ark" : "ef") + '" data-hero-game="' + (isArk ? "arknights" : "endfield") + '" width="1024" height="384" aria-hidden="true"></canvas>' + '</div>' +
+    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-fz-browse="1">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div>' + (promoCard ? promoCard.replace('class="fz-side-card fz-promo"','class="fz-side-card fz-promo fz-hero-promo"') : '') + '<canvas class="fz-hero-canvas" id="fz-hero-canvas-' + (isArk ? "ark" : "ef") + '" data-hero-game="' + (isArk ? "arknights" : "endfield") + '" width="1024" height="384" aria-hidden="true"></canvas><span class="fz-hero-hint">3D 点云 · 按住拖动旋转</span>' + '</div>' +
       '<div class="fz-hero-side"><div class="fz-side-card"><h3>近期新增干员</h3>' + featured.map(function (f) { return '<button class="fz-featured" type="button" ' + (isArk ? 'data-ark-archive-open="' + esc(f.name || "") + '"' : 'data-home-featured-char="' + esc(f.name || "") + '"') + ' title="查看 ' + esc(f.name || "") + '">' + (f.img ? '<img loading="lazy" src="' + esc(f.img) + '" alt="">' : '') + '<div><b>' + esc(f.name || "") + '</b><span>' + esc(f.meta || "") + ' · NEW</span></div></button>'; }).join("") + '</div>' +
       '<div class="fz-side-card"><h3>' + (isArk ? "即将过生日的干员" : "即将过生日的干员") + '</h3>' + (isArk ? (function () { var raw = (window.__ARK_BIRTHDAYS__ && window.__ARK_BIRTHDAYS__.items) || []; var today = new Date(); today.setHours(0, 0, 0, 0); var list = raw.map(function (x) { var y = today.getFullYear(); var dt = new Date(y, (x.month || 1) - 1, x.day || 1); dt.setHours(0, 0, 0, 0); if (dt.getTime() < today.getTime()) dt = new Date(y + 1, (x.month || 1) - 1, x.day || 1); var days = Math.round((dt.getTime() - today.getTime()) / 86400000); return { name: x.name, avatar: x.avatar || "", days: days }; }).sort(function (a, b) { return a.days - b.days; }).slice(0, 3); if (!list.length) return '<div class="fz-bday"><b>生日资料加载中</b><span>—</span></div>'; return list.map(function (x) { var ds = x.days === 0 ? "今天" : (x.days === 1 ? "明天" : x.days + " 天后"); return '<div class="fz-bday"><img loading="lazy" src="' + esc(x.avatar) + '" alt="" onerror="this.style.visibility=\'hidden\'"><b>' + esc(x.name) + '</b><span>' + esc(ds) + '</span></div>'; }).join(""); })() : (function () { var bd = [["弧光", "明天"], ["提弗洛斯", "11 天后"], ["小刻", "54 天后"]]; return bd.map(function (x) { var c = chars.filter(function (y) { return y.name === x[0]; })[0] || {}; var av = c.avatarLocal || c.avatar || ""; return '<div class="fz-bday"><img loading="lazy" src="' + esc(av) + '" alt="" onerror="this.style.visibility=\'hidden\'"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join(""); })()) + '</div>' +
       
@@ -7945,17 +7950,34 @@ window.__ARK_BIRTHDAYS__ = {"source": "PRTS 干员页面生日资料", "total": 
     }
     // 旋转控制
     var yaw = -0.45, pitch = -0.18, roll = 0, drag = null;
-    function pointerDown(e) { var t = e.touches ? e.touches[0] : e; drag = { x: t.clientX, y: t.clientY, roll: !!(e.shiftKey || e.button === 2) }; c.style.cursor = "grabbing"; if (e.cancelable) e.preventDefault(); }
-    function pointerMove(e) { if (!drag) return; var t = e.touches ? e.touches[0] : e; var cx = t.clientX, cy = t.clientY; if (drag.roll) { roll += (cx - drag.x) * 0.007; } else { yaw += (cx - drag.x) * 0.008; pitch += (cy - drag.y) * 0.005; } drag.x = cx; drag.y = cy; if (e.cancelable) e.preventDefault(); }
-    function pointerUp() { drag = null; c.style.cursor = "grab"; }
+    window.__EF_HERO_DEBUG__ = function () { return { yaw: yaw, pitch: pitch, roll: roll, drag: !!drag, game: game, modelIdx: modelIdx, morphing: morphing, showLogo: showLogo, model: heroModels[modelIdx] ? heroModels[modelIdx].name : "" }; };
+    var pendingDrag = null, suppressClick = false;
+    function pointerDown(e) { var t = e.touches ? e.touches[0] : e; pendingDrag = { x: t.clientX, y: t.clientY, roll: !!(e.shiftKey || e.button === 2) }; }
+    function pointerMove(e) {
+      var t = e.touches ? e.touches[0] : e;
+      if (!drag && pendingDrag && t) {
+        var dx0 = t.clientX - pendingDrag.x, dy0 = t.clientY - pendingDrag.y;
+        if (Math.sqrt(dx0 * dx0 + dy0 * dy0) > 6) { drag = { x: pendingDrag.x, y: pendingDrag.y, roll: pendingDrag.roll }; c.style.cursor = "grabbing"; }
+      }
+      if (!drag) return;
+      var cx = t.clientX, cy = t.clientY;
+      if (drag.roll) { roll += (cx - drag.x) * 0.007; } else { yaw += (cx - drag.x) * 0.008; pitch += (cy - drag.y) * 0.005; }
+      drag.x = cx; drag.y = cy;
+      if (e.cancelable) e.preventDefault();
+    }
+    function pointerUp() {
+      if (drag) { suppressClick = true; setTimeout(function () { suppressClick = false; }, 80); }
+      drag = null; pendingDrag = null; c.style.cursor = "grab";
+    }
     var heroHost = c.closest(".fz-hero") || c;
-    function canRotate(e) { var t = e.target; if (!t || !t.closest) return true; return !t.closest("button,a,input,select,textarea,.fz-btn-gold,.fz-btn-line,.fz-ark-pv,.fz-promo,[data-home-go]"); }
-    heroHost.addEventListener("mousedown", function (e) { if (canRotate(e)) pointerDown(e); });
-    window.addEventListener("mousemove", pointerMove);
-    window.addEventListener("mouseup", function () { if (drag) pointerUp(); });
-    heroHost.addEventListener("touchstart", function (e) { if (canRotate(e)) pointerDown(e); }, { passive: true });
+    heroHost.addEventListener("mousedown", function (e) { pendingDrag = { x: e.clientX, y: e.clientY, roll: !!(e.shiftKey || e.button === 2) }; });
+    window.addEventListener("mousemove", pointerMove, { passive: false });
+    window.addEventListener("mouseup", function () { if (drag || pendingDrag) pointerUp(); });
+    heroHost.addEventListener("click", function (e) { if (suppressClick) { e.preventDefault(); e.stopPropagation(); suppressClick = false; } }, true);
+    heroHost.addEventListener("dragstart", function (e) { e.preventDefault(); });
+    heroHost.addEventListener("touchstart", function (e) { var t = e.touches && e.touches[0]; if (t) pendingDrag = { x: t.clientX, y: t.clientY, roll: false }; }, { passive: true });
     window.addEventListener("touchmove", pointerMove, { passive: false });
-    window.addEventListener("touchend", function () { if (drag) pointerUp(); });
+    window.addEventListener("touchend", function () { if (drag || pendingDrag) pointerUp(); });
     heroHost.addEventListener("contextmenu", function (e) { if (canRotate(e)) e.preventDefault(); });
     // 星空
     var stars = []; for (var i = 0; i < 70; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, z: 0.3 + Math.random() * 1, r: 0.4 + Math.random() * 1.1, ph: Math.random() * 6.28 });

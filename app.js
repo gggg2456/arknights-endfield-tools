@@ -1101,7 +1101,7 @@
       ["危机合约", "CC", "cc", "⚡", "images/fz-icons/危机合约.png"], ["集成战略", "ROGUE", "rogue", "🎲", "images/fz-icons/贡献指南.png"], ["卫戍协议", "AUTO CHESS", "fun", "♟", "images/fz-icons/战争回响.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/fz-icons/蚀刻章.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/fz-icons/卡池.png"], ["攒抽计算器", "PULL PLANNER", "pull", "💎", "images/game-arknights.png"]
     ] : [
       ["角色技能", "CHARSKILLS", "charskills", "⚔", "images/fz-icons/干员.png"], ["配队", "COMPS", "comps", "🧩", "images/fz-icons/武器.png"], ["技能 Wiki", "WIKI", "wiki", "🛠", "images/fz-icons/装备.png"], ["基建蓝图库", "BLUEPRINTS", "blueprints", "📐", "images/fz-icons/贡献指南.png"], ["基建排班", "RIIC", "riic", "🏗", "images/fz-icons/副本.png"], ["据点升级", "OUTPOST", "outpost", "🏕", "images/fz-icons/新手入门.png"],
-      ["地图", "MAP", "map", "🗺", "images/game-endfield.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/fz-icons/敌人.png"], ["危机合约", "CC", "cc", "⚡", "images/fz-icons/危机合约.png"], ["档案库", "ARCHIVES", "archives", "📖", "images/fz-icons/PRTS记录.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/fz-icons/蚀刻章.png"], ["角色剪影", "SILHOUETTE", "silhouette", "👤", "images/fz-icons/Baker.png"],
+      ["地图", "MAP", "map", "🗺", "images/game-endfield.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/fz-icons/敌人.png"], ["档案库", "ARCHIVES", "archives", "📖", "images/fz-icons/PRTS记录.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/fz-icons/蚀刻章.png"], ["角色剪影", "SILHOUETTE", "silhouette", "👤", "images/fz-icons/Baker.png"],
       ["音乐", "MUSIC", "music", "🎵", "images/fz-icons/活动.png"], ["角色语音", "VOICES", "voice", "🎙", "images/fz-icons/偏好设置.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/fz-icons/卡池.png"], ["BOX & 库存", "INVENTORY", "inventory", "📦", "images/fz-icons/物品.png"], ["战争回响", "WAR ECHOES", "fun", "♟", "images/fz-icons/战争回响.png"], ["商店", "SHOP", "shop", "🛒", "images/fz-icons/商店.png"]
     ];
     var attrView = isArk ? "data-ark-view" : "data-home-go";
@@ -2405,7 +2405,7 @@
     arknightsCC: "https://search.bilibili.com/all?keyword=%E6%98%8E%E6%97%A5%E6%96%B9%E8%88%9F%20%E5%8D%B1%E6%9C%BA%E5%90%88%E7%BA%A6"
   };
   function renderCC(data) {
-    var box = $("#cc-block");
+    var box = $("#cc-block"); if (!box) return;
     var defs = [
       { key: "endfieldCC", cn: "终末地 危机合约", en: "ENDFIELD CC" },
       { key: "arknightsCC", cn: "明日方舟 危机合约", en: "ARKNIGHTS CC" }
@@ -2448,7 +2448,7 @@
   }
 
   function renderRoster(data) {
-    var box = $("#roster-block");
+    var box = $("#roster-block"); if (!box) return;
     var list = collectRoster(data);
     box.innerHTML =
       '<div class="roster-head"><h2>// 全角色装备武器速查</h2>' +

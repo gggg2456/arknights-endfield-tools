@@ -4030,9 +4030,11 @@
   var ts = Date.now();
   var files = [["arknights-data.js",0],["arknights.js",1],["endfield-archive-data.js",0],["ark-medals-data.js",0],["endfield-medals-data.js",0],["endfield-story-data.js",0],["endfield-gacha-data.js",0],["endfield-news-data.js",0],["ark-new-ops-data.js",0],["hero-models-data.js",0],["endfield-cutscenes-data.js",0],["ark-gacha-data.js",0],["endfield-videos-data.js",0],["ark-birthdays-data.js",0],["ark-comic-data.js",0],["endfield-comic-data.js",0],["ark-rhodes-dynamic-data.js",0],["outpost-data.js",0],["home-banner-data.js",0],["endfield-silhouette-data.js",0],["live-events.js",0],["pv-data.js",0],["endfield-skills-data.js",0],["ark-skill-atlas-data.js",0],["app.js",1]];
   for (var i = 0; i < files.length; i++) {
+    var s = document.createElement("script");
+    s.async = false;
     var f = files[i][0], isCode = files[i][1];
-    var u = isCode ? (f + "?t=" + ts) : (window.__EF_DATA_URL__ ? window.__EF_DATA_URL__(f) : (f + "?t=" + ts));
-    document.write('<script src="' + u + '"><\/script>');
+    s.src = isCode ? (f + "?t=" + ts) : (window.__EF_DATA_URL__ ? window.__EF_DATA_URL__(f) : (f + "?t=" + ts));
+    document.head.appendChild(s);
   }
 })();
 </script>

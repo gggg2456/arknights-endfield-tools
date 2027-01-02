@@ -1243,9 +1243,16 @@
     var W = 1024, H = 384; var PN = 380;
     c.width = W; c.height = H;
     // 1) 3D 星舰（帝江号 / 罗德岛）程序化点云
-    function makeShipPoints(ark) {
-      var off = window.__EF_HERO_MODELS__ && (ark ? window.__EF_HERO_MODELS__.arknights : window.__EF_HERO_MODELS__.endfield);
-      if (off && off.points && off.points.length) { return off.points.map(function (p) { return { x: p[0], y: p[1], z: p[2], w: 1 }; }); }
+    function heroModelList(ark) {
+      var root = window.__EF_HERO_MODELS__; if (!root) return [];
+      var g = ark ? root.arknights : root.endfield;
+      if (g && Array.isArray(g.models) && g.models.length) return g.models;
+      if (g && g.points && g.points.length) return [{ name: ark ? "luodedao" : "spaceship", points: g.points }];
+      return [];
+    }
+    function makeShipPoints(ark, idx) {
+      var mlist = heroModelList(ark);
+      if (mlist.length) { var mo = mlist[(idx || 0) % mlist.length]; return mo.points.map(function (p) { return { x: p[0], y: p[1], z: p[2], w: 1 }; }); }
       var pts = []; function add(x, y, z, w) { pts.push({ x: x, y: y, z: z, w: w || 1 }); }
       if (ark) {
         // 罗德岛陆行舰：方盒船体 + 高舰桥 + 四组履带轮 + 吊臂
@@ -1305,7 +1312,8 @@
       while (pts.length && pts.length < PN) { var src = pts[pts.length % PN]; pts.push({ x: src.x + (Math.random() - 0.5) * 6, y: src.y + (Math.random() - 0.5) * 6, z: src.z + (Math.random() - 0.5) * 6, w: 1 }); }
       return pts.length ? pts : fallbackLogoPoints();
     }
-    var ship = makeShipPoints(game === "arknights"), logo = null;
+    var heroModels = heroModelList(game === "arknights"), modelIdx = 0;
+    var ship = makeShipPoints(game === "arknights", modelIdx), logo = null;
     // 初始粒子
     var particles = [];
     function buildParticles(from, to) {
@@ -1326,6 +1334,7 @@
       particles.forEach(function (p, i) { var src = showLogo ? logo : ship; var t = src[i % src.length]; p.x = t.x; p.y = t.y; p.z = t.z; p.w = t.w || 1; p.tx = t.x; p.ty = t.y; p.tz = t.z; p.morph = 0; });
     }
     function startMorph(toLogo) {
+      if (!toLogo) { modelIdx = (modelIdx + 1) % Math.max(1, heroModels.length); ship = makeShipPoints(game === "arknights", modelIdx); }
       showLogo = toLogo; target = toLogo ? logo : ship;
       particles.forEach(function (p, i) { var b = target[i % target.length]; p.tx = b.x; p.ty = b.y; p.tz = b.z; p.startX = p.x; p.startY = p.y; p.startZ = p.z; p.morph = 0; });
       morphing = true; morphProg = 0;
@@ -1349,6 +1358,9 @@
     var last = performance.now(), t0 = 0, frame = 0;
     function draw(now) {
       if (!document.body.contains(c)) return;
+      var lightMode = document.documentElement.dataset.theme === "light";
+      var accent = lightMode ? [38, 42, 50] : [255, 255, 255];
+      var A = "rgba(" + accent.join(",") + ",";
       var dt = Math.min(50, now - last); last = now; frame++; t0 += dt;
       // 不自动旋转，只有拖动才旋转
       // 分段：0-6s 星舰；6s 变形；10.5s 变回
@@ -1406,7 +1418,7 @@
         if (sz > 1.15) { ctx.fillStyle = A + (alpha * .08).toFixed(2) + ")"; ctx.beginPath(); ctx.arc(q.sx, q.sy, sz * 1.55, 0, 6.283); ctx.fill(); }
       });
       // 底部提示
-      ctx.fillStyle = "rgba(255,255,255,.32)"; ctx.font = "10px ui-monospace, Menlo, Consolas, monospace"; ctx.fillText(game === "arknights" ? "RHODES ISLAND // DRAG TO ROTATE" : "DIJIANG // DRAG TO ROTATE", 22, H - 18);
+      ctx.fillStyle = lightMode ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.32)"; ctx.font = "10px ui-monospace, Menlo, Consolas, monospace"; ctx.fillText(game === "arknights" ? "RHODES ISLAND // DRAG TO ROTATE" : "DIJIANG // DRAG TO ROTATE", 22, H - 18);
       requestAnimationFrame(draw);
     }
     requestAnimationFrame(draw);

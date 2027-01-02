@@ -1,8 +1,8 @@
 // 运行时数据代理：从 GitHub raw 读取最新数据文件，数据更新无需触发 Netlify 重新部署
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36";
-const ALLOW = /^(arknights-[a-z0-9-]+-data\.js|ark-[a-z0-9-]+\.js|endfield-[a-z0-9-]+\.js|hero-models-data\.js|pv-data\.js|outpost-data\.js|home-banner-data\.js|live-events\.js|ark-skill-atlas-data\.js|blueprint-layout-data\.js|blueprints\.json|guides\.json)$/i;
+const ALLOW = /^(arknights-data\.js|arknights-[a-z0-9-]+\.js|ark-[a-z0-9-]+\.js|endfield-[a-z0-9-]+\.js|hero-models-data\.js|pv-data\.js|outpost-data\.js|home-banner-data\.js|live-events\.js|ark-skill-atlas-data\.js|blueprint-layout-data\.js|blueprints\.json|guides\.json)$/i;
 function cors(origin) {
-  const allowed = ["https://arknights-endfield-tools-n1kb.netlify.app", "https://arknights-endfield-tools-gb7r.netlify.app", "https://arknights-endfield-tools-epos.netlify.app", "https://arknights-endfield-tools-i26e.netlify.app", "https://resilient-kangaroo-7e467d.netlify.app", "https://gggg2456.github.io"];
+  const allowed = ["https://arknights-endfield-tools-n1kb.netlify.app", "https://arknights-endfield-tools-gb7r.netlify.app", "https://arknights-endfield-tools-8cqd.netlify.app", "https://arknights-endfield-tools-epos.netlify.app", "https://arknights-endfield-tools-i26e.netlify.app", "https://resilient-kangaroo-7e467d.netlify.app", "https://gggg2456.github.io"];
   return (allowed.includes(origin) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin || "")) ? origin : allowed[0];
 }
 export default async function handler(request) {

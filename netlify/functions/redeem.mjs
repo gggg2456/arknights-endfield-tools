@@ -5,9 +5,8 @@ export const config = { path: ["/api/redeem"] };
 const store = getStore({ name: "redeem-codes", consistency: "strong" });
 
 function allowOrigin(origin) {
-  if (origin === "https://gggg2456.github.io" || origin === "https://endfield-comps-17.netlify.app" || origin === "https://arknights-endfield-tools-9wlz.netlify.app" || origin === "https://resilient-kangaroo-7e467d.netlify.app" || origin === "https://arknights-endfield-tools-i26e.netlify.app" || origin === "https://arknights-endfield-tools-epos.netlify.app" || origin === "https://arknights-endfield-tools-n1kb.netlify.app" || origin === "https://arknights-endfield-tools-gb7r.netlify.app") return origin;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || "")) return origin;
-  return "";
+  const allowed = ["https://gggg2456.github.io", "https://gilded-vacherin-d51c84.netlify.app", "https://endfield-comps-17.netlify.app", "https://arknights-endfield-tools-9wlz.netlify.app", "https://resilient-kangaroo-7e467d.netlify.app", "https://arknights-endfield-tools-i26e.netlify.app", "https://arknights-endfield-tools-epos.netlify.app", "https://arknights-endfield-tools-n1kb.netlify.app", "https://arknights-endfield-tools-gb7r.netlify.app", "https://arknights-endfield-tools-8cqd.netlify.app"];
+  return (allowed.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || "")) ? origin : "";
 }
 function json(status, obj, origin) {
   const h = { "Content-Type": "application/json; charset=utf-8", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Max-Age": "600" };

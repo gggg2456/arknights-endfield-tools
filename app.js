@@ -4663,7 +4663,7 @@
       var body = officialArc
         ? "【基础情报】\n" + (c.rarity || "") + "★ " + (cls || "") + (el ? " · " + el.full : "") + "\n\n【干员档案 · 官方 Wiki 原文】\n" + officialArc + (off && off.intro && off.archive ? "\n\n【干员简介】\n" + off.intro : "")
         : "【基础情报】\n" + (c.rarity || "") + "★ " + (cls || "") + (el ? " · " + el.full : "") + "\n\n【档案记录】\n" + (c.lore || "暂无档案记录") + "\n\n【核心机制】\n" + (c.coreMechanic || "暂无记录") + "\n\n【技能优先级】\n" + (c.skillPriority || "暂无记录") + "\n\n【获取方式】\n" + (c.obtain || "以游戏内为准");
-      out.push({ id: "op-" + (c.file || c.name), cat: "干员档案", title: c.name + " · 干员档案", summary: (c.rarity ? c.rarity + "★ " : "") + cls + (el ? " · " + el.full : "") + " · " + (officialArc ? "终末地 Wiki 官方干员档案原文" : (c.lore || "").slice(0, 80)), body: body });
+      out.push({ id: "op-" + (c.file || c.name), cat: "干员档案", title: c.name + " · 干员档案", avatar: c.avatarLocal || c.avatar || "", summary: (c.rarity ? c.rarity + "★ " : "") + cls + (el ? " · " + el.full : "") + " · " + (officialArc ? "终末地 Wiki 官方干员档案原文" : (c.lore || "").slice(0, 80)), body: body });
     });
     return out;
   }
@@ -4838,14 +4838,14 @@
     var shown = docs.filter(function (d) { if (archiveFilter !== "all" && d.cat !== archiveFilter) return false; if (q && (d.title + " " + d.summary + " " + d.body + " " + d.cat).toLowerCase().indexOf(q) < 0) return false; return true; });
     root.innerHTML = '<div class="ark-head"><h2>档案库</h2><span class="arch-en">ENDFIELD · ARCHIVES</span></div><p class="plan-note">收集终末地不同文档：世界观、组织、地区、玩法与干员档案。点击文档即可阅读；支持分类与搜索。</p>' +
       '<div class="arc-toolbar"><input id="archive-search" type="search" placeholder="搜索档案标题 / 内容…" value="' + esc(archiveQuery) + '">' + cats.map(function (c) { return '<button class="btn-ghost' + (archiveFilter === c ? " is-active" : "") + '" type="button" data-archive-cat="' + c + '">' + (c === "all" ? "全部" : c) + '</button>'; }).join("") + '<span class="ark-muted">共 ' + shown.length + ' 篇</span></div>' +
-      '<div class="arc-grid">' + shown.map(function (d) { return '<article class="arc-card" data-archive-id="' + esc(d.id) + '" role="button" tabindex="0"><em>' + esc(d.cat) + '</em><b>' + esc(d.title) + '</b><p>' + esc(d.summary) + '</p></article>'; }).join("") + '</div>' + (!shown.length ? '<div class="ark-card">没有匹配的档案</div>' : '');
+      '<div class="arc-grid">' + shown.map(function (d) { return '<article class="arc-card" data-archive-id="' + esc(d.id) + '" role="button" tabindex="0">' + (d.avatar ? '<span class="arc-ava"><img loading="lazy" src="' + esc(d.avatar) + '" alt="' + esc(d.title) + '" onerror="this.style.display=\'none\'"></span>' : '') + '<div class="arc-card-main"><em>' + esc(d.cat) + '</em><b>' + esc(d.title) + '</b><p>' + esc(d.summary) + '</p></div></article>'; }).join("") + '</div>' + (!shown.length ? '<div class="ark-card">没有匹配的档案</div>' : '');
     var si = document.getElementById("archive-search"); if (si) si.oninput = function () { archiveQuery = si.value || ""; var pos = si.selectionStart; renderEndfieldArchivesView(); var si2 = document.getElementById("archive-search"); if (si2) { si2.focus(); try { si2.setSelectionRange(pos, pos); } catch (e) {} } };
   }
   function openArchiveDoc(id) {
     var d = archiveDocs().filter(function (x) { return x.id === id; })[0]; if (!d) return;
     var m = document.getElementById("archive-modal");
     if (!m) { m = document.createElement("div"); m.id = "archive-modal"; m.className = "modal"; document.body.appendChild(m); }
-    m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-archive-close="1">关闭</button><h3>' + esc(d.title) + '</h3><p class="ark-note">' + esc(d.cat) + ' · 终末地档案库</p><div class="arc-reader">' + esc(d.body) + '</div></div>';
+    m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-archive-close="1">关闭</button>' + (d.avatar ? '<div class="arc-modal-head"><img src="' + esc(d.avatar) + '" alt="' + esc(d.title) + '" onerror="this.style.display=\'none\'"><div><h3>' + esc(d.title) + '</h3><p class="ark-note">' + esc(d.cat) + ' · 终末地档案库</p></div></div>' : '<h3>' + esc(d.title) + '</h3><p class="ark-note">' + esc(d.cat) + ' · 终末地档案库</p>') + '<div class="arc-reader">' + esc(d.body) + '</div></div>';
     m.hidden = false;
   }
   function operatorDemoHTML(game, name) {

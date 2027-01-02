@@ -3299,6 +3299,36 @@
   .sidebar-expand{z-index:400!important;top:84px!important;width:30px!important;height:58px!important;font-size:18px!important;box-shadow:0 4px 14px rgba(0,0,0,.35)}
   html[data-theme="light"] .side-collapse-btn{background:#fff!important;border-top-color:#e1e5ea!important}
 
+
+  .app-dl-page{position:fixed;inset:0;z-index:99990;background:#0b0d0f;color:#eee;overflow:auto;padding:28px 20px 40px;animation:appDlIn .25s ease both}
+  @keyframes appDlIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  body.app-dl-open{overflow:hidden}
+  .app-dl-inner{max-width:1080px;margin:0 auto}
+  .app-dl-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}
+  .app-dl-back{background:transparent;border:1px solid #333;color:#ddd;font-size:12px;padding:7px 12px;border-radius:6px;cursor:pointer}
+  .app-dl-back:hover{border-color:#d8bf00;color:#d8bf00}
+  .app-dl-brand{font:10px var(--mono);color:#888;letter-spacing:.14em}
+  .app-dl-head{margin-bottom:28px}
+  .app-dl-head h1{font-size:clamp(28px,4vw,46px);margin:8px 0;font-weight:800;letter-spacing:.04em}
+  .app-dl-head p{font-size:12px;color:#9a9a9a;margin:0;line-height:1.7}
+  .app-dl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .app-dl-card{border:1px solid #2c2c2c;border-radius:12px;padding:22px 20px;background:#15171a;display:flex;flex-direction:column;gap:10px;min-height:240px}
+  .app-dl-card:hover{border-color:#444}
+  .app-dl-ico{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;background:#222;color:#eee}
+  .app-dl-card.is-quark .app-dl-ico{background:#1f5cff;color:#fff;font-size:16px}
+  .app-dl-card.is-baidu .app-dl-ico{background:#2932e1;color:#fff;font-size:18px}
+  .app-dl-card.is-github .app-dl-ico{background:#f0f0f0;color:#111;font-size:13px}
+  .app-dl-card h2{font-size:20px;margin:4px 0 0}
+  .app-dl-card p{font-size:11px;color:#9a9a9a;line-height:1.65;margin:0;flex:1}
+  .app-dl-btn{background:#d8bf00;color:#111;border:0;border-radius:6px;padding:10px 14px;font-size:12px;font-weight:700;cursor:pointer}
+  .app-dl-card.is-quark .app-dl-btn{background:#1f5cff;color:#fff}
+  .app-dl-card.is-baidu .app-dl-btn{background:#2932e1;color:#fff}
+  .app-dl-card.is-github .app-dl-btn{background:#f0f0f0;color:#111}
+  .app-dl-btn:hover{filter:brightness(1.12)}
+  .app-dl-note{font-size:10px;color:#777;margin:18px 0 0;line-height:1.7}
+  body[data-game="arknights"] .app-dl-btn:not(.is-github){border-radius:6px}
+  @media (max-width:760px){.app-dl-grid{grid-template-columns:1fr}.app-dl-card{min-height:0}.app-dl-page{padding:18px 14px 30px}}
+
 </style>
 </head>
 <body>
@@ -12092,7 +12122,11 @@ window.__ARK_NEW_OPS__ = {"source":"明日方舟官方公告 [活动预告]SideS
     if (t.closest("[data-settings-open]")) { openSettingsModal(); return; }
     if (t.closest("[data-settings-close]")) { var stm = document.getElementById("settings-modal"); if (stm) stm.hidden = true; return; }
     if (t.closest("[data-bgm-toggle]")) { var bc = document.getElementById("bgm-ctl"); if (bc) bc.classList.toggle("bgm-collapsed"); return; }
-    if (t.closest("[data-download-app]")) { downloadAppZip(); return; }
+    if (t.closest("[data-download-app]")) { window.__EF_OPEN_DOWNLOAD__(); return; }
+    if (t.closest("[data-app-dl-close]")) { var adp = document.getElementById("app-download-page"); if (adp) adp.remove(); document.body.classList.remove("app-dl-open"); return; }
+    if (t.closest("[data-app-dl-github]")) { downloadAppZip(); return; }
+    if (t.closest("[data-app-dl-quark]")) { if (APP_DOWNLOAD_LINKS.quark) { window.open(APP_DOWNLOAD_LINKS.quark, "_blank", "noopener"); } else { if (typeof showToast === "function") showToast("夸克网盘下载链接尚未配置，请先使用 GitHub 下载"); } return; }
+    if (t.closest("[data-app-dl-baidu]")) { if (APP_DOWNLOAD_LINKS.baidu) { window.open(APP_DOWNLOAD_LINKS.baidu, "_blank", "noopener"); } else { if (typeof showToast === "function") showToast("百度网盘下载链接尚未配置，请先使用 GitHub 下载"); } return; }
     if (t.closest("[data-dl-tip-close]")) { var tipEl = document.getElementById("fz-dl-tip"); if (tipEl) tipEl.remove(); try { localStorage.setItem("ef_dl_prompt_dismissed_v1", "1"); } catch (e) {} return; }
     var stAi = t.closest("[data-settings-ai-fab]"); if (stAi) { try { localStorage.setItem("ef_ai_fab_enabled_v1", stAi.getAttribute("data-settings-ai-fab") === "off" ? "0" : "1"); } catch (e) {} applyAiFabPref(); openSettingsModal(); return; }
     var stTheme = t.closest("[data-settings-theme]"); if (stTheme) { try { localStorage.setItem("ef_theme", stTheme.getAttribute("data-settings-theme")); } catch (e) {} if (typeof applyTheme === "function") applyTheme(); openSettingsModal(); return; }
@@ -13495,6 +13529,18 @@ window.__ARK_NEW_OPS__ = {"source":"明日方舟官方公告 [活动预告]SideS
       if (typeof showToast === "function") showToast("正在下载 GitHub 压缩包…");
     } catch (e) {}
   }
+  var APP_DOWNLOAD_LINKS = { quark: "", baidu: "", github: "https://github.com/gggg2456/arknights-endfield-tools/archive/refs/heads/main.zip" };
+  window.__EF_OPEN_DOWNLOAD__ = function () {
+    var old = document.getElementById("app-download-page"); if (old) old.remove();
+    var pg = document.createElement("div"); pg.id = "app-download-page"; pg.className = "app-dl-page";
+    pg.innerHTML = '<div class="app-dl-inner"><div class="app-dl-top"><button class="app-dl-back" type="button" data-app-dl-close="1">‹ 返回</button><span class="app-dl-brand">ARKNIGHTS × ENDFIELD</span></div><div class="app-dl-head"><span class="fz-kicker">DOWNLOAD · APP</span><h1>下载 App</h1><p>选择你常用的下载方式；安装包由 GitHub 仓库提供，夸克 / 百度网盘为备用下载途径。</p></div><div class="app-dl-grid">' +
+      '<div class="app-dl-card is-quark"><div class="app-dl-ico">夸</div><h2>夸克网盘</h2><p>夸克网盘分享的压缩包，适合国内网络下载。</p><button class="app-dl-btn" type="button" data-app-dl-quark="1">夸克网盘下载</button></div>' +
+      '<div class="app-dl-card is-baidu"><div class="app-dl-ico">度</div><h2>百度网盘</h2><p>百度网盘分享的压缩包，适合国内网络下载。</p><button class="app-dl-btn" type="button" data-app-dl-baidu="1">百度网盘下载</button></div>' +
+      '<div class="app-dl-card is-github"><div class="app-dl-ico">GH</div><h2>GitHub</h2><p>直接下载 GitHub 仓库主分支压缩包，始终是最新源码。</p><button class="app-dl-btn" type="button" data-app-dl-github="1">GitHub 下载 ZIP</button></div>' +
+      '</div><p class="app-dl-note">提示：GitHub ZIP 为源码压缩包；夸克 / 百度分享链接暂未配置时请先使用 GitHub 下载。</p></div>';
+    document.body.appendChild(pg);
+    document.body.classList.add("app-dl-open");
+  };
   window.__EF_DOWNLOAD_APP__ = downloadAppZip;
   function showDownloadPrompt() {
     if (document.getElementById("fz-dl-tip")) return;

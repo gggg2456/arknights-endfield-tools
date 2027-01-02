@@ -5988,7 +5988,11 @@
     if (t.closest("[data-settings-open]")) { openSettingsModal(); return; }
     if (t.closest("[data-settings-close]")) { var stm = document.getElementById("settings-modal"); if (stm) stm.hidden = true; return; }
     if (t.closest("[data-bgm-toggle]")) { var bc = document.getElementById("bgm-ctl"); if (bc) bc.classList.toggle("bgm-collapsed"); return; }
-    if (t.closest("[data-download-app]")) { downloadAppZip(); return; }
+    if (t.closest("[data-download-app]")) { window.__EF_OPEN_DOWNLOAD__(); return; }
+    if (t.closest("[data-app-dl-close]")) { var adp = document.getElementById("app-download-page"); if (adp) adp.remove(); document.body.classList.remove("app-dl-open"); return; }
+    if (t.closest("[data-app-dl-github]")) { downloadAppZip(); return; }
+    if (t.closest("[data-app-dl-quark]")) { if (APP_DOWNLOAD_LINKS.quark) { window.open(APP_DOWNLOAD_LINKS.quark, "_blank", "noopener"); } else { if (typeof showToast === "function") showToast("夸克网盘下载链接尚未配置，请先使用 GitHub 下载"); } return; }
+    if (t.closest("[data-app-dl-baidu]")) { if (APP_DOWNLOAD_LINKS.baidu) { window.open(APP_DOWNLOAD_LINKS.baidu, "_blank", "noopener"); } else { if (typeof showToast === "function") showToast("百度网盘下载链接尚未配置，请先使用 GitHub 下载"); } return; }
     if (t.closest("[data-dl-tip-close]")) { var tipEl = document.getElementById("fz-dl-tip"); if (tipEl) tipEl.remove(); try { localStorage.setItem("ef_dl_prompt_dismissed_v1", "1"); } catch (e) {} return; }
     var stAi = t.closest("[data-settings-ai-fab]"); if (stAi) { try { localStorage.setItem("ef_ai_fab_enabled_v1", stAi.getAttribute("data-settings-ai-fab") === "off" ? "0" : "1"); } catch (e) {} applyAiFabPref(); openSettingsModal(); return; }
     var stTheme = t.closest("[data-settings-theme]"); if (stTheme) { try { localStorage.setItem("ef_theme", stTheme.getAttribute("data-settings-theme")); } catch (e) {} if (typeof applyTheme === "function") applyTheme(); openSettingsModal(); return; }
@@ -7391,6 +7395,18 @@
       if (typeof showToast === "function") showToast("正在下载 GitHub 压缩包…");
     } catch (e) {}
   }
+  var APP_DOWNLOAD_LINKS = { quark: "", baidu: "", github: "https://github.com/gggg2456/arknights-endfield-tools/archive/refs/heads/main.zip" };
+  window.__EF_OPEN_DOWNLOAD__ = function () {
+    var old = document.getElementById("app-download-page"); if (old) old.remove();
+    var pg = document.createElement("div"); pg.id = "app-download-page"; pg.className = "app-dl-page";
+    pg.innerHTML = '<div class="app-dl-inner"><div class="app-dl-top"><button class="app-dl-back" type="button" data-app-dl-close="1">‹ 返回</button><span class="app-dl-brand">ARKNIGHTS × ENDFIELD</span></div><div class="app-dl-head"><span class="fz-kicker">DOWNLOAD · APP</span><h1>下载 App</h1><p>选择你常用的下载方式；安装包由 GitHub 仓库提供，夸克 / 百度网盘为备用下载途径。</p></div><div class="app-dl-grid">' +
+      '<div class="app-dl-card is-quark"><div class="app-dl-ico">夸</div><h2>夸克网盘</h2><p>夸克网盘分享的压缩包，适合国内网络下载。</p><button class="app-dl-btn" type="button" data-app-dl-quark="1">夸克网盘下载</button></div>' +
+      '<div class="app-dl-card is-baidu"><div class="app-dl-ico">度</div><h2>百度网盘</h2><p>百度网盘分享的压缩包，适合国内网络下载。</p><button class="app-dl-btn" type="button" data-app-dl-baidu="1">百度网盘下载</button></div>' +
+      '<div class="app-dl-card is-github"><div class="app-dl-ico">GH</div><h2>GitHub</h2><p>直接下载 GitHub 仓库主分支压缩包，始终是最新源码。</p><button class="app-dl-btn" type="button" data-app-dl-github="1">GitHub 下载 ZIP</button></div>' +
+      '</div><p class="app-dl-note">提示：GitHub ZIP 为源码压缩包；夸克 / 百度分享链接暂未配置时请先使用 GitHub 下载。</p></div>';
+    document.body.appendChild(pg);
+    document.body.classList.add("app-dl-open");
+  };
   window.__EF_DOWNLOAD_APP__ = downloadAppZip;
   function showDownloadPrompt() {
     if (document.getElementById("fz-dl-tip")) return;

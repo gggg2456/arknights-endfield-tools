@@ -1329,7 +1329,7 @@
     img.onerror = function () { logo = fallbackLogoPoints(); if (!particles.length) buildParticles(ship, logo); initTargets(); };
     img.src = game === "arknights" ? "images/game-arknights.png" : "images/game-endfield.png";
     if (!logo) buildParticles(ship, ship);
-    var target = ship, morphing = false, morphProg = 0, showLogo = false;
+    var target = ship, morphing = false, morphProg = 0, showLogo = false, modelShownAt = 0, logoShownAt = 0;
     function initTargets() {
       // 前 6 秒显示星舰，随后变形为图标，保持 4.5 秒，再变回星舰
       particles.forEach(function (p, i) { var src = showLogo ? logo : ship; var t = src[i % src.length]; p.x = t.x; p.y = t.y; p.z = t.z; p.w = t.w || 1; p.tx = t.x; p.ty = t.y; p.tz = t.z; p.morph = 0; });
@@ -1364,16 +1364,19 @@
       var A = "rgba(" + accent.join(",") + ",";
       var dt = Math.min(50, now - last); last = now; frame++; t0 += dt;
       // 不自动旋转，只有拖动才旋转
-      // 分段：0-6s 星舰；6s 变形；10.5s 变回
+      // 每个模型独立展示一段时间，再变形为图标，图标停留后切换到下一个模型
+      if (!modelShownAt) modelShownAt = t0;
       if (logo && !morphing) {
-        var cycle = (t0 / 1000) % 15;
-        if (cycle > 6 && !showLogo) startMorph(true);
-        else if (cycle > 11.5 && showLogo) startMorph(false);
+        if (!showLogo && t0 - modelShownAt > 7000) startMorph(true);
+        else if (showLogo && t0 - logoShownAt > 4500) startMorph(false);
       }
       var morphT = 0;
       if (morphing) {
         morphProg = Math.min(1, morphProg + dt / 1800); morphT = morphProg;
-        if (morphProg >= 1) { morphing = false; particles.forEach(function (p) { p.x = p.tx; p.y = p.ty; p.z = p.tz; }); }
+        if (morphProg >= 1) {
+          morphing = false; particles.forEach(function (p) { p.x = p.tx; p.y = p.ty; p.z = p.tz; });
+          if (showLogo) logoShownAt = t0; else modelShownAt = t0;
+        }
       }
       ctx.clearRect(0, 0, W, H);
       // 背景柔光

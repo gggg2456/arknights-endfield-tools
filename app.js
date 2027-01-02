@@ -2392,6 +2392,12 @@
   window.__ARK_FUN_BGM_SYNC__ = arkWeiBgmSync;
   function switchView(next, after, navKey) {
     if (NAV_VIEWS.indexOf(next) < 0) return;
+    if (next === "story" && next !== state.view && !window.__EF_PAGE_ANIM_BYPASS__) {
+      // 剧情页不走通用过场：直接进入页面，自动播放官方剧情过场动画
+      window.__EF_PAGE_ANIM_BYPASS__ = true;
+      try { switchView(next, function () { if (after) after(); setTimeout(function () { try { window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__(null); } catch (e) {} }, 120); }, navKey); } finally { window.__EF_PAGE_ANIM_BYPASS__ = false; }
+      return;
+    }
     if (!window.__EF_PAGE_ANIM_BYPASS__ && next !== state.view && typeof window.__EF_PLAY_PAGE_CUTSCENE__ === "function") {
       window.__EF_PLAY_PAGE_CUTSCENE__("endfield", next, function () { window.__EF_PAGE_ANIM_BYPASS__ = true; try { switchView(next, after, navKey); } finally { window.__EF_PAGE_ANIM_BYPASS__ = false; } });
       return;

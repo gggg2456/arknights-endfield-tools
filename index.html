@@ -5693,12 +5693,13 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
   }
   function arkVoiceLoad(name, cb) {
     A.voiceCache = A.voiceCache || {};
-    if (A.voiceCache[name]) { cb(A.voiceCache[name], null); return; }
-    if (A.voiceLoading) return; A.voiceLoading = true;
+    if (A.voiceCache[name]) { cb && cb(A.voiceCache[name], null); return; }
+    var token = (A.voiceToken || 0) + 1; A.voiceToken = token; A.voiceLoading = true; A.voiceError = "";
     function done(items, err) {
+      if (token !== A.voiceToken) return; // 忽略过期请求，避免切换干员后显示上一个干员的数据
       A.voiceLoading = false;
       if (items) { A.voiceCache[name] = items; A.voiceError = ""; } else { A.voiceError = err || "PRTS 语音读取失败"; }
-      if (A.view === "voice") render("voice");
+      if (A.voiceOp === name && A.view === "voice") render("voice");
       if (cb) cb(items, err);
     }
     fetch("/api/prts-archive?name=" + encodeURIComponent(name) + "&t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
@@ -5711,7 +5712,8 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
   function arkVoicePlay(i) {
     var items = window.__ARK_VOICE_ITEMS__ || []; var it = items[Number(i)]; var a = document.getElementById("ark-voice-audio"); var st = document.getElementById("ark-voice-status");
     if (!it || !a) return;
-    a.src = it.audio; try { a.play(); } catch (e) {}
+    try { a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+    a.src = it.audio; try { a.load(); var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
     if (st) st.textContent = "正在播放：" + it.title + "（" + it.no + "）";
     try { document.querySelectorAll(".ark-voice-item").forEach(function (b) { b.classList.toggle("is-playing", b.getAttribute("data-ark-voice-play") === String(i)); }); } catch (e) {}
   }
@@ -6350,6 +6352,12 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
       }; rd.readAsText(f, "utf-8"); return;
     }
     if (t.matches && t.matches("[data-ark-manual]")) { var p = String(t.getAttribute("data-ark-manual")).split("|"); setManual(p[0], p[1], t.value); return; }
+    if (t.matches && t.matches("[data-ark-voice-op]")) {
+      A.voiceOp = t.value || "阿米娅"; A.voiceError = "";
+      var va = document.getElementById("ark-voice-audio"); if (va) { try { va.pause(); va.removeAttribute("src"); va.load(); } catch (e) {} }
+      if (A.view === "voice") render("voice");
+      return;
+    }
     if (t.matches && t.matches("[data-ark-fun-prof]")) { A.funProf = t.value; render(A.view); return; }
     if (t.matches && t.matches("[data-ark-fun-bond-type]")) { A.funBondType = t.value; render(A.view); return; }
     if (t.matches && t.matches("[data-ark-pack-scope]")) { A.packScope = t.value === "all" ? "all" : "active"; render("mat"); return; }

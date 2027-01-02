@@ -1243,39 +1243,46 @@
     c.width = W; c.height = H;
     // 1) 3D 星舰（帝江号 / 罗德岛）程序化点云
     function makeShipPoints(ark) {
-      var pts = [];
-      function add(x, y, z, w) { pts.push({ x: x, y: y, z: z, w: w || 1 }); }
-      // 主船体
-      for (var i = 0; i < 260; i++) {
-        var t = (i / 260) * Math.PI * 2;
-        var lx = Math.cos(t) * 250 + (Math.random() - 0.5) * 8;
-        var ly = Math.sin(t) * 46 + (Math.random() - 0.5) * 8;
-        var lz = Math.sin(t * 2) * 32 + (Math.random() - 0.5) * 10;
-        if (ark) { ly *= 0.85; lz *= 1.2; }
-        add(lx, ly, lz, 0.8);
-      }
-      // 船体上下轮廓线
-      for (var x = -240; x <= 240; x += 6) {
-        var hh = 30 + Math.sin(x * 0.014) * 16;
-        add(x, -hh, 0, 1.1); add(x, hh * 0.85, 0, 1.1);
-      }
-      // 舰桥 / 塔楼
-      for (var i2 = 0; i2 < 110; i2++) {
-        var yy = 28 + Math.random() * (ark ? 50 : 72);
-        var ww = (ark ? 48 : 26) - (yy - 28) * (ark ? 0.35 : 0.16);
-        add((Math.random() - 0.5) * Math.max(8, ww) - (ark ? 10 : 20), -yy, (Math.random() - 0.5) * 24, 1);
-      }
-      // 两侧推进器 / 翼
-      [-1, 1].forEach(function (sgn) {
-        for (var i3 = 0; i3 < 80; i3++) {
-          var t3 = Math.random() * Math.PI * 2;
-          add(sgn * (150 + Math.cos(t3) * 40), 18 + Math.sin(t3) * 22, Math.sin(t3 * 3) * 18, 0.9);
+      var pts = []; function add(x, y, z, w) { pts.push({ x: x, y: y, z: z, w: w || 1 }); }
+      if (ark) {
+        // 罗德岛陆行舰：方盒船体 + 高舰桥 + 四组履带轮 + 吊臂
+        for (var i = 0; i < 170; i++) {
+          var t = i / 170; var x = -240 + t * 480;
+          add(x, -28 + (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 56, 0.9);
+          add(x, 34 + (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 56, 0.9);
+          if (i % 2 === 0) { add(x, (Math.random() - 0.5) * 30, -52, 0.8); add(x, (Math.random() - 0.5) * 30, 52, 0.8); }
         }
-        for (var i4 = 0; i4 < 36; i4++) add(sgn * (60 + Math.random() * 120), 4 + Math.random() * 10, 60 + Math.random() * 25, 0.6);
-      });
-      // 引擎光点
-      for (var i5 = 0; i5 < 30; i5++) add(-250 - Math.random() * 20, (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 20, 1.4);
-      // 均匀抽样到固定粒子数，保证每个粒子位置唯一，避免重叠
+        for (var i2 = 0; i2 < 100; i2++) {
+          var x2 = -70 + Math.random() * 120, y2 = -34 - Math.random() * 95, z2 = (Math.random() - 0.5) * 42;
+          add(x2, y2, z2, 1);
+        }
+        for (var i3 = 0; i3 < 24; i3++) { var yy = -34 - i3 * 3.8; add(-70 + (Math.random() - 0.5) * 10, yy, -21, 1.2); add(50 + (Math.random() - 0.5) * 10, yy, 21, 1.2); }
+        [-1, 1].forEach(function (sgn) {
+          [-160, -40, 80, 170].forEach(function (wx) {
+            for (var k = 0; k < 18; k++) { var a = (k / 18) * Math.PI * 2; add(wx + Math.cos(a) * 26, 42 + Math.sin(a) * 16, sgn * 40, 0.9); }
+          });
+        });
+        for (var i4 = 0; i4 < 36; i4++) { var cx = -150 + i4 * 3; add(cx, 40 - Math.sin(i4 * 0.15) * 8, 44, 1); add(cx, 40 - Math.sin(i4 * 0.15) * 8, -44, 1); }
+        add(-40, -140, 0, 1.4); add(-40, -160, 0, 1.2);
+      } else {
+        // 帝江号：楔形舰体 + 环形结构 + 舰桥 + 引擎阵列
+        for (var i = 0; i < 170; i++) {
+          var u = i / 170; var x = -250 + u * 520;
+          var half = (u < 0.16 ? 0.35 + u * 3.9 : 1) * (u > 0.9 ? (1 - u) * 8 + 0.2 : 1);
+          var hh = 34 * Math.max(0.15, half);
+          add(x, -hh + (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 30, 0.9);
+          add(x, hh * 0.85 + (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 24, 0.9);
+          if (i % 2 === 0) { add(x, (Math.random() - 0.5) * 22, -Math.max(8, 26 * half), 0.8); add(x, (Math.random() - 0.5) * 22, Math.max(8, 26 * half), 0.8); }
+        }
+        for (var i2 = 0; i2 < 80; i2++) {
+          var ang = (i2 / 80) * Math.PI * 2; add(-20 + Math.cos(ang) * 120, Math.sin(ang) * 58, Math.sin(ang * 2) * 30, 0.9);
+        }
+        for (var i3 = 0; i3 < 110; i3++) {
+          var x3 = 30 + (Math.random() - 0.5) * 70, y3 = -28 - Math.random() * 62, z3 = (Math.random() - 0.5) * 30;
+          add(x3, y3, z3, 1);
+        }
+        for (var i4 = 0; i4 < 30; i4++) { var xx = -250 - Math.random() * 22; add(xx, (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 26, 1.4); }
+      }
       for (var si = pts.length - 1; si > 0; si--) { var sj = Math.floor(Math.random() * (si + 1)); var stmp = pts[si]; pts[si] = pts[sj]; pts[sj] = stmp; }
       return pts.slice(0, PN);
     }
@@ -1645,7 +1652,13 @@
     { id: "chunjing", game: "endfield", name: "春景故人来（终末地 OST）", url: "https://music.163.com/song/media/outer/url?id=3349390502.mp3" },
     { id: "tindar", game: "endfield", name: "丁达尔现象（终末地 OST）", url: "https://music.163.com/song/media/outer/url?id=3465938917.mp3" },
     { id: "alive", game: "arknights", name: "ALIVE（明日方舟 · 塞壬唱片）", url: "https://res01.hycdn.cn/414ec0a70180b99a54a7807cc5eb8cd1/6B2EB404/siren/audio/20210323/a8e582eb0e91108465cd329071ecdf61.mp3" },
-    { id: "chunxian", game: "arknights", name: "春弦（明日方舟 · 塞壬唱片）", url: "https://res01.hycdn.cn/7d905710322fc55c0c2dfebab56ee3e1/6B2EB408/siren/audio/20210323/969830fd0359e067473b8df8259d1b0a.mp3" }
+    { id: "chunxian", game: "arknights", name: "春弦（明日方舟 · 塞壬唱片）", url: "https://res01.hycdn.cn/7d905710322fc55c0c2dfebab56ee3e1/6B2EB408/siren/audio/20210323/969830fd0359e067473b8df8259d1b0a.mp3" },
+    { id: "acheron", game: "endfield", name: "ACHERON（终末地 OST）", url: "https://music.163.com/song/media/outer/url?id=3412017940.mp3" },
+    { id: "storyteller", game: "endfield", name: "Storyteller（终末地 OST）", url: "https://music.163.com/song/media/outer/url?id=2148767644.mp3" },
+    { id: "adelphoclast", game: "endfield", name: "ADELPHOCLAST（终末地 OST）", url: "https://music.163.com/song/media/outer/url?id=3412017939.mp3" },
+    { id: "symphony", game: "arknights", name: "Symphony（明日方舟 · 塞壬唱片）", url: "https://music.163.com/song/media/outer/url?id=3678894506.mp3" },
+    { id: "fuzhou", game: "arknights", name: "浮舟（明日方舟 · 塞壬唱片）", url: "https://music.163.com/song/media/outer/url?id=3448796122.mp3" },
+    { id: "fendie", game: "arknights", name: "焚蝶（明日方舟 · 塞壬唱片）", url: "https://music.163.com/song/media/outer/url?id=3371305930.mp3" }
   ];
   var bgmUserTracks = [], bgmDBPromise = null, arkBgmPausedByUser = false;
   function bgmOpenDB() {
@@ -2382,6 +2395,7 @@
       blueprints: "已进入基建蓝图库", inventory: "已进入 BOX & 库存",
       riic: "已进入基建排班", riicreport: "已进入排班报告" };
     $("#status").textContent = STATUS[next] || "";
+    try { if (typeof bgmRefreshUI === "function") bgmRefreshUI(); } catch (e) {}
     stopHiddenMedia();
   }
 
@@ -5973,6 +5987,7 @@
     if (homeStyle) { openComps(homeStyle.getAttribute("data-home-style")); return; }
     if (t.closest("[data-settings-open]")) { openSettingsModal(); return; }
     if (t.closest("[data-settings-close]")) { var stm = document.getElementById("settings-modal"); if (stm) stm.hidden = true; return; }
+    if (t.closest("[data-bgm-toggle]")) { var bc = document.getElementById("bgm-ctl"); if (bc) bc.classList.toggle("bgm-collapsed"); return; }
     if (t.closest("[data-download-app]")) { downloadAppZip(); return; }
     if (t.closest("[data-dl-tip-close]")) { var tipEl = document.getElementById("fz-dl-tip"); if (tipEl) tipEl.remove(); try { localStorage.setItem("ef_dl_prompt_dismissed_v1", "1"); } catch (e) {} return; }
     var stAi = t.closest("[data-settings-ai-fab]"); if (stAi) { try { localStorage.setItem("ef_ai_fab_enabled_v1", stAi.getAttribute("data-settings-ai-fab") === "off" ? "0" : "1"); } catch (e) {} applyAiFabPref(); openSettingsModal(); return; }
@@ -7335,7 +7350,7 @@
     var btn = document.getElementById("theme-toggle");
     if (btn) btn.textContent = pref === "auto" ? ("🖥 跟随系统 · " + (dark ? "夜光" : "白光")) : (pref === "light" ? "☀️ 白光" : "🌙 夜光");
     var fb = document.getElementById("fz-theme-btn");
-    if (fb) fb.textContent = pref === "auto" ? ("🖥 跟随系统 · " + (dark ? "夜" : "日")) : (pref === "light" ? "☀️ 日间" : "🌙 夜间");
+    if (fb) { fb.textContent = pref === "auto" ? ("🖥 跟随系统 · " + (dark ? "夜" : "日")) : (pref === "light" ? "☀️ 日间" : "🌙 夜间"); fb.setAttribute("data-short", pref === "auto" ? "🖥" : pref === "light" ? "☀️" : "🌙"); }
     var db = document.getElementById("fz-download-btn"); if (db) db.title = "下载 App（GitHub 压缩包）";
   }
   function cycleTheme() {

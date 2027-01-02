@@ -3292,6 +3292,13 @@
 
 
   .fz-hero + .fz-section{margin-top:4px!important}
+
+  .admin-sidebar{overflow-y:auto!important;padding-bottom:38px}
+  .side-collapse-btn{position:sticky!important;bottom:0!important;left:auto!important;right:auto!important;display:block!important;width:100%;z-index:20!important;background:#181818!important;border-top:1px solid #2b3136!important;padding:10px 14px!important;cursor:pointer!important}
+  body.sidebar-collapsed .side-collapse-btn{display:none!important}
+  .sidebar-expand{z-index:400!important;top:84px!important;width:30px!important;height:58px!important;font-size:18px!important;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  html[data-theme="light"] .side-collapse-btn{background:#fff!important;border-top-color:#e1e5ea!important}
+
 </style>
 </head>
 <body>
@@ -3348,10 +3355,12 @@
     <button class="nav-item" type="button" data-nav="riic" data-view="riic">基建排班（帝江号）</button>
     <button class="nav-item" type="button" data-nav="blueprints" data-view="blueprints">基建蓝图库</button>
     <button class="nav-item" type="button" data-nav="outpost" data-view="outpost">据点升级</button>
+    <div class="ark-nav-group">活动专区</div>
+    <button class="nav-item" type="button" data-nav="cc" data-view="cc">危机合约</button>
+    <button class="nav-item" type="button" data-nav="fun" data-view="fun">战场回响</button>
     <div class="ark-nav-group">我的内容</div>
     <button class="nav-item" type="button" data-nav="inventory" data-view="inventory">BOX &amp; 库存</button>
     <button class="nav-item" type="button" data-nav="gacha" data-view="gacha">抽卡分析</button>
-    <button class="nav-item" type="button" data-nav="fun" data-view="fun">趣味数据</button>
     <button class="nav-item" type="button" data-nav="medals" data-view="medals">蚀刻章</button>
     <button class="nav-item" type="button" data-nav="music" data-view="music">音乐</button>
   </nav>
@@ -7249,7 +7258,7 @@ window.__ARK_NEW_OPS__ = {"source": "明日方舟官方公告 [限定寻访·庆
       inventory: ["BOX & 库存", "INVENTORY", "已拥有干员与武器", "▣"],
       riic: ["基建排班", "RIIC", "帝江号自动排班求解器", "◈"],
       gacha: ["抽卡分析", "GACHA", "寻访记录与概率分析", "✧"],
-      fun: ["战争回响", "WAR ECHOES", "玩法数据与统计", "◆"],
+      fun: ["战场回响", "WAR ECHOES", "玩法数据与统计", "◆"],
       map: ["地图", "MAP", "塔卫二资源与探索地图", "▧"],
       music: ["音乐", "MUSIC", "终末地音乐试听", "♫"],
       voice: ["角色语音", "VOICES", "中 / 日 / 英语音资料", "♬"],
@@ -7650,7 +7659,7 @@ window.__ARK_NEW_OPS__ = {"source": "明日方舟官方公告 [限定寻访·庆
   var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", shop: "shop", pool: "pool", news: "news",
     inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
   var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", story: "剧情 · 终末地", shop: "商店 · 终末地", pool: "卡池 · 终末地", news: "游戏动态 · 终末地",
- inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
+ inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "战场回响 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
     setTimeout(stopHiddenMedia, 60);
@@ -10715,7 +10724,7 @@ window.__ARK_NEW_OPS__ = {"source": "明日方舟官方公告 [限定寻访·庆
     { id: "dijiang", cat: "组织", title: "帝江号", summary: "终末地工业的重要基地与行动平台。", body: "帝江号是终末地工业相关的重要设施与行动平台，承担干员派遣、基建与后勤支持等功能。\n\n站内「基建排班（帝江号）」工具用于整理帝江号的设施与干员排班方案。" },
     { id: "baiezhou", cat: "地区", title: "白垩洲", summary: "2.0 版本开放的新区域与新主线舞台。", body: "白垩洲是《明日方舟：终末地》2.0 版本「苍白的终结者」开放的新区域与主线舞台。\n\n2.0 支持「主线先行解锁：白垩洲」，可跳过前置剧情抢先体验。具体剧情、地图与开放条件以官方公告和游戏内实装为准。" },
     { id: "rhodes", cat: "地区", title: "罗德岛陆行舰", summary: "2.0 首波新增探索地图之一，与明日方舟世界观产生直接关联。", body: "罗德岛陆行舰是《明日方舟：终末地》2.0 版本新增的探索地图之一。\n\n2.0 首波新增包含罗德岛在内的四张新探索地图，管理员与佩丽卡同行探索罗德岛陆行舰。具体地图内容以正式版本为准。" },
-    { id: "war-echoes", cat: "玩法", title: "战争回响", summary: "赛季制高难挑战，按轮换记录关卡与最佳队伍。", body: "战争回响是终末地的赛季制挑战玩法。\n\n赛季内按轮换开放多个关卡组，每组包含普通、困难、残酷等难度；通关后记录最佳用时与出战队伍。\n\n站内「趣味数据 → 战争回响」通过森空岛同步展示你的赛季、轮换、关卡记录、队伍干员、等级、潜能与武器。" },
+    { id: "war-echoes", cat: "玩法", title: "战争回响", summary: "赛季制高难挑战，按轮换记录关卡与最佳队伍。", body: "战争回响是终末地的赛季制挑战玩法。\n\n赛季内按轮换开放多个关卡组，每组包含普通、困难、残酷等难度；通关后记录最佳用时与出战队伍。\n\n站内「战场回响 → 战争回响」通过森空岛同步展示你的赛季、轮换、关卡记录、队伍干员、等级、潜能与武器。" },
     { id: "cc", cat: "玩法", title: "危机合约", summary: "双方游戏均收录的高难挑战玩法板块。", body: "危机合约是通过选择不同词条与条件挑战高难关卡的玩法。\n\n终末地与明日方舟均在站内设置了危机合约板块，用于展示赛季状态、规则说明与官方信息入口。" },
     { id: "v20", cat: "版本", title: "2.0「苍白的终结者」", summary: "2.0 版本前瞻：白垩洲、罗德岛、新干员与基建改版等。", body: "《明日方舟：终末地》2.0 全面革新版本「苍白的终结者」：\n\n- 新主线与区域「白垩洲」；\n- 罗德岛陆行舰与首波四张新探索地图；\n- 新干员华法琳、南契；\n- 基建经营向改版；\n- 常驻肉鸽玩法「破碎协议」；\n- 主线先行解锁与周年福利。\n\n具体内容以官方公告与正式版本为准。" }
   ];
@@ -11121,7 +11130,7 @@ window.__ARK_NEW_OPS__ = {"source": "明日方舟官方公告 [限定寻访·庆
   }
   function renderEndfieldFun() {
     var root = document.getElementById("fun-root"); if (!root) return;
-    root.innerHTML = '<div class="ark-head"><h2>趣味数据</h2><span class="arch-en">ENDFIELD · WAR ECHOES</span></div>' +
+    root.innerHTML = '<div class="ark-head"><h2>战场回响</h2><span class="arch-en">ENDFIELD · WAR ECHOES</span></div>' +
       '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-share-card="fun-endfield">分享一图流</button></div>' +
       '<p class="plan-note">本专区仅收录战争回响：登录并同步森空岛后，可查看自己的赛季评级、轮换战绩、荣誉与通关编队。</p>' +
       efWarHTML() +

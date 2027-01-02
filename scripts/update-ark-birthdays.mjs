@@ -6,12 +6,12 @@ const dataText = fs.readFileSync("arknights-data.js", "utf8");
 const m = dataText.match(/window\.__ARK_DATA__\s*=\s*(\{[\s\S]*\});?\s*$/);
 const ops = m ? ((JSON.parse(m[1]).operators || []).filter(o => !String(o.name || "").startsWith("预备干员"))) : [];
 async function fetchOne(o) {
-  const url = "https://prts.wiki/api.php?action=parse&page=" + encodeURIComponent("干员/" + o.name) + "&prop=text&format=json&formatversion=2";
+  const url = "https://arknights-endfield-tools-n1kb.netlify.app/api/prts-archive?name=" + encodeURIComponent(o.name) + "&t=" + Date.now();
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const r = await fetch(url, { headers: { "User-Agent": UA, "Referer": "https://prts.wiki/" } });
+      const r = await fetch(url, { headers: { "User-Agent": UA } });
       if (!r.ok) continue;
-      const j = await r.json(); const html = j && j.parse && j.parse.text ? j.parse.text["*"] : ""; if (!html) continue;
+      const j = await r.json(); const html = j && j.ok ? (j.html || "") : ""; if (!html) continue;
       const txt = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
       const bm = /生日[】\s:：]*(\d{1,2})月(\d{1,2})日/.exec(txt);
       if (bm) return { name: o.name, month: Number(bm[1]), day: Number(bm[2]), avatar: o.avatar || "" };

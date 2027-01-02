@@ -3496,6 +3496,22 @@
   .official-cut-foot .official-cut-enter{margin-left:0}
   @media (max-width:900px){.ef-video-grid{grid-template-columns:1fr 1fr;max-height:420px}}
 
+
+  .ef-video-search-wrap{position:relative;flex:1;min-width:200px}
+  .ef-video-search-wrap input{width:100%!important}
+  .ef-video-suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:80;background:#1b1b1b;border:1px solid #3a3a3a;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.45);overflow:hidden}
+  .ef-video-suggest[hidden]{display:none!important}
+  .ef-vs-item{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid #2c2c2c;color:#eee;padding:8px 10px;cursor:pointer}
+  .ef-vs-item:last-child{border-bottom:0}
+  .ef-vs-item:hover{background:rgba(216,191,0,.1)}
+  .ef-vs-item b{font-size:11px}
+  .ef-vs-item span{font-size:9px;color:#8a8a8a}
+  .ef-vs-empty{padding:8px 10px;font-size:10px;color:#888}
+  html[data-theme="light"] .ef-video-suggest{background:#fff!important;border-color:#dfe3e8!important}
+  html[data-theme="light"] .ef-vs-item{color:#1f2328!important;border-bottom-color:#e5e7eb!important}
+  html[data-theme="light"] .ef-vs-item:hover{background:#f3f4f6!important}
+  html[data-theme="light"] .ef-vs-item span{color:#5b6470!important}
+
 </style>
 </head>
 <body>
@@ -11057,6 +11073,17 @@ window.__ENDFIELD_VIDEOS__ = {"source": "fz.wiki 影片", "total": 710, "items":
   try { var _ps = JSON.parse(localStorage.getItem("ef_gacha_sim_v1") || "null"); if (_ps && typeof _ps === "object") efPoolSim = Object.assign(efPoolSim, _ps); } catch (e) {}
   function efPoolSave() { try { localStorage.setItem("ef_gacha_sim_v1", JSON.stringify(efPoolSim)); } catch (e) {} }
   var efVideoCat = "all", efVideoQ = "", efVideoLimit = 60;
+  function efCleanText(t) { return String(t == null ? "" : t).replace(/\uFFFD/g, "").replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim(); }
+  function showEfVideoSuggestions(q) {
+    var box = document.getElementById("ef-video-suggest"); if (!box) return;
+    var D = window.__ENDFIELD_VIDEOS__; var all = (D && D.items) || []; q = efCleanText(q).toLowerCase();
+    if (!q) { box.hidden = true; box.innerHTML = ""; return; }
+    var hits = all.filter(function (x) { return (efCleanText(x.name) + " " + efCleanText(x.category) + " " + efCleanText(x.chapter) + " " + efCleanText(x.episode) + " " + efCleanText(x.quest)).toLowerCase().indexOf(q) >= 0; }).slice(0, 3);
+    if (!hits.length) { box.hidden = false; box.innerHTML = '<div class="ef-vs-empty">没有相关影片</div>'; return; }
+    box.hidden = false;
+    box.innerHTML = hits.map(function (x) { return '<button class="ef-vs-item" type="button" data-ef-video-suggest-id="' + esc(x.id) + '"><b>' + esc(efCleanText(x.name)) + '</b><span>' + esc([x.category, x.chapter, x.duration ? Math.round(x.duration) + "s" : ""].filter(Boolean).join(" · ")) + '</span></button>'; }).join("");
+  }
+  window.__EF_EF_VIDEO_SUGGEST__ = showEfVideoSuggestions;
   function renderEndfieldVideosView() {
     var root = document.getElementById("video-root"); if (!root) return;
     var D = window.__ENDFIELD_VIDEOS__; if (!D) { root.innerHTML = '<div class="ark-head"><h2>影片</h2></div><div class="ark-card">影片数据加载中…</div>'; return; }
@@ -11072,7 +11099,7 @@ window.__ENDFIELD_VIDEOS__ = {"source": "fz.wiki 影片", "total": 710, "items":
       return '<button class="ef-cut-card" type="button" data-ef-video-id="' + esc(v.id) + '"><span class="ef-cut-play">▶</span><b>' + esc(v.name || "") + '</b><em>' + esc([v.category, v.chapter, v.episode, dur].filter(Boolean).join(" · ")) + '</em></button>';
     }).join("");
     root.innerHTML = '<div class="ark-head"><h2>影片</h2><span class="arch-en">ENDFIELD · VIDEOS</span></div><p class="plan-note">终末地 wiki 影片库：收录剧情过场、引导、演示等全部 ' + all.length + ' 段官方影片；与 fz.wiki 影片页内容一致，点击卡片播放原视频。</p>' +
-      '<div class="ark-toolbar"><input type="search" data-ef-video-q placeholder="搜索影片名称 / 分类 / 章节…" value="' + esc(efVideoQ) + '"><span class="ark-muted">匹配 ' + list.length + ' 段</span></div>' +
+      '<div class="ark-toolbar"><div class="ef-video-search-wrap"><input type="search" data-ef-video-q placeholder="搜索影片名称 / 分类 / 章节…" value="' + esc(efVideoQ) + '" autocomplete="off"><div class="ef-video-suggest" id="ef-video-suggest" hidden></div></div><button class="btn-ghost" type="button" data-ef-video-search-btn="1">确定</button><span class="ark-muted">匹配 ' + list.length + ' 段</span></div>' +
       '<div class="ef-video-cats">' + '<button class="btn-ghost' + (efVideoCat === "all" ? " is-active" : "") + '" type="button" data-ef-video-cat="all">全部 ' + all.length + '</button>' + cats.map(function (c) { return '<button class="btn-ghost' + (efVideoCat === c ? " is-active" : "") + '" type="button" data-ef-video-cat="' + esc(c) + '">' + esc(c) + ' ' + all.filter(function (x) { return (x.category || "其他") === c; }).length + '</button>'; }).join("") + '</div>' +
       '<div class="ef-video-grid">' + (cards || '<div class="ark-card">没有匹配的影片</div>') + '</div>' +
       (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-video-more="1">加载更多（剩余 ' + (list.length - limit) + '）</button></div>' : '') +
@@ -12329,6 +12356,8 @@ window.__ENDFIELD_VIDEOS__ = {"source": "fz.wiki 影片", "total": 710, "items":
     var efVidCat = t.closest("[data-ef-video-cat]"); if (efVidCat) { efVideoCat = efVidCat.getAttribute("data-ef-video-cat") || "all"; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); return; }
     if (t.closest("[data-ef-video-more]")) { efVideoLimit = (Number(efVideoLimit) || 60) + 60; if (state.view === "video") renderEndfieldVideosView(); return; }
     var efVideoBtn = t.closest("[data-ef-video-id]"); if (efVideoBtn) { ev.preventDefault(); ev.stopPropagation(); var vidId = efVideoBtn.getAttribute("data-ef-video-id"); var V = window.__ENDFIELD_VIDEOS__; var vv = V && (V.items || []).filter(function (x) { return x.id === vidId; })[0]; if (vv) { var cutAudio = ""; try { var C = window.__ENDFIELD_CUTSCENES__; var cc = C && (C.items || []).filter(function (x) { return x.name === vv.name; })[0]; if (cc) cutAudio = cc.audio || ""; } catch (e) {} window.__EF_PLAY_EF_CUTSCENE_VIDEO__(Object.assign({}, vv, { audio: vv.audio || cutAudio }), null, false); } return; }
+    var efVSearch = t.closest("[data-ef-video-search-btn]"); if (efVSearch) { var vqEl = document.querySelector("[data-ef-video-q]"); efVideoQ = vqEl ? vqEl.value : ""; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); return; }
+    var efVSug = t.closest("[data-ef-video-suggest-id]"); if (efVSug) { ev.preventDefault(); ev.stopPropagation(); var svid = efVSug.getAttribute("data-ef-video-suggest-id"); var V2 = window.__ENDFIELD_VIDEOS__; var sv = V2 && (V2.items || []).filter(function (x) { return x.id === svid; })[0]; if (sv) { var sa = ""; try { var C2 = window.__ENDFIELD_CUTSCENES__; var c2 = C2 && (C2.items || []).filter(function (x) { return x.name === sv.name; })[0]; if (c2) sa = c2.audio || ""; } catch (e) {} window.__EF_PLAY_EF_CUTSCENE_VIDEO__(Object.assign({}, sv, { audio: sv.audio || sa }), null, false); } return; }
     var cutCard = t.closest("[data-ef-cutscene-id]"); if (cutCard) { ev.preventDefault(); ev.stopPropagation(); var cutId = cutCard.getAttribute("data-ef-cutscene-id"); var cutItem = efCutsceneList().filter(function (x) { return x.id === cutId; })[0]; if (cutItem) window.__EF_PLAY_EF_CUTSCENE_VIDEO__(cutItem, null, false); return; }
     var stq = t.closest("[data-ef-story-open]"); if (stq) { openEfStoryModal(stq); return; }
     if (t.closest("[data-ef-story-close]")) { var esm = document.getElementById("ef-story-modal"); if (esm) esm.hidden = true; return; }
@@ -13544,6 +13573,8 @@ window.__ENDFIELD_VIDEOS__ = {"source": "fz.wiki 影片", "total": 710, "items":
     if (mc) { var cur = state.mapSource || "official"; var u = (EF_MAP_SOURCES[cur] || EF_MAP_SOURCES.official).url; try { navigator.clipboard.writeText(u).then(function () { showToast("已复制地图链接"); }, function () { showToast("复制失败，请手动复制链接"); }); } catch (er) { showToast("复制失败，请手动复制链接"); } return; }
   });
   document.addEventListener("keydown", function (e) { if (e.target && e.target.id === "ai-input" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); aiSend(); } });
+  document.addEventListener("keydown", function (e) { if (e.target && e.target.matches && e.target.matches("[data-ef-video-q]") && e.key === "Enter") { e.preventDefault(); efVideoQ = e.target.value; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); } });
+  document.addEventListener("click", function (e) { if (!e.target || !e.target.closest || !e.target.closest(".ef-video-search-wrap")) { var sb = document.getElementById("ef-video-suggest"); if (sb) sb.hidden = true; } }, true);
   document.addEventListener("pointermove", function (e) {
     var spot = e.target && e.target.closest && e.target.closest(".fx-spot");
     if (spot) { var r = spot.getBoundingClientRect(); spot.style.setProperty("--fx-mx", (e.clientX - r.left) + "px"); spot.style.setProperty("--fx-my", (e.clientY - r.top) + "px"); }
@@ -14364,7 +14395,7 @@ window.__ENDFIELD_VIDEOS__ = {"source": "fz.wiki 影片", "total": 710, "items":
   window.addEventListener("load", function () { try { if (typeof loadLatestPv === "function") loadLatestPv(false); } catch (e) {} });
   // pv-data-late-apply
   document.addEventListener("input", function (e) {
-    if (e.target && e.target.matches && e.target.matches("[data-ef-video-q]")) { clearTimeout(window.__EF_VIDEO_T__); var vq = e.target.value; window.__EF_VIDEO_T__ = setTimeout(function () { efVideoQ = vq; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); }, 200); return; }
+    if (e.target && e.target.matches && e.target.matches("[data-ef-video-q]")) { showEfVideoSuggestions(e.target.value); return; }
     if (e.target && e.target.matches && e.target.matches("[data-ef-story-q]")) { clearTimeout(window.__EF_STORY_T__); var v = e.target.value; window.__EF_STORY_T__ = setTimeout(function () { window.__EF_STORY_Q__ = v; if (state.view === "story") renderEndfieldStoryView(); }, 200); return; }
     if (e.target && e.target.matches && e.target.matches("[data-ef-medal-q]")) { clearTimeout(window.__EF_MEDAL_T__); var v = e.target.value; window.__EF_MEDAL_T__ = setTimeout(function () { window.__EF_MEDAL_Q__ = v; if (state.view === "medals") renderEndfieldMedalsView(); }, 200); }
   });

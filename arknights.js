@@ -22,6 +22,13 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function isIsOnly(o) { return !!(o && /^预备干员[-－]/.test(String(o.name || ""))); }
   function isModeOp(o) { return isIsOnly(o); }
+  var ARK_MODE_OPS = { "Mechanist": 1, "Misery": 1, "Pith": 1, "Raidian": 1, "Sharp": 1, "Stormeye": 1, "Touch": 1, "“暴躁铁皮”": 1, "郁金香": 1, "领主·Sharp": 1, "暮落": 1, "盟约·辅助干员": 1 };
+  function isModeOpName(n) { n = String(n || ""); return /^预备干员/.test(n) || /^盟约/.test(n) || !!ARK_MODE_OPS[n]; }
+  function arkCleanDesc(t) {
+    return String(t == null ? "" : t).replace(/<@ba\.[^>]*>/gi, "").replace(/<\/>/g, "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+      .replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
+      .replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n[ \t]*\n+/g, "\n").replace(/([^\n])\n([^\n])/g, "$1 $2").trim();
+  }
   function load() {
     try { var b = JSON.parse(localStorage.getItem("ark_box_v1") || "[]"); if (Array.isArray(b)) A.box = b.filter(function (n) { return BY[n]; }); } catch (e) {}
     try { var l = localStorage.getItem("ark_layout_v1"); if (l && LAYOUTS[l]) A.layout = l; } catch (e) {}
@@ -1934,11 +1941,11 @@
   };
   function arkTalentTextFromHtml(html) {
     var doc = null; try { doc = new DOMParser().parseFromString(html || "", "text/html"); } catch (e) { return ""; }
-    var all = doc && doc.body ? String(doc.body.innerText || "") : "";
-    var start = all.search(/天赋/); if (start < 0) return all.slice(0, 2600);
+    var all = doc && doc.body ? String(doc.body.textContent || doc.body.innerText || "") : "";
+    var start = all.search(/天赋/); if (start < 0) return arkCleanDesc(all.slice(0, 2600));
     var chunk = all.slice(start); var end = chunk.search(/技能\s*[§\n]|后勤技能|技能\s*$/);
     if (end > 80) chunk = chunk.slice(0, end);
-    return chunk.slice(0, 3200).trim();
+    return arkCleanDesc(chunk.slice(0, 3200));
   }
   function openArkTalentModal(name) {
     var o = BY[name] || {}; var m = document.getElementById("ark-talent-modal");
@@ -2048,15 +2055,15 @@
     var icon = arkSkillIcon(sk.id); var q = encodeURIComponent("明日方舟 " + opName + " " + sk.name + " 技能 演示");
     var sg = ((window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__.arknights && window.__OPERATOR_DEMOS__.arknights[opName] && window.__OPERATOR_DEMOS__.arknights[opName].skillGifs) || [])[Number(idx)] || "";
     var spTxt = sk.sp ? (sk.sp.spCost != null ? "消耗 " + sk.sp.spCost + " SP" : "") + (sk.sp.initSp != null ? " · 初始 " + sk.sp.initSp + " SP" : "") : "";
-    m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ark-skill-close="1">关闭</button><div class="ef-skill-detail-head">' + (icon ? '<img class="ef-skill-detail-ico" src="' + esc(icon) + '" alt="' + esc(sk.name) + '" onerror="this.style.visibility=\'hidden\'">' : '') + '<div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(opName) + (spTxt ? " · " + esc(spTxt) : "") + (sk.duration ? " · 持续 " + esc(String(sk.duration)) + " 秒" : "") + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div>' +
+    m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ark-skill-close="1">关闭</button><div class="ef-skill-detail-head">' + (icon ? '<img class="ef-skill-detail-ico" src="' + esc(icon) + '" alt="' + esc(sk.name) + '" onerror="this.style.visibility=\'hidden\'">' : '') + '<div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(opName) + (spTxt ? " · " + esc(spTxt) : "") + (sk.duration ? " · 持续 " + esc(String(sk.duration)) + " 秒" : "") + '</p></div></div><div class="ef-skill-detail-desc">' + esc(arkCleanDesc(sk.desc) || "暂无技能说明") + '</div>' +
       (sg ? '<div class="skill-demo-gif"><b>官方技能演示动图（取自官方演示视频）</b><img src="' + esc(sg) + '" alt="' + esc(sk.name) + ' 技能演示动图" loading="lazy"></div>' : '<p class="ark-note skill-demo-empty">暂无官方技能演示动图</p>') +
       '<p class="ark-note">技能说明与图标来自 PRTS / ArknightsGameResource。</p></div>';
     m.hidden = false;
   }
   R.charskills = function () {
     if (!window.__ARK_SKILLS__) { loadArkCharSkillData(); return '<div class="ark-head"><h2>角色技能</h2><span class="arch-en">OPERATOR SKILLS</span></div><div class="ark-card">正在加载角色技能数据…</div>'; }
-    var D = window.__ARK_SKILLS__; var all = D.items || []; var q = (A.skillQ || "").trim().toLowerCase(); var rar = A.skillRar || "all";
-    var list = all.filter(function (x) { if (rar !== "all" && x.rar !== rar) return false; if (q && ((x.name || "") + " " + (x.cls || "") + " " + x.skills.map(function (sk) { return sk.name + " " + sk.desc; }).join(" ")).toLowerCase().indexOf(q) < 0) return false; return true; });
+    var D = window.__ARK_SKILLS__; var all = (D.items || []).filter(function (x) { return !isModeOp(x) && !isModeOpName(x.name); }); var q = (A.skillQ || "").trim().toLowerCase(); var rar = A.skillRar || "all";
+    var list = all.filter(function (x) { if (rar !== "all" && x.rar !== rar) return false; if (q && ((x.name || "") + " " + (x.cls || "") + " " + x.skills.map(function (sk) { return sk.name + " " + arkCleanDesc(sk.desc); }).join(" ")).toLowerCase().indexOf(q) < 0) return false; return true; });
     var limit = Number(A.skillLimit) || 40; var shown = list.slice(0, limit);
     var cards = shown.map(function (x) {
       var img = arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/avatar/" + encodeURIComponent(x.id) + ".png");

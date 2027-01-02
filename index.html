@@ -3532,6 +3532,101 @@
   .fz-hero-main > .fz-hero-promo.fz-ark-promo .fz-ark-pv-pic{height:230px!important}
   @media (max-width:900px){.fz-hero-main > .fz-hero-promo{margin-top:26px!important;max-width:none!important}.fz-hero-main > .fz-hero-promo img,.fz-hero-main > .fz-hero-promo.fz-ark-promo .fz-ark-pv-pic{height:200px!important}}
 
+
+  /* ---------- mobile layout optimization ---------- */
+  @media (max-width:900px){
+    html,body{overflow-x:hidden;max-width:100vw}
+    #main{margin-left:0!important;padding:68px 10px 30px!important;max-width:100vw!important;box-sizing:border-box!important}
+    .fz-header{left:0!important;padding:0 8px!important}
+    .side-collapse-btn{display:none!important}
+    body.nav-open .side-collapse-btn{display:block!important;position:sticky!important;left:auto!important;bottom:0!important;width:100%!important;max-width:none!important;z-index:500!important}
+    .sidebar-expand{display:none!important}
+    .admin-sidebar{width:min(84vw,280px)!important;max-width:84vw!important}
+    .fz-hero{grid-template-columns:1fr!important;gap:12px!important;margin-bottom:8px!important}
+    .fz-hero-main{min-height:0!important;padding:10px 0 0!important}
+    .fz-hero h1{font-size:clamp(28px,9vw,42px)!important;margin:6px 0 8px!important}
+    .fz-hero-main p{font-size:12px!important;margin-bottom:12px!important}
+    .fz-hero-btns{gap:6px!important}
+    .fz-btn-gold,.fz-btn-line{padding:8px 14px!important;font-size:12px!important;min-height:36px}
+    .fz-hero-main > .fz-hero-promo{margin-top:14px!important;max-width:none!important;padding:10px!important}
+    .fz-hero-main > .fz-hero-promo img{height:160px!important}
+    .fz-hero-main > .fz-hero-promo.fz-ark-promo .fz-ark-pv-pic{height:160px!important}
+    .fz-offer,.fz-hero-side{gap:8px!important}
+    .fz-hero-side{gap:8px!important}
+    .fz-side-card{padding:10px 12px!important}
+    .fz-side-card h3{margin-bottom:6px!important;font-size:12px!important}
+    .fz-featured{margin:5px 0!important;gap:8px!important}
+    .fz-featured img{width:34px!important;height:34px!important}
+    .fz-featured b{font-size:12px!important}
+    .fz-bday{padding:5px 0!important;font-size:11px!important}
+    .fz-stats-row{gap:8px!important}
+    .fz-stats-row .fz-stats{width:100%!important}
+    .fz-stat-grid{gap:6px!important}
+    .fz-stat-item b{font-size:18px!important}
+    .fz-section{margin:16px 0!important}
+    .fz-sec-head h2{font-size:14px!important}
+    .fz-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+    .fz-entry{padding:10px 6px 8px!important;min-height:92px!important;gap:4px!important}
+    .fz-entry-ico{width:40px!important;height:40px!important}
+    .fz-entry-ico img{width:24px!important;height:24px!important}
+    .fz-entry b{font-size:12px!important}
+    .fz-entry em{font-size:8px!important}
+    .fz-guide-grid,.fz-two-col,.fz-gif-grid{grid-template-columns:1fr!important;gap:8px!important}
+    .fz-guide-card{padding:10px 12px!important}
+    .fz-pv-card{grid-template-columns:1fr!important;gap:8px!important}
+    .fz-pv-meta{padding:0 12px 12px!important}
+    .fz-pv-meta b{font-size:13px!important}
+    .fz-dl-tip{max-width:calc(100vw - 16px)!important;top:150px!important;right:8px!important;padding:7px 8px!important}
+    /* toolbars and cards */
+    .ark-toolbar{gap:5px!important;align-items:stretch!important}
+    .ark-toolbar .btn-ghost,.ark-toolbar select,.ark-toolbar input[type=search]{min-height:36px!important;font-size:11px!important}
+    .ark-toolbar input[type=search],.ark-toolbar select{flex:1 1 100%!important;max-width:none!important;width:100%!important}
+    .ark-head h2{font-size:18px!important}
+    .plan-note,.ark-note,.ark-muted{font-size:10px!important;line-height:1.6!important}
+    .ark-card,.charskill-card,.ency-card,.gacha-sim,.fz-side-card{border-radius:6px}
+    .ark-grid,.ency-grid,.gacha-grid,.charskill-grid,.ef-video-grid,.ef-cut-grid,.story-video-grid{grid-template-columns:1fr 1fr!important;gap:7px!important}
+    .ef-cut-card,.fz-gif-card{min-height:60px!important}
+    .ef-cut-card{padding:8px 8px 7px 30px!important}
+    .ef-cut-play{left:7px!important;top:8px!important;width:18px!important;height:18px!important}
+    .ef-video-grid,.ef-cut-grid{max-height:430px!important}
+    .ef-video-search-wrap{flex:1 1 100%!important;min-width:0!important}
+    .ef-video-suggest{position:static!important;margin-top:5px!important;box-shadow:none!important}
+    .story-video-grid{grid-template-columns:1fr!important}
+    .story-link-grid{grid-template-columns:1fr!important}
+    .story-frame-wrap{height:60vh!important}
+    /* tables scroll instead of page overflow */
+    #main table{max-width:100%!important;display:block!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+    #main .ark-table-wrap,#main .bp-table-wrap,#main .riic-table-wrap{overflow-x:auto!important;max-width:100%!important}
+    /* modals and media */
+    .modal-box{width:min(94vw,520px)!important;max-height:88vh!important;padding:12px!important}
+    .official-cut-head{padding:10px 10px 6px!important}
+    .official-cut-head b{font-size:12px!important;line-height:1.4}
+    .official-cut-frame,.official-cut-frame iframe,.official-video-frame video{min-height:46vh!important}
+    .official-cut-foot{flex-wrap:wrap!important;padding:8px 10px!important;gap:6px!important}
+    .official-cut-foot span{flex:1 1 100%!important}
+    .official-audio-btn,.sc-skip,.official-cut-enter{padding:7px 10px!important;font-size:11px!important}
+    .gacha-anim .ga-head{padding:12px 10px!important}
+    .gacha-anim .ga-cards{gap:6px!important;padding:8px 8px 20px!important}
+    .gacha-anim .ga-card{width:calc(50% - 3px)!important;min-height:132px!important;padding:8px 6px!important}
+    .ga-card img{width:58px!important;height:58px!important}
+    .gacha-sim-stats{grid-template-columns:repeat(3,1fr)!important}
+    .ai-modal-box{width:min(96vw,480px)!important;max-height:84vh!important}
+    .bgm-ctl{top:54px!important;right:8px!important;width:196px!important}
+    .portal-hero h1{font-size:24px!important;line-height:1.25}
+    .portal-hero p{font-size:12px!important;line-height:1.7}
+    .portal-game-card{padding:12px!important;gap:10px!important;border-radius:10px!important;min-height:0!important}
+    .portal-game-ico img{width:44px!important;height:44px!important}
+    .portal-game-main b{font-size:15px!important}
+    .portal-game-main span{font-size:10px!important;line-height:1.55}
+    .portal-game-main em{font-size:9px!important}
+    .portal-game-main i{font-size:11px!important;margin-top:5px!important}
+  }
+  @media (max-width:480px){
+    .fz-entry-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+    .ark-grid,.ency-grid,.gacha-grid,.charskill-grid,.ef-video-grid,.ef-cut-grid{grid-template-columns:1fr!important}
+    .fz-hero-main > .fz-hero-promo img,.fz-hero-main > .fz-hero-promo.fz-ark-promo .fz-ark-pv-pic{height:140px!important}
+  }
+
 </style>
 </head>
 <body>

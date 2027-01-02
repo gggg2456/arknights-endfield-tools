@@ -1273,10 +1273,10 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "story", "shop"];
-  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", shop: "shop",
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "story", "shop", "pool"];
+  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", shop: "shop", pool: "pool",
     inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
-  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", story: "剧情 · 终末地", shop: "商店 · 终末地",
+  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", story: "剧情 · 终末地", shop: "商店 · 终末地", pool: "卡池 · 终末地",
  inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "趣味数据 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
@@ -2038,6 +2038,7 @@
       if (target === "medals") renderEndfieldMedalsView();
       if (target === "story") renderEndfieldStoryView();
       if (target === "shop") renderEndfieldShopView();
+      if (target === "pool") renderEndfieldPoolView();
     }, key);
   }
 
@@ -4352,6 +4353,47 @@
     var keys = {}; list.forEach(function (m) { if (!m) return; ["achieveId", "id", "medalId", "name", "medalName", "title"].forEach(function (k) { var v = m[k]; if (v) keys[efMedalNorm(v)] = 1; }); });
     return { keys: keys, count: (acc && acc.count != null ? Number(acc.count) : list.length) || 0, has: list.length > 0 || !!acc };
   }
+  var efPoolSim = { poolId: "", history: [], total: 0, pity: 0, stats: { "6": 0, "5": 0, "4": 0, "3": 0 } };
+  try { var _ps = JSON.parse(localStorage.getItem("ef_gacha_sim_v1") || "null"); if (_ps && typeof _ps === "object") efPoolSim = Object.assign(efPoolSim, _ps); } catch (e) {}
+  function efPoolSave() { try { localStorage.setItem("ef_gacha_sim_v1", JSON.stringify(efPoolSim)); } catch (e) {} }
+  function renderEndfieldPoolView() {
+    var root = document.getElementById("pool-root"); if (!root) return;
+    var D = window.__ENDFIELD_GACHA_POOLS__ || { entries: [] }; var entries = D.entries || [];
+    if (!entries.length) { root.innerHTML = '<div class="ark-head"><h2>卡池</h2></div><div class="ark-card">卡池数据暂无</div>'; return; }
+    if (!efPoolSim.poolId || !entries.some(function (e) { return e.poolId === efPoolSim.poolId; })) efPoolSim.poolId = entries[0].poolId;
+    var filter = window.__EF_POOL_FILTER__ || "all";
+    var groups = []; entries.forEach(function (e) { if (e.typeGroup && groups.indexOf(e.typeGroup) < 0) groups.push(e.typeGroup); });
+    var shown = entries.filter(function (e) { return filter === "all" || e.typeGroup === filter; });
+    var cur = entries.filter(function (e) { return e.poolId === efPoolSim.poolId; })[0] || entries[0];
+    var cards = shown.map(function (e) {
+      return '<button class="gacha-card' + (e.poolId === efPoolSim.poolId ? " is-active" : "") + '" type="button" data-ef-pool-select="' + esc(e.poolId) + '">' +
+        (e.backgroundUrl ? '<img class="gacha-bg" loading="lazy" src="' + esc(e.backgroundUrl) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+        '<span class="gacha-shade"></span><span class="gacha-kind">' + esc(e.kindLabel || "") + ' · ' + esc(e.typeLabel || "") + '</span>' +
+        (e.iconUrl ? '<img class="gacha-ico" loading="lazy" src="' + esc(e.iconUrl) + '" alt="' + esc(e.name || "") + '" onerror="this.style.display=\'none\'">' : '') +
+        '<span class="gacha-name">' + esc(e.name || "") + '</span><span class="gacha-up">UP：' + esc(e.upNames || "—") + '</span>' + (e.rarity ? '<span class="gacha-rar">' + esc(String(e.rarity)) + '★</span>' : '') + '</button>';
+    }).join("");
+    var hist = (efPoolSim.history || []).slice(0, 40).map(function (h) { return '<span class="gacha-pill r' + (h.r || 3) + '">' + esc(h.name || "") + ' ' + (h.r || 3) + '★</span>'; }).join("");
+    root.innerHTML = '<div class="ark-head"><h2>卡池</h2><span class="arch-en">ENDFIELD · GACHA</span></div><p class="plan-note">终末地卡池汇总与抽卡模拟：卡池资料来自 fz.wiki 卡池页；模拟器仅在本地计算，概率参数为参考值，实际以游戏内公示为准。</p>' +
+      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · GACHA</span><h1>终末地卡池</h1><p>收录 ' + entries.length + ' 个角色/武器寻访与回归卡池；选择卡池即可在本页进行 1 抽 / 10 连模拟。</p><div class="ark-toolbar"><button class="btn-ghost' + (filter === "all" ? " is-active" : "") + '" type="button" data-ef-pool-filter="all">全部卡池</button>' + groups.map(function (g) { return '<button class="btn-ghost' + (filter === g ? " is-active" : "") + '" type="button" data-ef-pool-filter="' + esc(g) + '">' + esc(g) + '</button>'; }).join("") + '</div></div><div class="fz-hero-side"><div class="fz-side-card"><h3>当前模拟卡池</h3><b style="display:block;font-size:13px;margin-bottom:4px">' + esc(cur.name || "") + '</b><span class="ark-muted">' + esc(cur.typeGroup || "") + ' · UP ' + esc(cur.upNames || "—") + '</span><p class="ark-note" style="margin:6px 0 0">' + esc(cur.schedule || (cur.permanent ? "常驻" : "限时")) + '</p></div></div></div>' +
+      '<div class="gacha-grid">' + cards + '</div>' +
+      '<section class="fz-section"><div class="fz-sec-head"><h2>抽卡模拟 <small>SIMULATOR</small></h2></div><div class="fz-side-card gacha-sim"><div class="gacha-sim-head"><b>' + esc(cur.name || "") + '</b><span>UP：' + esc(cur.upNames || "—") + '</span></div><div class="gacha-sim-stats"><div><b>' + efPoolSim.total + '</b><span>累计抽数</span></div><div><b>' + efPoolSim.pity + ' / 80</b><span>距离 6★ 保底</span></div><div><b>' + (efPoolSim.stats["6"] || 0) + '</b><span>6★</span></div><div><b>' + (efPoolSim.stats["5"] || 0) + '</b><span>5★</span></div><div><b>' + (efPoolSim.stats["4"] || 0) + '</b><span>4★</span></div></div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-pull="1">抽 1 次</button><button class="btn-ghost" type="button" data-ef-pull="10">十连</button><button class="btn-ghost" type="button" data-ef-pull-reset="1">重置模拟</button><span class="ark-muted">6★ 0.8% / 80 抽保底 / 5★ 8% / 4★ 50%（参考）</span></div><div class="gacha-history">' + (hist || '<span class="ark-muted">暂无抽卡记录</span>') + '</div></div></section>' +
+      '<p class="ark-note">卡池数据：fz.wiki 卡池页（' + entries.length + ' 个）；模拟为本地随机数，不消耗任何游戏资源，不代表游戏内真实结果。</p>';
+  }
+  window.__EF_POOL_PULL__ = function (n) {
+    var D = window.__ENDFIELD_GACHA_POOLS__ || { entries: [] }; var cur = (D.entries || []).filter(function (e) { return e.poolId === efPoolSim.poolId; })[0] || {};
+    var ups = String(cur.upNames || "").split(/[、,，/]/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var hist = efPoolSim.history || []; efPoolSim.stats = efPoolSim.stats || { "6": 0, "5": 0, "4": 0, "3": 0 };
+    for (var i = 0; i < n; i++) {
+      efPoolSim.total = (efPoolSim.total || 0) + 1; efPoolSim.pity = (efPoolSim.pity || 0) + 1;
+      var r = Math.random() * 100, rarity = 3, name = "3★物品";
+      if (efPoolSim.pity >= 80 || r < 0.8) { rarity = 6; efPoolSim.pity = 0; name = (ups.length && Math.random() < 0.5) ? ups[Math.floor(Math.random() * ups.length)] : "6★干员"; }
+      else if (r < 8.8) { rarity = 5; name = "5★干员"; }
+      else if (r < 58.8) { rarity = 4; name = "4★物品"; }
+      efPoolSim.stats[String(rarity)] = (efPoolSim.stats[String(rarity)] || 0) + 1;
+      hist.unshift({ r: rarity, name: name, pool: cur.name || "", ts: Date.now() });
+    }
+    efPoolSim.history = hist.slice(0, 120); efPoolSave();
+  };
   function renderEndfieldShopView() {
     var root = document.getElementById("shop-root"); if (!root) return;
     var shopLink = "https://www.fz.wiki/wiki/%E5%95%86%E5%BA%97";
@@ -5528,6 +5570,10 @@
     var bpExport = t.closest("[data-bp-export]");
     if (bpExport) { exportBlueprintJson(bpExport.getAttribute("data-bp-export")); return; }
     if (t.closest("[data-bp-live-refresh]")) { refreshBlueprintsLive(true); refreshGuidesLive(true); showToast("正在刷新最新蓝图与攻略…"); return; }
+    var psel = t.closest("[data-ef-pool-select]"); if (psel) { efPoolSim.poolId = psel.getAttribute("data-ef-pool-select"); efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
+    var pfilter = t.closest("[data-ef-pool-filter]"); if (pfilter) { window.__EF_POOL_FILTER__ = pfilter.getAttribute("data-ef-pool-filter") || "all"; if (state.view === "pool") renderEndfieldPoolView(); return; }
+    var pullBtn = t.closest("[data-ef-pull]"); if (pullBtn) { window.__EF_POOL_PULL__(Number(pullBtn.getAttribute("data-ef-pull")) || 1); if (state.view === "pool") renderEndfieldPoolView(); return; }
+    if (t.closest("[data-ef-pull-reset]")) { efPoolSim.history = []; efPoolSim.total = 0; efPoolSim.pity = 0; efPoolSim.stats = { "6": 0, "5": 0, "4": 0, "3": 0 }; efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
     var stq = t.closest("[data-ef-story-open]"); if (stq) { openEfStoryModal(stq); return; }
     if (t.closest("[data-ef-story-close]")) { var esm = document.getElementById("ef-story-modal"); if (esm) esm.hidden = true; return; }
     var sttab = t.closest("[data-ef-story-tab]"); if (sttab) { efStoryTab = sttab.getAttribute("data-ef-story-tab") || "chapters"; if (state.view === "story") renderEndfieldStoryView(); return; }

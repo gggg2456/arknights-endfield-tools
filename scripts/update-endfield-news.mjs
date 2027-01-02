@@ -28,6 +28,6 @@ while ((m = re.exec(html))) {
 // 去重连续完全重复段落
 const clean = []; for (const b of blocks) { const last = clean[clean.length - 1]; if (b.t === "p" && last && last.t === "p" && last.x === b.x) continue; clean.push(b); }
 const updated = new Date(Number(d.displayTime || pick.displayTime || 0) * 1000).toISOString().slice(0, 10);
-const out = { title: d.title || pick.title || "", fullTitle: d.title || pick.title || "", desc: d.brief || pick.brief || "", updated, url: "", generated: new Date().toISOString(), blocks: clean };
+const out = { title: d.title || pick.title || "", fullTitle: d.title || pick.title || "", desc: d.brief || pick.brief || "", updated, url: "", cover: d.cover || pick.cover || "", generated: new Date().toISOString(), blocks: clean };
 fs.writeFileSync("endfield-news-data.js", "window.__ENDFIELD_NEWS__ = " + JSON.stringify(out) + ";\n", "utf8");
 console.log("news", out.title, "blocks", clean.length, "gifs", clean.filter(b => b.t === "img" && /\.gif/i.test(b.src || "")).length, "cid", pick.cid);

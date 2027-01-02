@@ -3512,6 +3512,19 @@
   html[data-theme="light"] .ef-vs-item:hover{background:#f3f4f6!important}
   html[data-theme="light"] .ef-vs-item span{color:#5b6470!important}
 
+
+  .side-collapse-btn{position:fixed!important;left:0!important;bottom:0!important;top:auto!important;width:214px!important;max-width:82vw!important;z-index:400!important;display:block!important;background:#181818!important;border:0!important;border-top:1px solid #2b3136!important;border-right:1px solid #2b3136!important;padding:10px 14px!important;cursor:pointer!important}
+  body.sidebar-collapsed .side-collapse-btn{display:none!important}
+  .sidebar-expand{display:none;position:fixed!important;left:0!important;top:110px!important;z-index:9999!important;width:34px!important;height:64px!important;padding:0!important;background:#1e1e1e!important;border:1px solid #3a3a3a!important;border-left:0!important;color:#d8bf00!important;font-size:22px!important;line-height:1!important;cursor:pointer!important;border-radius:0 8px 8px 0!important;box-shadow:0 4px 14px rgba(0,0,0,.4)!important}
+  body.sidebar-collapsed .sidebar-expand{display:flex!important;align-items:center;justify-content:center!important}
+  body.sidebar-collapsed #main{margin-left:0!important;padding-left:12px!important}
+  body.sidebar-collapsed .fz-header{left:0!important}
+  @media (max-width:900px){.side-collapse-btn{width:min(214px,82vw)!important}}
+
+
+  body.sidebar-collapsed #main{width:100%!important;max-width:100vw!important;box-sizing:border-box!important;margin-left:0!important;left:0!important}
+  body.sidebar-collapsed .fz-home{max-width:none!important;margin-left:0!important}
+
 </style>
 </head>
 <body>
@@ -13896,6 +13909,24 @@ window.__ENDFIELD_VIDEOS__ = {"source": "fz.wiki 影片", "total": 710, "items":
   }
   window.__EF_SHOW_DL_PROMPT__ = showDownloadPrompt;
   setTimeout(function () { try { if (location.protocol !== "file:") showDownloadPrompt(); } catch (e) {} }, 60000);
+  // 侧边栏收起/展开：独立捕获阶段处理，避免被其他点击逻辑拦截或重复触发
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    if (t.closest("[data-sidebar-collapse]")) {
+      e.preventDefault(); e.stopPropagation();
+      var sb = document.getElementById("admin-sidebar");
+      document.body.classList.toggle("sidebar-collapsed", true);
+      if (sb) sb.classList.remove("is-open");
+      var ex = document.getElementById("sidebar-expand"); if (ex) ex.setAttribute("aria-expanded", "false");
+      return;
+    }
+    if (t.closest("[data-sidebar-expand]")) {
+      e.preventDefault(); e.stopPropagation();
+      document.body.classList.remove("sidebar-collapsed");
+      var ex2 = document.getElementById("sidebar-expand"); if (ex2) ex2.setAttribute("aria-expanded", "true");
+      return;
+    }
+  }, true);
   applyTheme();
   // 实时数据检测：定时读取 GitHub 数据版本指纹，数据变化自动刷新
   (function liveDataWatch() {

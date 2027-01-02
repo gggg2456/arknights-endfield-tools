@@ -7519,6 +7519,24 @@
   }
   window.__EF_SHOW_DL_PROMPT__ = showDownloadPrompt;
   setTimeout(function () { try { if (location.protocol !== "file:") showDownloadPrompt(); } catch (e) {} }, 60000);
+  // 侧边栏收起/展开：独立捕获阶段处理，避免被其他点击逻辑拦截或重复触发
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    if (t.closest("[data-sidebar-collapse]")) {
+      e.preventDefault(); e.stopPropagation();
+      var sb = document.getElementById("admin-sidebar");
+      document.body.classList.toggle("sidebar-collapsed", true);
+      if (sb) sb.classList.remove("is-open");
+      var ex = document.getElementById("sidebar-expand"); if (ex) ex.setAttribute("aria-expanded", "false");
+      return;
+    }
+    if (t.closest("[data-sidebar-expand]")) {
+      e.preventDefault(); e.stopPropagation();
+      document.body.classList.remove("sidebar-collapsed");
+      var ex2 = document.getElementById("sidebar-expand"); if (ex2) ex2.setAttribute("aria-expanded", "true");
+      return;
+    }
+  }, true);
   applyTheme();
   // 实时数据检测：定时读取 GitHub 数据版本指纹，数据变化自动刷新
   (function liveDataWatch() {

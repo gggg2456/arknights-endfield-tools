@@ -1139,30 +1139,161 @@
   window.__EF_SETUP_HERO__ = function () {
     var c = document.getElementById("fz-hero-canvas"); if (!c || c.__bound) return; c.__bound = true;
     var ctx = c.getContext("2d"); var game = (document.body.dataset.game === "arknights") ? "arknights" : "endfield";
-    var accent = game === "arknights" ? "77,163,255" : "216,191,0"; var stars = []; for (var i = 0; i < 90; i++) stars.push({ x: Math.random() * 1024, y: Math.random() * 384, z: 0.3 + Math.random() * 1.2, r: 0.4 + Math.random() * 1.3 });
-    var t = 0;
-    function ship(x, y, s, alpha) {
-      ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = alpha;
-      ctx.strokeStyle = "rgba(" + accent + ",.85)"; ctx.fillStyle = "rgba(8,10,12,.78)"; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.moveTo(-210, 9); ctx.lineTo(-120, -14); ctx.lineTo(-22, -32); ctx.lineTo(120, -18); ctx.lineTo(228, 2); ctx.lineTo(130, 20); ctx.lineTo(-40, 28); ctx.lineTo(-150, 20); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-30, -32); ctx.lineTo(20, -66); ctx.lineTo(68, -58); ctx.lineTo(86, -20); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(30, -58); ctx.lineTo(34, -86); ctx.lineTo(48, -86); ctx.lineTo(52, -56); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-180, 18); ctx.lineTo(-150, 42); ctx.lineTo(-70, 48); ctx.lineTo(-90, 22); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(120, 18); ctx.lineTo(150, 40); ctx.lineTo(198, 30); ctx.lineTo(228, 2); ctx.stroke();
-      ctx.strokeStyle = "rgba(" + accent + ",.35)"; for (var k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(-160 + k * 62, -8 + k * 2); ctx.lineTo(-120 + k * 62, 16 + k * 2); ctx.stroke(); }
-      ctx.fillStyle = "rgba(" + accent + ",.8)"; for (var e = 0; e < 4; e++) { ctx.beginPath(); ctx.arc(-190 + e * 100, 8 + (e % 2) * 5, 2, 0, 6.283); ctx.fill(); }
-      ctx.restore();
+    var accent = game === "arknights" ? [77, 163, 255] : [216, 191, 0];
+    var A = "rgba(" + accent.join(",") + ",";
+    var W = 1024, H = 384;
+    c.width = W; c.height = H;
+    // 1) 3D 星舰（帝江号 / 罗德岛）程序化点云
+    function makeShipPoints(ark) {
+      var pts = [];
+      function add(x, y, z, w) { pts.push({ x: x, y: y, z: z, w: w || 1 }); }
+      // 主船体
+      for (var i = 0; i < 260; i++) {
+        var t = (i / 260) * Math.PI * 2;
+        var lx = Math.cos(t) * 250 + (Math.random() - 0.5) * 8;
+        var ly = Math.sin(t) * 46 + (Math.random() - 0.5) * 8;
+        var lz = Math.sin(t * 2) * 32 + (Math.random() - 0.5) * 10;
+        if (ark) { ly *= 0.85; lz *= 1.2; }
+        add(lx, ly, lz, 0.8);
+      }
+      // 船体上下轮廓线
+      for (var x = -240; x <= 240; x += 6) {
+        var hh = 30 + Math.sin(x * 0.014) * 16;
+        add(x, -hh, 0, 1.1); add(x, hh * 0.85, 0, 1.1);
+      }
+      // 舰桥 / 塔楼
+      for (var i2 = 0; i2 < 110; i2++) {
+        var yy = 28 + Math.random() * (ark ? 50 : 72);
+        var ww = (ark ? 48 : 26) - (yy - 28) * (ark ? 0.35 : 0.16);
+        add((Math.random() - 0.5) * Math.max(8, ww) - (ark ? 10 : 20), -yy, (Math.random() - 0.5) * 24, 1);
+      }
+      // 两侧推进器 / 翼
+      [-1, 1].forEach(function (sgn) {
+        for (var i3 = 0; i3 < 80; i3++) {
+          var t3 = Math.random() * Math.PI * 2;
+          add(sgn * (150 + Math.cos(t3) * 40), 18 + Math.sin(t3) * 22, Math.sin(t3 * 3) * 18, 0.9);
+        }
+        for (var i4 = 0; i4 < 36; i4++) add(sgn * (60 + Math.random() * 120), 4 + Math.random() * 10, 60 + Math.random() * 25, 0.6);
+      });
+      // 引擎光点
+      for (var i5 = 0; i5 < 30; i5++) add(-250 - Math.random() * 20, (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 20, 1.4);
+      return pts;
     }
-    function draw() {
-      if (!document.body.contains(c)) return; t += 1; ctx.clearRect(0, 0, 1024, 384);
-      var g = ctx.createLinearGradient(0, 0, 1024, 384); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.5, "rgba(" + accent + ",.05)"); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 384);
-      stars.forEach(function (s) { s.x -= s.z * 0.35; if (s.x < 0) s.x = 1024; var tw = 0.35 + 0.5 * Math.sin(t * 0.02 + s.y); ctx.fillStyle = "rgba(" + accent + "," + (s.z * 0.28 * tw) + ")"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill(); });
-      var bob = Math.sin(t * 0.012) * 5;
-      ship(620, 178 + bob, 0.95, 0.9);
-      var eg = ctx.createLinearGradient(320, 150, 900, 220); eg.addColorStop(0, "rgba(" + accent + ",0)"); eg.addColorStop(.5, "rgba(" + accent + ",.35)"); eg.addColorStop(1, "rgba(" + accent + ",0)"); ctx.fillStyle = eg; ctx.fillRect(330, 220 + bob, 520, 1);
+    // 2) 从官方图标采样点云（终末地图标 / 明日方舟图标）
+    function fallbackLogoPoints() {
+      var pts = []; for (var i = 0; i < 420; i++) { var a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 150; pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r, z: (Math.random() - 0.5) * 26, w: 1 }); } return pts;
+    }
+    function makeLogoPoints(img) {
+      if (!img || !img.naturalWidth) return fallbackLogoPoints();
+      var oc = document.createElement("canvas"); oc.width = 64; oc.height = 64; var ox = oc.getContext("2d"); ox.drawImage(img, 0, 0, 64, 64);
+      var data = ox.getImageData(0, 0, 64, 64).data; var pts = [];
+      for (var y = 0; y < 64; y += 1) for (var x = 0; x < 64; x += 1) {
+        var k = (y * 64 + x) * 4; var al = data[k + 3]; if (al < 60) continue;
+        var lum = (data[k] + data[k + 1] + data[k + 2]) / 3;
+        // 取亮部/有色部分，适配深色图标
+        if (al > 150 && lum > 215) continue;
+        if (Math.random() > 0.6) continue;
+        pts.push({ x: (x - 32) * 5.2, y: (y - 32) * 5.2, z: (Math.random() - 0.5) * 22, w: 1 });
+      }
+      if (pts.length > 900) { for (var i = pts.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pts[i]; pts[i] = pts[j]; pts[j] = t; } pts = pts.slice(0, 900); }
+      return pts.length ? pts : fallbackLogoPoints();
+    }
+    var ship = makeShipPoints(game === "arknights"), logo = null;
+    // 初始粒子
+    var particles = [];
+    function buildParticles(from, to) {
+      particles = []; var n = Math.max(from.length, to.length);
+      for (var i = 0; i < n; i++) {
+        var a = from[i % from.length], b = to[i % to.length];
+        particles.push({ x: a.x, y: a.y, z: a.z, tx: b.x, ty: b.y, tz: b.z, w: (a.w || 1), ph: Math.random() * 6.28, sz: 0.7 + Math.random() * 1.4 });
+      }
+    }
+    // 等待图标采样完成后切换目标
+    var img = new Image(); img.onload = function () { logo = makeLogoPoints(img); if (!particles.length) buildParticles(ship, ship); initTargets(); };
+    img.onerror = function () { logo = fallbackLogoPoints(); if (!particles.length) buildParticles(ship, ship); initTargets(); };
+    img.src = game === "arknights" ? "images/game-arknights.png" : "images/game-endfield.png";
+    if (!logo) buildParticles(ship, ship);
+    var morph = 0, target = ship, morphing = 0, hold = 4.5, phase = 0, showLogo = false;
+    function initTargets() {
+      // 前 6 秒显示星舰，随后变形为图标，保持 4.5 秒，再变回星舰
+      particles.forEach(function (p, i) { var src = showLogo ? logo : ship; var t = src[i % src.length]; p.x = t.x; p.y = t.y; p.z = t.z; p.w = t.w || 1; p.tx = t.x; p.ty = t.y; p.tz = t.z; p.morph = 0; });
+    }
+    function startMorph(toLogo) {
+      showLogo = toLogo; target = toLogo ? logo : ship;
+      particles.forEach(function (p, i) { var b = target[i % target.length]; p.tx = b.x; p.ty = b.y; p.tz = b.z; p.startX = p.x; p.startY = p.y; p.startZ = p.z; p.morph = 0; });
+      morphing = 1;
+    }
+    // 旋转控制
+    var yaw = -0.45, pitch = -0.18, autoYaw = 0.0035, drag = null;
+    function pointerDown(e) { drag = { x: (e.touches ? e.touches[0].clientX : e.clientX), y: (e.touches ? e.touches[0].clientY : e.clientY) }; c.style.cursor = "grabbing"; }
+    function pointerMove(e) { if (!drag) return; var cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY; yaw += (cx - drag.x) * 0.008; pitch = Math.max(-0.9, Math.min(0.9, pitch + (cy - drag.y) * 0.005)); drag = { x: cx, y: cy }; if (e.cancelable) e.preventDefault(); }
+    function pointerUp() { drag = null; c.style.cursor = "grab"; }
+    c.addEventListener("mousedown", pointerDown); c.addEventListener("mousemove", pointerMove); c.addEventListener("mouseup", pointerUp); c.addEventListener("mouseleave", pointerUp);
+    c.addEventListener("touchstart", pointerDown, { passive: true }); c.addEventListener("touchmove", pointerMove, { passive: false }); c.addEventListener("touchend", pointerUp);
+    // 星空
+    var stars = []; for (var i = 0; i < 70; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, z: 0.3 + Math.random() * 1, r: 0.4 + Math.random() * 1.1, ph: Math.random() * 6.28 });
+    var last = performance.now(), t0 = 0, frame = 0;
+    function draw(now) {
+      if (!document.body.contains(c)) return;
+      var dt = Math.min(50, now - last); last = now; frame++; t0 += dt;
+      // 旋转
+      var spin = (game === "arknights" ? -1 : 1) * (0.0035 + (frame < 30 ? 0.004 : 0));
+      if (!drag) yaw += dt * spin;
+      // 分段：0-6s 星舰；6s 变形；10.5s 变回
+      if (logo && !morphing) {
+        var cycle = (t0 / 1000) % 15;
+        if (cycle > 6 && !showLogo) startMorph(true);
+        else if (cycle > 11.5 && showLogo) startMorph(false);
+      }
+      var morphT = morphing ? Math.min(1, (morphing += dt / 1650), 1) : 0;
+      if (morphing && morphT >= 1) morphing = 0;
+      ctx.clearRect(0, 0, W, H);
+      // 背景柔光
+      var bg = ctx.createRadialGradient(W * .58, H * .42, 10, W * .58, H * .42, 430);
+      bg.addColorStop(0, A + ".10)"); bg.addColorStop(.55, A + ".03)"); bg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      // 星点
+      stars.forEach(function (st) { st.x -= st.z * 0.25; if (st.x < 0) st.x = W; var tw = .3 + .5 * Math.sin(t0 * 0.002 + st.ph); ctx.fillStyle = A + (st.z * .16 * tw) + ")"; ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.283); ctx.fill(); });
+      // 投影
+      var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+      function project(x, y, z) {
+        var x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+        var y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+        var persp = 900 / (900 + z2);
+        return { sx: W * 0.60 + x1 * persp, sy: H * 0.54 + y1 * persp, z: z2, p: persp };
+      }
+      // 线条（星舰轮廓）
+      if (!showLogo || morphing) {
+        var lines = [];
+        for (var x = -240; x <= 240; x += 12) { lines.push([x, -30 - Math.sin(x * 0.014) * 12, 0]); lines.push([x, 28, 0]); }
+        ctx.strokeStyle = A + (morphing ? .16 : .22) + ")"; ctx.lineWidth = 0.7;
+        for (var l = 0; l < lines.length; l += 2) { var p1 = project(lines[l][0], lines[l][1], lines[l][2]), p2 = project(lines[l + 1][0], lines[l + 1][1], lines[l + 1][2]); ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke(); }
+      }
+      // 粒子
+      particles.forEach(function (p) {
+        if (morphing) {
+          var ease = morphT < 0.5 ? 2 * morphT * morphT : 1 - Math.pow(-2 * morphT + 2, 2) / 2;
+          var swirl = Math.sin(ease * Math.PI) * 1.0;
+          p.x = p.startX + (p.tx - p.startX) * ease + Math.sin(p.ph + frame * 0.04) * 26 * swirl;
+          p.y = p.startY + (p.ty - p.startY) * ease + Math.cos(p.ph + frame * 0.05) * 18 * swirl;
+          p.z = p.startZ + (p.tz - p.startZ) * ease + Math.sin(p.ph * 1.7 + frame * 0.03) * 34 * swirl;
+          if (morphT >= 1) { p.x = p.tx; p.y = p.ty; p.z = p.tz; }
+        } else { p.x = p.tx; p.y = p.ty; p.z = p.tz; }
+        // 轻微呼吸漂移
+        var jitter = showLogo ? 1.5 : 2.4;
+        var px = p.x + Math.sin(frame * 0.02 + p.ph) * jitter, py = p.y + Math.cos(frame * 0.017 + p.ph) * jitter, pz = p.z + Math.sin(frame * 0.015 + p.ph * 2) * jitter;
+        var q = project(px, py, pz); if (q.sx < -20 || q.sx > W + 20 || q.sy < -20 || q.sy > H + 20) return;
+        var alpha = Math.max(0.12, Math.min(0.95, (game === "arknights" ? .3 : .32) + q.p * .34 + (showLogo ? .18 : 0)));
+        var sz = Math.max(0.6, (p.sz || 1) * (game === "arknights" ? 1.25 : 1.55) * q.p);
+        ctx.fillStyle = A + alpha.toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(q.sx, q.sy, sz, 0, 6.283); ctx.fill();
+        if (sz > 1.7) { ctx.fillStyle = A + (alpha * .16).toFixed(2) + ")"; ctx.beginPath(); ctx.arc(q.sx, q.sy, sz * 2.4, 0, 6.283); ctx.fill(); }
+      });
+      // 底部提示
+      ctx.fillStyle = "rgba(255,255,255,.32)"; ctx.font = "10px ui-monospace, Menlo, Consolas, monospace"; ctx.fillText(game === "arknights" ? "RHODES ISLAND // DRAG TO ROTATE" : "DIJIANG // DRAG TO ROTATE", 22, H - 18);
       requestAnimationFrame(draw);
     }
-    draw();
+    requestAnimationFrame(draw);
   };
   function renderHome() {
     setTimeout(function () { if (typeof maybeGreet === "function") maybeGreet("endfield"); }, 380);

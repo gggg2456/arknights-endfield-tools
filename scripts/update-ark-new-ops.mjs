@@ -54,5 +54,11 @@ for (const item of list.slice(0, 20)) {
   } catch (e) {}
 }
 if (!picked) { console.error("no new operator article found"); process.exit(1); }
+try {
+  const oldText = fs.existsSync("ark-new-ops-data.js") ? fs.readFileSync("ark-new-ops-data.js", "utf8") : "";
+  const om = oldText.match(/window\.__ARK_NEW_OPS__\s*=\s*(\{[\s\S]*\});?\s*$/);
+  if (om) { const prev = JSON.parse(om[1]); const same = prev.title === picked.title && JSON.stringify(prev.ops) === JSON.stringify(picked.ops); picked.since = same && prev.since ? prev.since : new Date().toISOString().slice(0, 10); }
+} catch (e) {}
+if (!picked.since) picked.since = new Date().toISOString().slice(0, 10);
 fs.writeFileSync("ark-new-ops-data.js", "window.__ARK_NEW_OPS__ = " + JSON.stringify(picked) + ";\n", "utf8");
 console.log("new ops", picked.title, picked.date, picked.ops.map(x => x.name + "(" + x.rarity + ")").join(" / "));

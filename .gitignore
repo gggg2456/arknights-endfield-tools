@@ -37,3 +37,11 @@ build*/
 dist*/
 ci-artifacts/
 *.spec
+.dev-presence.json
+
+# 本地抓取 / 调试 / 打包临时文件（不进仓库）
+reference/
+_*
+*.tgz
+*.bak
+_reference/

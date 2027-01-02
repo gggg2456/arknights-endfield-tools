@@ -53,6 +53,15 @@ async function dispatchCodeMail(request, context, email, code, purpose) {
     fetch(bg, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, code, purpose }) }).catch(function () {});
   } catch (e) {}
 }
+
+const LEGACY_AUTH_BASE = process.env.LEGACY_AUTH_BASE || "https://arknights-endfield-tools-gb7r.netlify.app";
+async function legacyAuth(path, payload) {
+  try {
+    const r = await fetch(LEGACY_AUTH_BASE + "/api/auth" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) });
+    let j = null; try { j = await r.json(); } catch (e) {}
+    return { status: r.status, j: j };
+  } catch (e) { return null; }
+}
 async function makeSession(email) {
   const token = crypto.randomUUID() + "-" + crypto.randomBytes(12).toString("hex");
   await store.setJSON(sessKey(token), { email, exp: Date.now() + SESSION_TTL, at: Date.now() });
@@ -109,7 +118,11 @@ export default async (request, context) => {
     const email = normEmail(b.email);
     if (!validEmail(email)) return json(400, { error: "邮箱格式不正确" }, origin);
     const u = await store.get(userKey(email), { type: "json" });
-    if (!u) return json(404, { error: "该邮箱未注册，请先注册账号" }, origin);
+    if (!u) {
+      const lr = await legacyAuth("/reset/request", { email });
+      if (lr && lr.status === 200 && lr.j) return json(200, lr.j, origin);
+      return json(404, { error: "该邮箱未注册，请先注册账号" }, origin);
+    }
     const code = String(crypto.randomInt(100000, 1000000));
     await store.setJSON(resetCodeKey(email), { code, email, exp: Date.now() + CODE_TTL }, { metadata: { ttl: 900 } });
     dispatchCodeMail(request, context, email, code, "reset");
@@ -120,8 +133,11 @@ export default async (request, context) => {
     const email = normEmail(b.email), code = String(b.code || "").trim(), pw = String(b.password || "");
     if (pw.length < 6) return json(400, { error: "新密码至少 6 位" }, origin);
     let rec = null; try { rec = await store.get(resetCodeKey(email), { type: "json" }); } catch { rec = null; }
-    if (!rec || rec.exp < Date.now()) return json(400, { error: "重置验证码已过期或不存在，请重新发送" }, origin);
-    if (String(rec.code) !== code) return json(400, { error: "重置验证码错误" }, origin);
+    if (!rec || rec.exp < Date.now() || String(rec.code) !== code) {
+      const lv = await legacyAuth("/reset/verify", { email, code, password: pw });
+      if (lv && lv.status === 200 && lv.j && lv.j.ok) return json(200, lv.j, origin);
+      return json(400, { error: (!rec || rec.exp < Date.now()) ? "重置验证码已过期或不存在，请重新发送" : "重置验证码错误" }, origin);
+    }
     const u = await store.get(userKey(email), { type: "json" });
     if (!u) return json(404, { error: "账号不存在，请重新注册" }, origin);
     const salt = crypto.randomBytes(16).toString("hex");
@@ -142,14 +158,22 @@ export default async (request, context) => {
       return json(200, { ok: true, token: dtoken, account: pub(du) }, origin);
     }
     const u = await store.get(userKey(email), { type: "json" });
-    if (!u || !u.emailVerified || u.passHash !== hashPw(pw, u.salt)) return json(401, { error: "邮箱或密码错误" }, origin);
+    if (!u || !u.emailVerified || u.passHash !== hashPw(pw, u.salt)) {
+      const lg = await legacyAuth("/login", { email, password: pw });
+      if (lg && lg.status === 200 && lg.j && lg.j.ok) return json(200, lg.j, origin);
+      return json(401, { error: "邮箱或密码错误" }, origin);
+    }
     const token = await makeSession(email);
     return json(200, { ok: true, token, account: pub(u) }, origin);
   }
   if (path === "/profile" && request.method === "POST") {
     const b = await read(); if (!b) return json(400, { error: "请求体不是合法 JSON" }, origin);
     const cur = await currentUser(request, b.token || "");
-    if (!cur) return json(401, { error: "未登录或会话已过期" }, origin);
+    if (!cur) {
+      const lp = await legacyAuth("/profile", { token: b.token || "", nick: String(b.nick || "").trim().slice(0, 30) });
+      if (lp && lp.status === 200 && lp.j && lp.j.ok) return json(200, lp.j, origin);
+      return json(401, { error: "未登录或会话已过期" }, origin);
+    }
     const nick = String(b.nick || "").trim().slice(0, 30);
     if (nick.length < 1) return json(400, { error: "请填写昵称" }, origin);
     const u = cur.user; u.nick = nick; u.updatedAt = Date.now();
@@ -159,7 +183,11 @@ export default async (request, context) => {
   if (path === "/me" && (request.method === "GET" || request.method === "POST")) {
     var bme = request.method === "POST" ? await read() : null;
     var tokme = (bme && bme.token) || url.searchParams.get("token") || "";
-    const cur = await currentUser(request, tokme); if (!cur) return json(401, { error: "未登录或会话已过期" }, origin);
+    const cur = await currentUser(request, tokme); if (!cur) {
+      var ltok = tokme || (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+      if (ltok) { const lm = await legacyAuth("/me", { token: ltok }); if (lm && lm.status === 200 && lm.j && lm.j.ok) return json(200, lm.j, origin); }
+      return json(401, { error: "未登录或会话已过期" }, origin);
+    }
     return json(200, { ok: true, account: pub(cur.user) }, origin);
   }
   if (path === "/logout" && request.method === "POST") {

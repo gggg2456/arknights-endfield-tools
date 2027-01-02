@@ -19,7 +19,11 @@ for (const b of parts) {
   const av = /class="ridc-avatar-link"><a[^>]*><img[^>]+src="([^"]+)"/.exec(b);
   const bm = /<div class="ridc-body[^"]*">([\s\S]*?)<\/div>/.exec(b);
   const imgs = [];
-  for (const im of b.matchAll(/class="ridc-detail-image"><img[^>]+src="([^"]+)"/g)) { if (!imgs.includes(im[1])) imgs.push(im[1]); }
+  for (const tag of b.match(/<img[^>]+>/g) || []) {
+    const alt = /alt="([^"]*)"/.exec(tag); const src = /src="([^"]+)"/.exec(tag);
+    if (!alt || !src || !/动态配图/.test(alt[1]) || /\/thumb\//.test(src[1])) continue;
+    if (!imgs.includes(src[1])) imgs.push(src[1]);
+  }
   items.push({ id: pm[1], type: pm[2], author: names[0] || "", avatar: av ? av[1] : "", text: bm ? strip(bm[1]) : "", images: imgs });
 }
 if (!items.length) { console.error("no posts found"); process.exit(1); }

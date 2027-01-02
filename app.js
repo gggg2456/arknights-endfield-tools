@@ -1077,6 +1077,181 @@
       if (enter) enter.textContent = live ? "进入官方直播间 →" : "打开官方直播间 ↗";
     });
   }
+  function homeNewsNormDate(d) {
+    var m = String(d || "").match(/(20\d\d)[年./-](\d{1,2})[月./-](\d{1,2})/);
+    if (m) return m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2);
+    return String(d || "").slice(0, 10);
+  }
+  function homeNewsTitle(p) {
+    var t = String(p.title || p.text || "").replace(/^\s+|\s+$/g, "");
+    var lines = t.split("\n");
+    for (var i = 0; i < lines.length; i++) if (lines[i] && !/^#/.test(lines[i].trim())) { t = lines[i]; break; }
+    t = t.replace(/^#.*?#+\s*/, "").replace(/^\/\/\s*/, "").replace(/\s*\/\/\s*$/, "").trim();
+    return t.slice(0, 60);
+  }
+  function homeNewsItems(isArk) {
+    var out = [];
+    function add(arr, kind, fallbackId) {
+      (arr || []).forEach(function (p) {
+        if (!p) return;
+        var id = p.id || fallbackId || "";
+        if (!id) return;
+        var date = homeNewsNormDate(p.date || p.updated || "");
+        var img = (p.images && p.images[0]) || "";
+        if (!img && p.blocks) { for (var i = 0; i < p.blocks.length; i++) if (p.blocks[i].t === "img" && p.blocks[i].src) { img = p.blocks[i].src; break; } }
+        out.push({ id: String(id), kind: kind, date: date, title: homeNewsTitle(p), img: img });
+      });
+    }
+    if (isArk) {
+      add(window.__ARK_SKIN_POSTS__ && window.__ARK_SKIN_POSTS__.items, "opus");
+      add(window.__ARK_IS_POSTS__ && window.__ARK_IS_POSTS__.items, "opus");
+    } else {
+      add(window.__ENDFIELD_ARCHIVE_POSTS__ && window.__ENDFIELD_ARCHIVE_POSTS__.items, "opus");
+      add(window.__ENDFIELD_SKIN_POSTS__ && window.__ENDFIELD_SKIN_POSTS__.items, "opus");
+      var N = window.__ENDFIELD_NEWS__;
+      if (N && N.title) add([{ id: "__news__", title: N.title, date: N.updated || "", images: N.cover ? [N.cover] : [] }], "news");
+    }
+    var seen = {};
+    out = out.filter(function (x) { if (seen[x.id]) return false; seen[x.id] = 1; return true; });
+    out.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    return out;
+  }
+  function zhClean(t) {
+    t = String(t == null ? "" : t);
+    return t.replace(/https?:\/\/\S+/g, "").replace(/<[^>]+>/g, "").replace(/`[^`]*`/g, "")
+      .replace(/SideStory/gi, "支线故事").replace(/EPOQUE/gi, "时代")
+      .replace(/DualSense®?/gi, "手柄").replace(/DUALSHOCK®?\s*\d*/gi, "手柄")
+      .replace(/iPhone/gi, "手机").replace(/RTGI/g, "光线追踪全局光照").replace(/WSRC/g, "世界空间光照缓存")
+      .replace(/Bindless/gi, "无绑定").replace(/RTX\s*\d*/gi, "显卡").replace(/UTC\+?8?/g, "协调世界时")
+      .replace(/\b[A-Za-z][A-Za-z0-9_.+-]*\b/g, "")
+      .replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+  function homeAnnLabel(isArk, tab) {
+    var t = String(tab || "");
+    if (isArk) return t === "1" ? "官网动态" : "游戏公告";
+    return t === "news" ? "官网动态" : "游戏公告";
+  }
+  function homeAnnRenderList(game, filter) {
+    var D = window.__HOME_ANNOUNCEMENTS__ || {};
+    var items = (((D[game] || {}).items) || []).slice().sort(function (a, b) { return Number(b.ts || 0) - Number(a.ts || 0); });
+    if (filter && filter !== "all") items = items.filter(function (x) { return homeAnnLabel(game === "arknights", x.tab) === filter; });
+    return items.map(function (x) {
+      var lab = homeAnnLabel(game === "arknights", x.tab);
+      return '<button class="home-ann-row" type="button" data-ann-open="' + esc(game) + '|' + esc(x.id || "") + '"><span class="home-ann-date">' + esc(x.date || "") + '</span><span class="home-ann-badge ' + (lab === "官网动态" ? "is-news" : "is-notice") + '">' + lab + '</span><b>' + esc(zhClean(x.title || "")) + '</b></button>';
+    }).join("") || '<div class="ark-note">暂无公告</div>';
+  }
+  function openAnnouncementReader(game, id, title) {
+    var m = document.getElementById("home-ann-modal");
+    if (!m) { m = document.createElement("div"); m.id = "home-ann-modal"; m.className = "modal home-ann-modal"; document.body.appendChild(m); }
+    m.innerHTML = '<div class="modal-box home-ann-box home-ann-reader"><button class="modal-close" type="button" data-home-ann-close="1">关闭</button><div class="home-ann-reader-bar"><button class="btn-ghost" type="button" data-home-ann-tab="' + game + '|all">← 返回游戏动态专区</button><span class="ark-note">' + (game === "arknights" ? "明日方舟" : "终末地") + ' · 官方公告</span></div><div id="home-ann-article"><div class="ark-card">正在读取公告…</div></div></div>';
+    m.hidden = false;
+    fetch("/api/bulletin?game=" + encodeURIComponent(game) + "&id=" + encodeURIComponent(id), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      var box = document.getElementById("home-ann-article"); if (!box) return;
+      if (!j || !j.ok || !j.item) { box.innerHTML = '<div class="ark-card">公告读取失败，请稍后重试。</div>'; return; }
+      var it = j.item;
+      box.innerHTML = '<h1>' + esc(zhClean(it.title || title || "")) + '</h1><div class="home-ann-meta">' + esc(it.date || "") + ' · 游戏动态专区 · 官方原文</div><div class="home-ann-body">' + esc(zhClean(it.plain || "")).replace(/\n/g, "<br>") + '</div>';
+    }).catch(function () { var box = document.getElementById("home-ann-article"); if (box) box.innerHTML = '<div class="ark-card">公告读取失败，请稍后重试。</div>'; });
+  }
+  window.__EF_RENDER_GAME_NEWS__ = function (game, rootId, selectedId) {
+    var root = document.getElementById(rootId); if (!root) return;
+    var isArk = game === "arknights";
+    var D = window.__HOME_ANNOUNCEMENTS__ || {};
+    var items = (((D[game] || {}).items) || []).slice().sort(function (a, b) { return Number(b.ts || 0) - Number(a.ts || 0); });
+    var cur = selectedId || (items[0] && items[0].id) || "";
+    var listHtml = items.map(function (x) {
+      var lab = homeAnnLabel(isArk, x.tab);
+      return '<button class="gn-item' + (String(x.id) === String(cur) ? " is-active" : "") + ' ' + (lab === "官网动态" ? "is-news" : "is-notice") + '" type="button" data-gn-select="' + esc(game) + '|' + esc(x.id) + '|' + esc(rootId) + '"><span class="fz-news-line"><span class="fz-news-date">' + esc(x.date || "") + '</span><span class="fz-news-badge ' + (lab === "官网动态" ? "is-news" : "is-notice") + '">' + lab + '</span></span><b>' + esc(zhClean(x.title || "")) + '</b></button>';
+    }).join("");
+    root.innerHTML = '<div class="ark-head"><h2>游戏动态</h2><span class="arch-en">官方公告</span></div>' +
+      '<p class="plan-note">' + (isArk ? "明日方舟" : "终末地") + '官方公告与官网动态：左侧为时间轴列表，右侧为站内公告全文；数据自动同步官方公告接口。</p>' +
+      '<div class="gn-layout"><div class="gn-list">' + listHtml + '</div><div class="gn-article" id="' + esc(rootId) + '-article"><div class="ark-card">正在读取公告…</div></div></div>';
+    if (!cur) { var box = document.getElementById(rootId + "-article"); if (box) box.innerHTML = '<div class="ark-card">暂无公告</div>'; return; }
+    fetch("/api/bulletin?game=" + encodeURIComponent(game) + "&id=" + encodeURIComponent(cur), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      var box = document.getElementById(rootId + "-article"); if (!box) return;
+      if (!j || !j.ok || !j.item) { box.innerHTML = '<div class="ark-card">公告读取失败，请稍后重试。</div>'; return; }
+      var it = j.item;
+      var blocks = Array.isArray(it.blocks) ? it.blocks : [];
+      var bodyHtml = blocks.length ? blocks.map(function (b, bi) {
+        if (b.t === "img") return '<figure class="gn-img"><img ' + (bi === 0 ? '' : 'loading="lazy" ') + 'referrerpolicy="no-referrer" src="' + esc(b.src || "") + '" alt="官方配图" onerror="this.parentNode.style.display=\'none\'"></figure>';
+        var tx = zhClean(b.x || "");
+        return tx ? '<p>' + esc(tx).replace(/\n/g, "<br>") + '</p>' : '';
+      }).join("") : '<p>' + esc(zhClean(it.plain || "")).replace(/\n/g, "<br>") + '</p>';
+      box.innerHTML = '<article class="gn-body"><h1>' + esc(zhClean(it.title || "")) + '</h1><div class="home-ann-meta">' + esc(it.date || "") + ' · 官方公告</div><div class="home-ann-body">' + bodyHtml + '</div></article>';
+    }).catch(function () { var box = document.getElementById(rootId + "-article"); if (box) box.innerHTML = '<div class="ark-card">公告读取失败，请稍后重试。</div>'; });
+  };
+  window.__EF_OPEN_GAME_NEWS__ = function (game, id) {
+    window.__EF_GAME_NEWS_SELECTED__ = id || "";
+    if (game === "arknights") {
+      if (window.__ARK_APP__ && window.__ARK_APP__.show) { window.__ARK_APP__.show("gamenews"); if (window.__ARK_APP__.render) window.__ARK_APP__.render(); }
+      return;
+    }
+    var oldBypass = window.__EF_PAGE_ANIM_BYPASS__;
+    window.__EF_PAGE_ANIM_BYPASS__ = true;
+    try { switchView("news", function () { window.__EF_RENDER_GAME_NEWS__("endfield", "news-root", window.__EF_GAME_NEWS_SELECTED__); }, "news"); }
+    finally { window.__EF_PAGE_ANIM_BYPASS__ = oldBypass; }
+  };
+  function openHomeAnnModal(game, filter) {
+    var m = document.getElementById("home-ann-modal");
+    if (!m) { m = document.createElement("div"); m.id = "home-ann-modal"; m.className = "modal home-ann-modal"; document.body.appendChild(m); }
+    var f = filter || "all";
+    m.innerHTML = '<div class="modal-box home-ann-box"><button class="modal-close" type="button" data-home-ann-close="1">关闭</button>' +
+      '<div class="home-ann-head"><h3>游戏动态专区 · ' + (game === "arknights" ? "明日方舟" : "终末地") + '</h3><span class="ark-note">官网动态与游戏公告实时同步</span></div>' +
+      '<div class="home-ann-tabs"><button class="btn-ghost' + (f === "all" ? " is-active" : "") + '" type="button" data-home-ann-tab="' + game + '|all">全部</button><button class="btn-ghost' + (f === "官网动态" ? " is-active" : "") + '" type="button" data-home-ann-tab="' + game + '|官网动态">官网动态</button><button class="btn-ghost' + (f === "游戏公告" ? " is-active" : "") + '" type="button" data-home-ann-tab="' + game + '|游戏公告">游戏公告</button></div>' +
+      '<div class="home-ann-list">' + homeAnnRenderList(game, f) + '</div></div>';
+    m.hidden = false;
+  }
+  function refreshHomeAnnouncementsSection() {
+    ["endfield", "arknights"].forEach(function (game) {
+      var isArk = game === "arknights";
+      var root = document.getElementById(isArk ? "view-ark-home" : "view-home"); if (!root) return;
+      var sec = root.querySelector(".fz-news-section"); if (!sec) return;
+      var promo = window.__EF_HOME_PROMO_CARD__ && window.__EF_HOME_PROMO_CARD__[game];
+      if (!promo) return;
+      var wrap = document.createElement("div"); wrap.innerHTML = homeNewsSectionHTML(isArk, promo, "");
+      if (wrap.firstElementChild) sec.replaceWith(wrap.firstElementChild);
+    });
+  }
+  window.__EF_HOME_STATE__ = function () { return { game: (typeof currentGame !== "undefined" ? currentGame : "endfield"), view: (typeof state !== "undefined" ? state.view : "") }; };
+  function loadHomeAnnouncements(game) {
+    var url = "/api/bulletin?game=" + encodeURIComponent(game);
+    return fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !Array.isArray(j.items) || !j.items.length) return;
+      window.__HOME_ANNOUNCEMENTS__ = window.__HOME_ANNOUNCEMENTS__ || {};
+      window.__HOME_ANNOUNCEMENTS__[game] = { items: j.items };
+      refreshHomeAnnouncementsSection();
+      var m = document.getElementById("home-ann-modal");
+      if (m && !m.hidden) { var active = m.querySelector(".home-ann-tabs .is-active"); var f = active ? active.getAttribute("data-home-ann-tab").split("|")[1] : "all"; openHomeAnnModal(game, f); }
+    }).catch(function () {});
+  }
+  function bootHomeAnnouncements() {
+    loadHomeAnnouncements("endfield");
+    loadHomeAnnouncements("arknights");
+    setInterval(function () { loadHomeAnnouncements("endfield"); loadHomeAnnouncements("arknights"); }, 180000);
+  }
+  function homeNewsSectionHTML(isArk, promoCard, attrView) {
+    var game = isArk ? "arknights" : "endfield";
+    var D = window.__HOME_ANNOUNCEMENTS__ || {};
+    var items = (((D[game] || {}).items) || []).slice();
+    items.sort(function (a, b) { return Number(b.ts || 0) - Number(a.ts || 0); });
+    var featDate = items[0] ? (items[0].date || "") : "";
+    var listHtml = items.slice(0, 5).map(function (x, i) {
+      var lab = homeAnnLabel(isArk, x.tab);
+      return '<button class="fz-news-item ' + (lab === "官网动态" ? "is-news" : "is-notice") + '" type="button" data-ann-open="' + esc(game) + '|' + esc(x.id || "") + '"><span class="fz-news-line"><span class="fz-news-date">' + esc(x.date || "") + '</span>' + (i === 0 ? '<span class="fz-news-latest">最新</span>' : '') + '</span><b>' + esc(zhClean(x.title || "")) + '</b></button>';
+    }).join("");
+    var pvHtml = promoCard ? promoCard.replace('<h3>游戏动态 <small>GAME NEWS</small></h3>', "") : "";
+    if (pvHtml) {
+      var capM = pvHtml.match(/<span class="fz-ark-pv-cap">[\s\S]*?<\/span>/);
+      var capHtml = capM ? capM[0] : "";
+      if (capHtml) {
+        pvHtml = pvHtml.replace(capHtml, "");
+        var closeTag = pvHtml.indexOf("</button>") >= 0 ? "</button>" : "</a>";
+        pvHtml = pvHtml.replace(closeTag, '<span class="fz-news-feature-date">' + esc(featDate) + '</span>' + capHtml + closeTag);
+      }
+    }
+    var featureHtml = pvHtml ? '<div class="fz-news-feature-slot">' + pvHtml + '</div>' : "";
+    return '<section class="fz-section fz-news-section"><div class="fz-news-head"><div class="fz-news-title"><i></i><h2>游戏动态 <small>GAME NEWS</small></h2></div><button class="fz-news-all" type="button" data-home-ann-all="' + game + '">全部动态 <span>▾</span></button></div>' +
+      '<div class="fz-news-grid">' + featureHtml + '<div class="fz-news-list">' + (listHtml || '<div class="ark-note">暂无官方公告</div>') + '</div></div></section>';
+  }
   function wikiHomeHTML(game) {
     var isArk = game === "arknights";
     var W = window.__ARK_DATA__ || {}; var arkOps = W.operators || [];
@@ -1098,12 +1273,12 @@
     var stats = isArk ? [["干员", fmtSk(skChars), "skland"], ["角色", fmtSk(skRoles), "skland"], ["理智", sanityTxt, "skland"], ["等级", fmtSk(skLevel), "skland"]] : [["干员", fmtSk(skChars), "skland"], ["武器", fmtSk(skWeapons), "skland"], ["蚀刻章", fmtSk(skMedals), "skland"], ["理智", sanityTxt, "skland"]];
     var entries = isArk ? [
       ["干员技能", "CHARSKILLS", "charskills", "⚔", "images/fz-icons/干员.png"], ["基建排班", "RIIC", "riic", "🏗", "images/fz-icons/副本.png"], ["养成计算", "GROW", "grow", "📈", "images/fz-icons/装备.png"], ["账号体检", "CHECK", "check", "🩺", "images/fz-icons/物品.png"], ["专精规划", "MASTERY", "mastery", "🎯", "images/fz-icons/武器.png"], ["公招计算", "RECRUIT", "recruit", "🔎", "images/fz-icons/新手入门.png"],
-      ["关卡", "STAGES", "stages", "🗺", "images/icons/ark-class/vanguard.png"], ["剧情", "STORY", "story", "📖", "images/fz-icons/PRTS记录.png"], ["插图册", "GALLERY", "gallery", "🖼", "images/fz-icons/活动.png"], ["皮肤", "SKINS", "skins", "👕", "images/fz-icons/商店.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/fz-icons/敌人.png"], ["角色语音", "VOICES", "voice", "🎙", "images/fz-icons/偏好设置.png"],
+      ["关卡", "STAGES", "stages", "🗺", "images/icons/ark-class/vanguard.png"], ["剧情", "STORY", "story", "📖", "images/fz-icons/PRTS记录.png"], ["插图册", "GALLERY", "gallery", "🖼", "images/fz-icons/活动.png"], ["皮肤", "SKINS", "skins", "👕", "images/fz-icons/商店.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/fz-icons/敌人.png"],
       ["危机合约", "CC", "cc", "⚡", "images/fz-icons/危机合约.png"], ["集成战略", "ROGUE", "rogue", "🎲", "images/fz-icons/贡献指南.png"], ["卫戍协议", "AUTO CHESS", "fun", "♟", "images/fz-icons/战争回响.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/fz-icons/蚀刻章.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/fz-icons/卡池.png"], ["攒抽计算器", "PULL PLANNER", "pull", "💎", "images/game-arknights.png"]
     ] : [
       ["角色技能", "CHARSKILLS", "charskills", "⚔", "images/fz-icons/干员.png"], ["配队", "COMPS", "comps", "🧩", "images/fz-icons/武器.png"], ["技能 Wiki", "WIKI", "wiki", "🛠", "images/fz-icons/装备.png"], ["基建蓝图库", "BLUEPRINTS", "blueprints", "📐", "images/fz-icons/贡献指南.png"], ["基建排班", "RIIC", "riic", "🏗", "images/fz-icons/副本.png"], ["据点升级", "OUTPOST", "outpost", "🏕", "images/fz-icons/新手入门.png"],
       ["地图", "MAP", "map", "🗺", "images/game-endfield.png"], ["百科全书", "ENCYCLOPEDIA", "encyclopedia", "📚", "images/fz-icons/敌人.png"], ["档案库", "ARCHIVES", "archives", "📖", "images/fz-icons/PRTS记录.png"], ["蚀刻章", "MEDALS", "medals", "🎖", "images/fz-icons/蚀刻章.png"], ["角色剪影", "SILHOUETTE", "silhouette", "👤", "images/fz-icons/Baker.png"],
-      ["音乐", "MUSIC", "music", "🎵", "images/fz-icons/活动.png"], ["角色语音", "VOICES", "voice", "🎙", "images/fz-icons/偏好设置.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/fz-icons/卡池.png"], ["BOX & 库存", "INVENTORY", "inventory", "📦", "images/fz-icons/物品.png"], ["战争回响", "WAR ECHOES", "fun", "♟", "images/fz-icons/战争回响.png"], ["商店", "SHOP", "shop", "🛒", "images/fz-icons/商店.png"]
+      ["音乐", "MUSIC", "music", "🎵", "images/fz-icons/活动.png"], ["抽卡分析", "GACHA", "gacha", "🎴", "images/fz-icons/卡池.png"], ["BOX & 库存", "INVENTORY", "inventory", "📦", "images/fz-icons/物品.png"], ["战争回响", "WAR ECHOES", "fun", "♟", "images/fz-icons/战争回响.png"]
     ];
     var attrView = isArk ? "data-ark-view" : "data-home-go";
     var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + (x[4] ? '<img loading="lazy" src="' + esc(x[4]) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">' + x[3] + '</span>' : x[3]) + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
@@ -1119,6 +1294,7 @@
       if (!pv) return '<div class="fz-side-card fz-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><img src="images/game-arknights.png" alt="明日方舟"></div>';
       return '<div class="fz-side-card fz-promo fz-hero-promo fz-ark-promo"><h3>游戏动态 <small>GAME NEWS</small></h3><a class="fz-ark-pv" href="' + esc(pv.url || ("https://www.bilibili.com/video/" + (pv.bvid || ""))) + '" target="_blank" rel="noopener noreferrer"><span class="fz-ark-pv-pic"><img src="' + esc(pv.pic || "images/pv/arknights.jpg") + '" alt="' + esc(pv.title || "宣传PV") + '" onerror="this.style.display=\'none\'"><span class="fz-ark-pv-play">▶</span><span class="fz-ark-pv-cap">' + esc(pv.title || "") + '</span></span></a></div>';
     })();
+    try { window.__EF_HOME_PROMO_CARD__ = window.__EF_HOME_PROMO_CARD__ || {}; window.__EF_HOME_PROMO_CARD__[isArk ? "arknights" : "endfield"] = promoCard; } catch (e) {}
     var news = [];
     if (isArk) {
       var st = (window.__ARK_STAGES__ && window.__ARK_STAGES__.stages) || [];
@@ -1139,15 +1315,17 @@
     var quick = entries.slice(0, 6).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var recent = entries.slice(6, 11).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var title = isArk ? "明日方舟WIKI" : "终末地WIKI"; var kicker = isArk ? "ARKNIGHTS ARCHIVE" : "ENDFIELD ARCHIVE"; var desc = isArk ? "玩家社区维护的《明日方舟》工具百科" : "玩家社区维护的《明日方舟：终末地》工具百科";
-    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-fz-browse="1">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div>' + (promoCard ? promoCard.replace('class="fz-side-card fz-promo"','class="fz-side-card fz-promo fz-hero-promo"') : '') + '<canvas class="fz-hero-canvas" id="fz-hero-canvas-' + (isArk ? "ark" : "ef") + '" data-hero-game="' + (isArk ? "arknights" : "endfield") + '" width="1024" height="384" aria-hidden="true"></canvas><span class="fz-hero-hint">3D 点云 · 按住拖动旋转</span>' + '</div>' +
+    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-fz-browse="1">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button><button class="fz-btn-line" type="button" data-newbie-open="1">新手教程</button></div>' + '<canvas class="fz-hero-canvas" id="fz-hero-canvas-' + (isArk ? "ark" : "ef") + '" data-hero-game="' + (isArk ? "arknights" : "endfield") + '" width="1024" height="384" aria-hidden="true"></canvas><span class="fz-hero-hint">3D 点云 · 按住拖动旋转</span>' + '</div>' +
       '<div class="fz-hero-side"><div class="fz-side-card"><h3>近期新增干员</h3>' + featured.map(function (f) { return '<button class="fz-featured" type="button" ' + (isArk ? 'data-ark-archive-open="' + esc(f.name || "") + '"' : 'data-home-featured-char="' + esc(f.name || "") + '"') + ' title="查看 ' + esc(f.name || "") + '">' + (f.img ? '<img loading="lazy" src="' + esc(f.img) + '" alt="">' : '') + '<div><b>' + esc(f.name || "") + '</b><span>' + esc(f.meta || "") + ' · NEW</span></div></button>'; }).join("") + '</div>' +
       '<div class="fz-side-card"><h3>' + (isArk ? "即将过生日的干员" : "即将过生日的干员") + '</h3>' + (isArk ? (function () { var raw = (window.__ARK_BIRTHDAYS__ && window.__ARK_BIRTHDAYS__.items) || []; var today = new Date(); today.setHours(0, 0, 0, 0); var list = raw.map(function (x) { var y = today.getFullYear(); var dt = new Date(y, (x.month || 1) - 1, x.day || 1); dt.setHours(0, 0, 0, 0); if (dt.getTime() < today.getTime()) dt = new Date(y + 1, (x.month || 1) - 1, x.day || 1); var days = Math.round((dt.getTime() - today.getTime()) / 86400000); return { name: x.name, avatar: x.avatar || "", days: days }; }).sort(function (a, b) { return a.days - b.days; }).slice(0, 3); if (!list.length) return '<div class="fz-bday"><b>生日资料加载中</b><span>—</span></div>'; return list.map(function (x) { var ds = x.days === 0 ? "今天" : (x.days === 1 ? "明天" : x.days + " 天后"); return '<div class="fz-bday"><img loading="lazy" src="' + esc(x.avatar) + '" alt="" onerror="this.style.visibility=\'hidden\'"><b>' + esc(x.name) + '</b><span>' + esc(ds) + '</span></div>'; }).join(""); })() : (function () { var bd = [["弧光", "明天"], ["提弗洛斯", "11 天后"], ["小刻", "54 天后"]]; return bd.map(function (x) { var c = chars.filter(function (y) { return y.name === x[0]; })[0] || {}; var av = c.avatarLocal || c.avatar || ""; return '<div class="fz-bday"><img loading="lazy" src="' + esc(av) + '" alt="" onerror="this.style.visibility=\'hidden\'"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join(""); })()) + '</div>' +
       
       '<div class="fz-stats-row"><div class="fz-side-card fz-stats"><h3>实时统计</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<button class="fz-stat-item" type="button"' + (x[2] === "skland" ? ' data-skland-action="start"' : ' ' + attrView + '="' + esc(x[2]) + '"') + '><b>' + esc(String(x[1])) + '</b><span>' + esc(x[0]) + '</span></button>'; }).join("") + '</div></div></div></div></section>' +
+      homeNewsSectionHTML(isArk, promoCard, attrView) +
       '<section class="fz-section"><div class="fz-sec-head"><h2>内容入口 <small>CONTENTS</small></h2></div><div class="fz-entry-grid">' + links + '</div></section>' +
       '<section class="fz-section"><div class="fz-sec-head"><h2>新手指引 <small>GETTING STARTED</small></h2></div><div class="fz-guide-grid">' +
       '<button class="fz-guide-card" type="button" data-docs-page="1"><em>01</em><b>浏览与检索</b><p>用顶部搜索、内容入口与侧边栏，快速定位干员、技能、基建、蓝图和档案。</p></button>' +
       '<button class="fz-guide-card" type="button" data-docs-page="1"><em>02</em><b>' + (isArk ? "森空岛同步" : "同步与收藏") + '</b><p>' + (isArk ? "登录站内账号并完成森空岛同步，可读取真实 Box、基建、抽卡与卫戍协议数据。" : "登录并同步森空岛后，BOX、抽卡、战争回响与蚀刻章会自动匹配；本地数据按账号缓存。") + '</p></button>' +
+      '<button class="fz-guide-card" type="button" data-newbie-open="1"><em>04</em><b>新手教程</b><p>由阿米娅和佩里卡用文字讲解网站用法，第一次进入会自动展示，也可以在这里重看。</p></button>' +
       '<button class="fz-guide-card" type="button" data-docs-page="1"><em>03</em><b>' + (isArk ? "数据与来源" : "数据与更新") + '</b><p>' + (isArk ? "数据来自 PRTS 与官方公开资料；无可靠来源的内容不会伪造。" : "蓝图、档案、技能与版本资源持续更新；官方未公开内容会明确标注，不编造。") + '</p></button></div></section>' +
       '<section class="fz-section fz-two-col"><div><div class="fz-sec-head"><h2>常用入口 <small>QUICK LINKS</small></h2></div><div class="fz-quick-list">' + quick + '</div></div><div><div class="fz-sec-head"><h2>最近更新 <small>RECENT EDITS</small></h2></div><div class="fz-quick-list">' + recent + '</div></div></section>' +
             '<section class="fz-section"><div class="fz-sec-head"><h2>平台动态 <small>PLATFORM UPDATES</small></h2></div><div class="fz-platform"><div class="fz-plat-row"><em>v0.4.0</em><span>新功能</span><p>数据与内容持续扩充：干员、技能、蓝图、档案、蚀刻章与森空岛同步。</p></div><div class="fz-plat-row"><em>v0.3.0</em><span>优化</span><p>站点主题、侧边栏与移动端体验优化，实时更新数据源。</p></div></div></section>' +
@@ -1168,7 +1346,6 @@
       fun: ["战场回响", "WAR ECHOES", "玩法数据与统计", "◆"],
       map: ["地图", "MAP", "塔卫二资源与探索地图", "▧"],
       music: ["音乐", "MUSIC", "终末地音乐试听", "♫"],
-      voice: ["角色语音", "VOICES", "中 / 日 / 英语音资料", "♬"],
       medals: ["蚀刻章", "MEDALS", "蚀刻章收集与森空岛同步", "✪"],
       outpost: ["据点升级", "OUTPOST", "据点建设与升级规划", "⌂"],
       encyclopedia: ["百科全书", "ENCYCLOPEDIA", "物品 · 装备 · 敌人资料", "▤"],
@@ -1179,7 +1356,6 @@
       archives: ["档案库", "ARCHIVES", "干员档案与世界观资料", "▤"],
       video: ["影片", "ENDFIELD VIDEOS", "剧情过场 · 引导 · 演示影片", "▶"],
       comic: ["加油吧！终末地", "ENDFIELD COMIC", "官方四格 · 塔卫二日常", "▣"],
-      shop: ["商店", "SHOP", "源石交易所 · 采购中心 · 凭证", "▣"],
       pool: ["卡池", "GACHA POOL", "卡池汇总与抽卡模拟", "✧"],
       news: ["游戏动态", "GAME NEWS", "官方研发通讯与版本内容", "◈"]
     },
@@ -1201,7 +1377,6 @@
       encyclopedia: ["百科全书", "ENCYCLOPEDIA", "敌人与敌方图鉴", "▤"],
       items: ["道具", "ITEMS & FURNITURE", "道具与家具资料", "▣"],
       music: ["音乐", "MUSIC", "明日方舟音乐", "♫"],
-      voice: ["角色语音", "VOICES", "干员语音资料", "♬"],
       medals: ["蚀刻章", "MEDALS", "蚀刻章图鉴", "✪"],
       skland: ["森空岛同步", "SKLAND", "同步真实游戏数据", "◈"],
       gacha: ["抽卡分析", "GACHA", "寻访记录分析", "✧"],
@@ -1270,7 +1445,7 @@
     var ctx = c.getContext("2d"); var game = (c.getAttribute("data-hero-game") || document.body.dataset.game) === "arknights" ? "arknights" : "endfield";
     var accent = [255, 255, 255];
     var A = "rgba(" + accent.join(",") + ",";
-    var W = 1024, H = 384; var PN = 380;
+    var W = 1024, H = 520; var PN = 2200; var ZOOM = 1.5;
     c.width = W; c.height = H;
     // 1) 3D 星舰（帝江号 / 罗德岛）程序化点云
     function heroModelList(ark) {
@@ -1339,7 +1514,7 @@
         pts.push({ x: (x - 32) * 5.0, y: (y - 32) * 5.0, z: ((x * 7 + y * 13) % 17 - 8) * 1.2, w: 1 });
       }
       if (pts.length > PN) { for (var i = pts.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pts[i]; pts[i] = pts[j]; pts[j] = t; } pts = pts.slice(0, PN); }
-      while (pts.length && pts.length < PN) { var src = pts[pts.length % PN]; pts.push({ x: src.x + (Math.random() - 0.5) * 6, y: src.y + (Math.random() - 0.5) * 6, z: src.z + (Math.random() - 0.5) * 6, w: 1 }); }
+      while (pts.length && pts.length < PN) { var src = pts[Math.floor(Math.random() * pts.length)]; pts.push({ x: src.x + (Math.random() - 0.5) * 6, y: src.y + (Math.random() - 0.5) * 6, z: src.z + (Math.random() - 0.5) * 6, w: 1 }); }
       return pts.length ? pts : fallbackLogoPoints();
     }
     var heroModels = heroModelList(game === "arknights"), modelIdx = 0;
@@ -1350,7 +1525,7 @@
       particles = []; var n = PN;
       for (var i = 0; i < n; i++) {
         var a = from[i % from.length], b = to[i % to.length];
-        particles.push({ x: a.x, y: a.y, z: a.z, tx: b.x, ty: b.y, tz: b.z, w: (a.w || 1), ph: Math.random() * 6.28, sz: 0.8 + Math.random() * 0.75 });
+        particles.push({ x: a.x, y: a.y, z: a.z, tx: b.x, ty: b.y, tz: b.z, w: (a.w || 1), ph: Math.random() * 6.28, sz: 0.95 + Math.random() * 0.7 });
       }
     }
     // 等待图标采样完成后切换目标
@@ -1429,8 +1604,6 @@
       var bg = ctx.createRadialGradient(W * .58, H * .42, 10, W * .58, H * .42, 430);
       bg.addColorStop(0, A + ".10)"); bg.addColorStop(.55, A + ".03)"); bg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      // 星点
-      stars.forEach(function (st) { st.x -= st.z * 0.25; if (st.x < 0) st.x = W; var tw = .3 + .5 * Math.sin(t0 * 0.002 + st.ph); ctx.fillStyle = A + (st.z * .16 * tw) + ")"; ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.283); ctx.fill(); });
       // 投影
       var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
       var cr = Math.cos(roll), sr = Math.sin(roll);
@@ -1439,14 +1612,7 @@
         var y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
         var x2 = x1 * cr - y1 * sr, y2 = x1 * sr + y1 * cr;
         var persp = 900 / (900 + z2);
-        return { sx: W * 0.60 + x2 * persp, sy: H * 0.54 + y2 * persp, z: z2, p: persp };
-      }
-      // 线条（星舰轮廓）
-      if (!showLogo || morphing) {
-        var lines = [];
-        for (var x = -240; x <= 240; x += 12) { lines.push([x, -30 - Math.sin(x * 0.014) * 12, 0]); lines.push([x, 28, 0]); }
-        ctx.strokeStyle = A + (morphing ? .16 : .22) + ")"; ctx.lineWidth = 0.7;
-        for (var l = 0; l < lines.length; l += 2) { var p1 = project(lines[l][0], lines[l][1], lines[l][2]), p2 = project(lines[l + 1][0], lines[l + 1][1], lines[l + 1][2]); ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy); ctx.stroke(); }
+        return { sx: W * 0.60 + x2 * persp * ZOOM, sy: H * 0.54 + y2 * persp * ZOOM, z: z2, p: persp };
       }
       // 粒子
       particles.forEach(function (p) {
@@ -1462,7 +1628,7 @@
         var px = p.x + Math.sin(frame * 0.02 + p.ph) * jitter, py = p.y + Math.cos(frame * 0.017 + p.ph) * jitter, pz = p.z + Math.sin(frame * 0.015 + p.ph * 2) * jitter;
         var q = project(px, py, pz); if (q.sx < -20 || q.sx > W + 20 || q.sy < -20 || q.sy > H + 20) return;
         var alpha = Math.max(0.18, Math.min(0.9, (game === "arknights" ? .42 : .44) + q.p * .30 + (showLogo ? .08 : 0)));
-        var sz = Math.max(0.55, (p.sz || 1) * (game === "arknights" ? 1.0 : 1.05) * q.p);
+        var sz = Math.max(0.8, (p.sz || 1) * (game === "arknights" ? 1.0 : 1.05) * q.p);
         ctx.fillStyle = A + alpha.toFixed(2) + ")";
         ctx.beginPath(); ctx.arc(q.sx, q.sy, sz, 0, 6.283); ctx.fill();
         if (sz > 1.15) { ctx.fillStyle = A + (alpha * .08).toFixed(2) + ")"; ctx.beginPath(); ctx.arc(q.sx, q.sy, sz * 1.55, 0, 6.283); ctx.fill(); }
@@ -1625,11 +1791,11 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "video", "comic", "shop", "pool", "news"];
-  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", shop: "shop", pool: "pool", news: "news",
-    inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
-  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", video: "影片 · 终末地", comic: "加油吧！终末地 · 终末地", shop: "商店 · 终末地", pool: "卡池 · 终末地", news: "游戏动态 · 终末地",
- inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "战场回响 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "video", "comic", "skins", "pool", "news"];
+  var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", pool: "pool", news: "news",
+    inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
+  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", video: "影片 · 终末地", comic: "加油吧！终末地 · 终末地", skins: "皮肤 · 终末地", pool: "卡池 · 终末地", news: "游戏动态 · 终末地",
+ inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "战场回响 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
     setTimeout(stopHiddenMedia, 60);
@@ -1711,7 +1877,10 @@
     if (cb) efArkCbs.push(cb);
     if (efArkLoading) return;
     efArkLoading = true;
-    loadEfScript(window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("arknights-data.js") : "arknights-data.js?v=20261225f").then(function () { return loadEfScript("arknights.js?v=20261226l"); }).then(function () {
+    var arkDataUrl = function (name) { return window.__EF_DATA_URL__ ? window.__EF_DATA_URL__(name) : name + "?v=" + (window.__EF_ASSET_VER__ || Date.now()); };
+    loadEfScript(arkDataUrl("arknights-data.js")).then(function () {
+      return Promise.all(["ark-birthdays-data.js", "ark-is-posts-data.js", "ark-rhodes-dynamic-data.js", "ark-skin-posts-data.js", "ark-skill-atlas-data.js"].map(function (f) { return loadEfScript(arkDataUrl(f)); }));
+    }).then(function () { return loadEfScript("arknights.js?t=" + (window.__EF_CODE_VER__ || Date.now())); }).then(function () {
       efArkLoading = false; var cbs = efArkCbs.slice(); efArkCbs = [];
       cbs.forEach(function (f) { try { f(); } catch (e) {} });
     }).catch(function () {
@@ -1803,7 +1972,7 @@
       try { a.load(); } catch (e) {}
     }
     bgmRefreshUI();
-    if (autoplay && !arkBgmPausedByUser) {
+    if (autoplay && !arkBgmPausedByUser && !window.__EF_BGM_HOLD__) {
       try { a.volume = 0.42; } catch (e) {}
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function () { bgmRefreshUI(); });
@@ -1811,7 +1980,7 @@
     }
   }
   function arkBgmPlay() {
-    if (currentGame !== "arknights" && currentGame !== "endfield" || state.view === "portal" || arkBgmPausedByUser) { bgmRefreshUI(); return; }
+    if (currentGame !== "arknights" && currentGame !== "endfield" || state.view === "portal" || arkBgmPausedByUser || window.__EF_BGM_HOLD__) { bgmRefreshUI(); return; }
     var a = arkBgmEl(); if (!a) return;
     var t = bgmCurrentTrack();
     if (!a.getAttribute("data-track") || a.getAttribute("data-track") !== t.id) { bgmApplyTrack(true); return; }
@@ -1820,14 +1989,16 @@
     bgmRefreshUI(); setTimeout(bgmRefreshUI, 120);
   }
   function arkBgmPause() { var a = arkBgmEl(); if (a) { try { a.pause(); } catch (e) {} } bgmRefreshUI(); }
-  window.__EF_BGM_PAUSE__ = function () { arkBgmPause(); };
+  window.__EF_BGM_PAUSE__ = function (hold) { if (hold) { arkBgmPausedByUser = true; window.__EF_BGM_HOLD__ = true; } arkBgmPause(); };
   window.__EF_RENDER_VOICE__ = function (root, game) { renderVoicePage(root, game); };
   function arkBgmToggle() {
     var a = arkBgmEl(); if (!a) return;
-    if (!a.paused) { arkBgmPausedByUser = true; arkBgmPause(); return; }
+    if (!a.paused) { arkBgmPausedByUser = true; window.__EF_BGM_HOLD__ = false; arkBgmPause(); return; }
+    window.__EF_BGM_HOLD__ = false;
     arkBgmPausedByUser = false; arkBgmPlay();
   }
   function bgmEnterGame() {
+    if (window.__EF_BGM_HOLD__) { arkBgmPausedByUser = true; arkBgmPause(); return; }
     arkBgmPausedByUser = false;
     bgmApplyTrack(true);
     bgmRefreshUI();
@@ -2185,6 +2356,8 @@
       '<div class="settings-sec"><h4>入门任务</h4><p class="ark-note">当前：' + (dismissed ? "已永久关闭" : "进行中，已完成 " + doneN + " 步") + '</p><div class="settings-opts"><button class="btn-ghost" type="button" data-settings-onboard="open">打开入门任务</button><button class="btn-ghost" type="button" data-settings-onboard="reset">重新开始</button></div></div>' +
       '<div class="settings-sec"><h4>快捷入口</h4><div class="settings-opts"><button class="btn-ghost" type="button" data-settings-link="docs">使用文档</button><button class="btn-ghost" type="button" data-settings-link="sponsor">赞助网站</button><button class="btn-ghost" type="button" data-settings-link="changelog">更新日志</button><button class="btn-ghost" type="button" data-settings-link="terms">服务条款</button><button class="btn-ghost" type="button" data-settings-link="privacy">隐私政策</button></div></div>' +
       '<div class="settings-sec"><h4>邀请好友</h4><p class="ark-note">好友注册时填写你的邀请码，邀请人可获得 ' + INVITE_REWARD + ' 积分奖励（好友需用邮箱验证并注册成功）。</p><div class="ai-redeem-row"><input id="settings-invite-code" type="text" readonly value="' + esc(inviteMyCode()) + '"><button class="btn-ghost" type="button" data-settings-copy-invite="1">复制邀请码</button><button class="btn-ghost" type="button" data-settings-invite-link="1">复制邀请链接</button></div><p class="ark-note">可领取的邀请奖励积分：<b id="settings-invite-reward">' + ((inviteState().rewards[inviteMyCode()] || 0)) + '</b> <button class="btn-ghost" type="button" data-settings-invite-claim="1">领取到 AI 积分</button></p></div>' +
+      '<div class="settings-sec"><h4>新手教程</h4><p class="ark-note">由阿米娅与佩里卡用文字带你了解网站的基本用法，可随时重新查看。</p><div class="settings-opts"><button class="btn-ghost" type="button" data-newbie-open="1">重新查看新手教程</button></div></div>' +
+      '<div class="settings-sec"><h4>后台图片资源加载</h4><p class="ark-note">按类别控制是否自动加载图片资源；关闭后不再请求对应图片，可明显减少流量与卡顿。设置只保存在本机浏览器。</p><div class="img-pref-list">' + IMG_PREF_CATS.map(function (c) { var on = imgPrefs()[c[0]]; return '<div class="img-pref-row"><div><b>' + c[1] + '</b><span>' + c[2] + '</span></div><button class="btn-ghost img-pref-btn' + (on ? " is-active" : "") + '" type="button" data-img-pref="' + c[0] + '">' + (on ? "已开启" : "已关闭") + '</button></div>'; }).join("") + '</div><div class="settings-opts"><button class="btn-ghost" type="button" data-img-pref-all="1">全部开启</button><button class="btn-ghost" type="button" data-img-pref-all="0">全部关闭</button><button class="btn-ghost" type="button" data-img-pref-all="reset">恢复默认</button></div></div>' +
       '<div class="settings-sec settings-danger"><h4>本地数据</h4><p class="ark-note">清除主题、Box 勾选、排班、收藏、入门进度、音乐列表等本机数据，并刷新页面。不会影响游戏官方账号；森空岛云端数据需在账号区另行清除。</p><div class="settings-opts"><button class="btn-ghost" type="button" data-settings-clear="1">清除本地数据</button></div></div>' +
       '</div>';
     m.hidden = false;
@@ -2392,7 +2565,6 @@
       if (target === "fun") renderEndfieldFun();
       if (target === "map") renderMapView();
       if (target === "music") renderMusicView("endfield");
-      if (target === "voice") renderVoicePage(document.getElementById("voice-root"), "endfield");
       if (target === "outpost") renderOutpostView();
       if (target === "encyclopedia") renderEncyclopediaView();
       if (target === "charskills") renderCharSkillsView();
@@ -2403,7 +2575,7 @@
       if (target === "medals") renderEndfieldMedalsView();
       if (target === "video") renderEndfieldVideosView();
       if (target === "comic") renderEndfieldComicView();
-      if (target === "shop") renderEndfieldShopView();
+      if (target === "skins") renderEndfieldSkinsView();
       if (target === "pool") renderEndfieldPoolView();
       if (target === "news") renderEndfieldNewsView();
     }, key);
@@ -2446,7 +2618,7 @@
   window.__ARK_FUN_BGM_SYNC__ = arkWeiBgmSync;
   function switchView(next, after, navKey) {
     if (NAV_VIEWS.indexOf(next) < 0) return;
-    if (!window.__EF_PAGE_ANIM_BYPASS__ && next !== state.view && typeof window.__EF_PLAY_PAGE_CUTSCENE__ === "function") {
+    if (!window.__EF_PAGE_ANIM_BYPASS__ && next !== state.view && next !== "news" && typeof window.__EF_PLAY_PAGE_CUTSCENE__ === "function") {
       window.__EF_PLAY_PAGE_CUTSCENE__("endfield", next, function () { window.__EF_PAGE_ANIM_BYPASS__ = true; try { switchView(next, after, navKey); } finally { window.__EF_PAGE_ANIM_BYPASS__ = false; } });
       return;
     }
@@ -3341,10 +3513,10 @@
   }
   function sklandApiBase() {
     var b = sklandProxyBase();
-    if (!b) return "";
+    if (!b) return "/api/skland";
     return /\/api\/skland$/.test(b) ? b : (b + "/api/skland");
   }
-  function sklandConfigured() { return !!sklandProxyBase(); }
+  function sklandConfigured() { return true; }
   function sklandSetStatus(msg, isErr) {
     var el = document.getElementById("skland-status");
     if (!el) el = document.getElementById("inv-box-status");
@@ -3557,7 +3729,19 @@
       '<p class="ark-note">不同意服务条款和隐私政策将无法注册和登录。邮箱验证码由 Brevo / Resend 邮件服务发送，10 分钟后失效。</p></div>';
     m.hidden = false; var invInp = document.getElementById("site-auth-invite"); if (invInp && !invInp.value) invInp.value = urlInvite;
   }
+  var siteAuthBusy = false;
+  function siteAuthSetBusy(on) {
+    siteAuthBusy = !!on;
+    var bs = document.querySelectorAll("#site-auth-modal [data-site-auth-submit]");
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i];
+      b.disabled = !!on;
+      b.classList.toggle("is-busy", !!on);
+    }
+  }
+  function siteAuthApi(path, opts) { return siteApi(path, opts).then(function (r) { siteAuthSetBusy(false); return r; }, function (e) { siteAuthSetBusy(false); throw e; }); }
   function submitSiteAuth(mode) {
+    if (siteAuthBusy) return;
     var agreeEl = document.getElementById("site-auth-agree"); if (!agreeEl || !agreeEl.checked) { showToast("请先勾选同意《服务条款》和《隐私政策》"); return; }
     var em = document.getElementById("site-auth-email"), nk = document.getElementById("site-auth-nick"), pw = document.getElementById("site-auth-pw"), cd = document.getElementById("site-auth-code");
     if (mode === "register-request" || mode === "register-resend") {
@@ -3569,8 +3753,8 @@
       if (!agreeEl || !agreeEl.checked) { siteAuthError("请先勾选同意《服务条款》和《隐私政策》"); return; }
       siteAuthError("");
       siteAuthPending = { email: email, nick: nick, pw: pwd, invite: invCode };
-      showToast("正在发送验证码…");
-      siteApi("/api/auth/register/request", { method: "POST", body: { email: email, nick: nick, password: pwd } }).then(function (r) {
+      siteAuthSetBusy(true); showToast("正在发送验证码…");
+      siteAuthApi("/api/auth/register/request", { method: "POST", body: { email: email, nick: nick, password: pwd } }).then(function (r) {
         if (!r.ok) {
           if (r.status === 0) { openSiteAuth("register"); siteAuthError("请求网络异常；如果邮箱已收到验证码，可直接在下方输入"); return; }
           var em = r.j.error || "发送失败，请稍后重试"; if (r.j.code === "EMAIL_SEND_FAILED") em = "验证码邮件发送失败，请稍后重试或检查邮箱/发件配置"; siteAuthError(em); return;
@@ -3582,8 +3766,8 @@
     if (mode === "register-verify") {
       var code = ((cd && cd.value) || "").trim(); if (!siteAuthPending || !/^\d{6}$/.test(code)) { siteAuthError("请输入 6 位邮箱验证码"); return; }
       siteAuthError("");
-      showToast("正在验证…");
-      siteApi("/api/auth/register/verify", { method: "POST", body: { email: siteAuthPending.email, code: code } }).then(function (r) {
+      siteAuthSetBusy(true); showToast("正在验证…");
+      siteAuthApi("/api/auth/register/verify", { method: "POST", body: { email: siteAuthPending.email, code: code } }).then(function (r) {
         if (!r.ok) { siteAuthError(r.j.error || "验证失败，请检查验证码后重试"); return; }
         var invOk = false; try { invOk = inviteApply(siteAuthPending.invite, r.j.account.email); } catch (e) {}
         siteSaveSession(r.j.token, r.j.account); siteAuthPending = null; var m = document.getElementById("site-auth-modal"); if (m) m.hidden = true; renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("邮箱验证成功，已登录：" + (r.j.account.nick || r.j.account.email) + (invOk ? "；邀请码有效，邀请人获得 " + INVITE_REWARD + " 积分奖励" : ""));
@@ -3594,8 +3778,8 @@
       var remail = "";
       if (siteAuthResetPending) { remail = siteAuthResetPending.email; } else { var re = document.getElementById("site-auth-reset-email"); remail = ((re && re.value) || "").trim().toLowerCase(); }
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(remail)) { siteAuthError("请输入有效邮箱"); return; }
-      siteAuthError(""); showToast("正在发送重置验证码…");
-      siteApi("/api/auth/reset/request", { method: "POST", body: { email: remail } }).then(function (r) {
+      siteAuthError(""); siteAuthSetBusy(true); showToast("正在发送重置验证码…");
+      siteAuthApi("/api/auth/reset/request", { method: "POST", body: { email: remail } }).then(function (r) {
         if (!r.ok) { siteAuthError(r.j.error || "发送失败，请稍后重试"); return; }
         siteAuthResetPending = { email: remail }; openSiteAuth("reset"); showToast("重置验证码已发送，请查收邮箱");
       }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
@@ -3606,8 +3790,8 @@
       var rpwd = ((document.getElementById("site-auth-reset-pw") || {}).value || "");
       if (!siteAuthResetPending || !/^\d{6}$/.test(rcode)) { siteAuthError("请输入 6 位重置验证码"); return; }
       if (rpwd.length < 6) { siteAuthError("新密码至少 6 位"); return; }
-      siteAuthError(""); showToast("正在重置密码…");
-      siteApi("/api/auth/reset/verify", { method: "POST", body: { email: siteAuthResetPending.email, code: rcode, password: rpwd } }).then(function (r) {
+      siteAuthError(""); siteAuthSetBusy(true); showToast("正在重置密码…");
+      siteAuthApi("/api/auth/reset/verify", { method: "POST", body: { email: siteAuthResetPending.email, code: rcode, password: rpwd } }).then(function (r) {
         if (!r.ok) { siteAuthError(r.j.error || "重置失败，请检查验证码后重试"); return; }
         siteAuthResetPending = null; siteSaveSession(r.j.token, r.j.account); var m = document.getElementById("site-auth-modal"); if (m) m.hidden = true; renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("密码已重置并登录：" + (r.j.account.nick || r.j.account.email));
       }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
@@ -3617,8 +3801,8 @@
       var eml = ((em && em.value) || "").trim().toLowerCase(), pwl = (pw && pw.value) || "";
       if (!eml || !pwl) { siteAuthError("请输入邮箱和密码"); return; }
       siteAuthError("");
-      showToast("正在登录…");
-      siteApi("/api/auth/login", { method: "POST", body: { email: eml, password: pwl } }).then(function (r) {
+      siteAuthSetBusy(true); showToast("正在登录…");
+      siteAuthApi("/api/auth/login", { method: "POST", body: { email: eml, password: pwl } }).then(function (r) {
         if (!r.ok) { siteAuthError((r.j.error || "登录失败") + "；如忘记密码可点击「忘记密码？」重置"); var modal = document.getElementById("site-auth-modal"); if (modal) modal.hidden = false; return; }
         siteSaveSession(r.j.token, r.j.account); var m = document.getElementById("site-auth-modal"); if (m) m.hidden = true; renderSidebarAccount(); applyGuestGate(); if (state.view === "portal") renderPortal(); showToast("已登录：" + (r.j.account.nick || r.j.account.email));
       }).catch(function () { siteAuthError("请求失败：请检查网络或后端服务"); });
@@ -4712,7 +4896,7 @@
   ];
   var archiveFilter = "all", archiveQuery = "";
   function archiveDocs() {
-    var out = ARCHIVE_WORLD.slice();
+    var out = [];
     ((state.data && state.data.characters) || []).forEach(function (c) {
       if (!c || !c.name) return;
       var el = silElementInfo(c.element || ""); var cls = c.class || "";
@@ -4748,6 +4932,7 @@
   window.__EF_EF_VIDEO_SUGGEST__ = showEfVideoSuggestions;
   function renderEndfieldVideosView() {
     var root = document.getElementById("video-root"); if (!root) return;
+    if (!window.__ENDFIELD_VIDEOS__ && window.__EF_LOAD_DATA__) window.__EF_LOAD_DATA__("endfield-videos-data.js", function () { if (state.view === "video") renderEndfieldVideosView(); });
     var D = window.__ENDFIELD_VIDEOS__; if (!D) { root.innerHTML = '<div class="ark-head"><h2>影片</h2></div><div class="ark-card">影片数据加载中…</div>'; return; }
     var all = D.items || [];
     var cats = []; all.forEach(function (x) { var c = x.category || "其他"; if (cats.indexOf(c) < 0) cats.push(c); });
@@ -4766,6 +4951,20 @@
       '<div class="ef-video-grid">' + (cards || '<div class="ark-card">没有匹配的影片</div>') + '</div>' +
       (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-video-more="1">加载更多（剩余 ' + (list.length - limit) + '）</button></div>' : '') +
       '<p class="ark-note">影片来源：fz.wiki 影片 · 共 ' + all.length + ' 段。</p>';
+  }
+  function renderEndfieldSkinsView() {
+    var root = document.getElementById("skins-root"); if (!root) return;
+    var D = window.__ENDFIELD_SKIN_VIDEOS__ || { items: [] };
+    var items = D.items || [];
+    var cards = items.map(function (v, i) {
+      return '<article class="ef-skin-video-card"><div class="ef-skin-video-cover"><img loading="lazy" src="' + esc(v.pic || "") + '" alt="' + esc(v.title || "") + '" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'is-noimg\')"><button class="fz-btn-gold ef-skin-play" type="button" data-ef-skin-play="' + esc(v.bvid || "") + '">▶ 播放干员皮肤展示视频</button></div>' +
+        '<div class="ef-skin-video-info"><span class="v20-tag">官方皮肤展示视频</span><h3>' + esc(v.title || "") + '</h3><p>' + esc(v.desc || "") + '</p><div class="ef-skin-video-meta">' + esc(v.author || "") + (v.pubdate ? ' · ' + esc(v.pubdate) : '') + (v.duration ? ' · ' + esc(v.duration) : '') + ' · <a href="' + esc(v.url || ("https://www.bilibili.com/video/" + (v.bvid || "") + "/")) + '" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div></div>' +
+        '<div class="ef-skin-video-frame" data-ef-skin-frame></div></article>';
+    }).join("");
+    root.innerHTML = '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">ENDFIELD · SKIN SHOWCASE</span></div>' +
+      '<p class="plan-note">终末地干员皮肤展示视频：收录官方 B 站账号「明日方舟终末地」发布的干员皮肤 / 装扮展示视频，点击播放即可观看。</p>' +
+      '<div class="ef-skin-video-list">' + (cards || '<div class="ark-card">暂未收录官方干员皮肤展示视频</div>') + '</div>' +
+      '<p class="ark-note">来源：Bilibili 官方账号「明日方舟终末地」 · 共 ' + items.length + ' 个干员皮肤展示视频。</p>';
   }
   var efComicState = { q: "", limit: 90 };
   function efComicData(game) { return game === "arknights" ? window.__ARK_COMIC__ : window.__ENDFIELD_COMIC__; }
@@ -4790,6 +4989,7 @@
   };
   function renderEndfieldComicView() {
     var root = document.getElementById("comic-root"); if (!root) return;
+    if (!window.__ENDFIELD_COMIC__ && window.__EF_LOAD_DATA__) window.__EF_LOAD_DATA__("endfield-comic-data.js", function () { if (state.view === "comic") renderEndfieldComicView(); });
     efComicState.limit = efComicState.limit || 90;
     root.innerHTML = window.__EF_COMIC_HTML__("endfield");
   }
@@ -4825,22 +5025,88 @@
       Promise.all(ps).then(function () { if (wrap.__token === token && !wrap.querySelector("img")) wrap.innerHTML = '<div class="comic-loading">漫画图片加载失败，请稍后重试</div>'; });
     }).catch(function (e) { if (wrap.__token === token) wrap.innerHTML = '<div class="comic-loading">' + esc((e && e.message) || "漫画加载失败") + '</div>'; });
   };
+  function efOpusCollection(kind) {
+    var D = kind === "endfieldArchive" ? window.__ENDFIELD_ARCHIVE_POSTS__ : kind === "endfieldSkins" ? window.__ENDFIELD_SKIN_POSTS__ : kind === "arkSkins" ? window.__ARK_SKIN_POSTS__ : kind === "arkOperators" ? window.__ARK_OPERATOR_POSTS__ : kind === "arkIs" ? window.__ARK_IS_POSTS__ : null;
+    return (D && D.items) || [];
+  }
+  function efOpusFind(id) { var kinds = ["endfieldArchive", "endfieldSkins", "arkSkins", "arkOperators", "arkIs"]; for (var i = 0; i < kinds.length; i++) { var x = efOpusCollection(kinds[i]).filter(function (p) { return String(p.id) === String(id); })[0]; if (x) return x; } return null; }
+  window.__EF_OPUS_SECTION_HTML__ = function (kind, title, en, note) {
+    var items = efOpusCollection(kind); if (!items.length) return "";
+    var seen = {}; items = items.filter(function (x) { if (!x || !x.id || seen[x.id]) return false; seen[x.id] = 1; return true; });
+    var cards = items.map(function (x) {
+      var img = (x.images || [])[0] || "";
+      var preview = String(x.text || "").replace(/\s+/g, " ").trim();
+      return '<button class="opus-card" type="button" data-opus-open="' + esc(x.id) + '">' + (img ? '<span class="opus-thumb"><img loading="lazy" src="' + esc(img) + '" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.style.display=\'none\'"></span>' : '<span class="opus-thumb is-text">' + esc((x.title || "动态").slice(0, 2)) + '</span>') + '<span class="opus-info"><em>' + esc(x.author || "官方动态") + (x.date ? " · " + esc(x.date.slice(0, 10)) : "") + '</em><b>' + esc(x.title || "") + '</b><span>' + esc(preview.slice(0, 70)) + '</span></span></button>';
+    }).join("");
+    return '<section class="opus-section"><div class="fz-sec-head"><h2>' + esc(title) + ' <small>' + esc(en || "") + '</small></h2><span class="ark-muted">共 ' + items.length + ' 条官方动态 · 点击查看原文与配图</span></div>' + (note ? '<p class="plan-note">' + esc(note) + '</p>' : '') + '<div class="opus-grid">' + cards + '</div></section>';
+  };
+  window.__EF_OPEN_OPUS__ = function (id) {
+    var x = efOpusFind(id); if (!x) return;
+    var old = document.getElementById("opus-reader"); if (old) old.remove();
+    var ov = document.createElement("div"); ov.id = "opus-reader"; ov.className = "opus-reader";
+    var blocks = (x.blocks || []).map(function (b) {
+      if (b.t === "img") return '<img class="opus-img" loading="lazy" src="' + esc(b.src) + '" alt="' + esc(x.title || "官方配图") + '" referrerpolicy="no-referrer" onclick="if(window.__EF_ZOOM_IMAGE__)window.__EF_ZOOM_IMAGE__(this.src,this.alt)">';
+      return '<p class="opus-par">' + esc(b.x || "").replace(/\n/g, "<br>") + '</p>';
+    }).join("");
+    if (!blocks && x.text) blocks = '<p class="opus-par">' + esc(x.text).replace(/\n/g, "<br>") + '</p>';
+    ov.innerHTML = '<div class="opus-reader-head"><button class="opus-close" type="button" data-opus-close="1">✕ 关闭</button><div class="opus-reader-title"><b>' + esc(x.title || "官方动态") + '</b><span>' + esc(x.author || "") + (x.date ? " · " + esc(x.date) : "") + '</span></div><a class="btn-ghost" href="' + esc(x.url || "#") + '" target="_blank" rel="noopener noreferrer">在 B 站查看原文 ↗</a></div><div class="opus-reader-body">' + blocks + '</div>';
+    document.body.appendChild(ov); document.documentElement.classList.add("opus-open");
+  };
+  function efGachaSimHTML() {
+    var cur = window.__EF_POOL_CURRENT__ || {}; var total = efPoolSim.total || 0; var pity = efPoolSim.pity || 0;
+    var bg = efPoolImage(cur); var titleArt = (cur.art && cur.art.topUiUrl) || "";
+    var tab = window.__EF_SIM_TAB__ || "main";
+    var hist = (efPoolSim.history || []).slice(0, 60).map(function (h) { var r = Number(h.r || 3); return '<div class="gacha-hist-row r' + r + '"><span class="gacha-hist-ava">' + (h.avatar ? '<img loading="lazy" src="' + esc(h.avatar) + '" alt="" onerror="this.style.display=\'none\'">' : '<em>' + esc((h.name || "?").slice(0, 1)) + '</em>') + '</span><span class="gacha-hist-info"><b>' + esc(h.name || "?") + '</b><em>' + r + '★ · ' + esc(h.pool || "") + '</em></span><span class="gacha-hist-star r' + r + '">' + r + '★</span></div>'; }).join("");
+    var main = '<div class="ef-sim-stage" style="background-image:url(\'' + esc(bg) + '\')"><div class="ef-sim-shade"></div><div class="ef-sim-top"><span class="ef-sim-kicker">//</span><div><b>干员寻访</b><span>卡池模拟器</span></div></div><button class="ef-sim-close" type="button" data-ef-sim-close="1">✕</button><select class="ef-sim-pool-sel" data-ef-sim-pool-select title="切换全部卡池">' + (function () { var E = (window.__ENDFIELD_GACHA_POOLS__ && window.__ENDFIELD_GACHA_POOLS__.entries) || []; var gs = []; E.forEach(function (x) { var g = x.typeGroup || "其他"; if (gs.indexOf(g) < 0) gs.push(g); }); return gs.map(function (g) { return '<optgroup label="' + esc(g) + '">' + E.filter(function (x) { return (x.typeGroup || "其他") === g; }).map(function (x) { return '<option value="' + esc(x.poolId) + '"' + (x.poolId === cur.poolId ? ' selected' : '') + '>' + esc(x.name || x.poolId) + '</option>'; }).join("") + '</optgroup>'; }).join(""); })() + '</select><div class="ef-sim-title">' + (titleArt ? '<img src="' + esc(titleArt) + '" alt="' + esc(cur.name || "") + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '') + '<h2>' + esc(cur.name || "当前卡池") + '</h2><p>指定干员获得概率提升</p></div><div class="ef-sim-pity"><div><b>' + Math.max(0, 80 - pity) + '</b><span>次内必得 6★</span></div><div><b>' + Math.max(0, Math.ceil((10 - (total % 10)) % 10 || 10)) + '</b><span>次内必得 5★+</span></div><div><b>120</b><span>次内必得当期 UP</span></div></div><div class="ef-sim-actions"><button class="ef-sim-pull" type="button" data-ef-sim-pull="1"><em>×1</em><b>寻访一次</b></button><button class="ef-sim-pull" type="button" data-ef-sim-pull="10"><em>×10</em><b>寻访十次</b></button></div><div class="ef-sim-free">30 次寻访后可免费 10 次 <span>（本地模拟）</span></div><div class="ef-sim-bottom"><button type="button" class="ef-sim-tab' + (tab === "detail" ? " is-active" : "") + '" data-ef-sim-tab="detail">寻访详情</button><button type="button" class="ef-sim-tab' + (tab === "history" ? " is-active" : "") + '" data-ef-sim-tab="history">寻访记录</button><span>本池模拟已寻访 ' + total + ' 次</span></div></div>';
+    if (tab === "detail") return '<div class="ef-sim-panel"><div class="ef-sim-panel-head"><b>寻访详情</b><button type="button" data-ef-sim-tab="main">返回</button></div><p>6★ 基础概率 0.8%，80 次内必得 6★；5★ 8%；4★ 50%；3★ 剩余概率。</p><p>当期 UP 干员：' + esc(efUpText(cur.upNames) || "—") + '；120 次内必得当期 UP（本地模拟参考）。</p><p>模拟器仅在本机计算，不消耗游戏资源，实际结果以游戏内为准。</p></div>';
+    if (tab === "history") return '<div class="ef-sim-panel"><div class="ef-sim-panel-head"><b>寻访记录</b><button type="button" data-ef-sim-tab="main">返回</button></div><div class="gacha-history">' + (hist ? '<div class="gacha-hist-list">' + hist + '</div>' : '<span class="ark-muted">暂无寻访记录</span>') + '</div></div>';
+    return main;
+  }
+  window.__EF_REFRESH_GACHA_SIM__ = function () { var d = document.getElementById("ef-gacha-sim"); if (!d) return; d.innerHTML = '<div class="ef-sim-dialog">' + efGachaSimHTML() + '</div>'; };
+  window.__EF_OPEN_GACHA_SIM__ = function () {
+    var old = document.getElementById("ef-gacha-sim"); if (old) old.remove();
+    var d = document.createElement("div"); d.id = "ef-gacha-sim"; d.className = "ef-sim-overlay";
+    d.innerHTML = '<div class="ef-sim-dialog">' + efGachaSimHTML() + '</div>';
+    document.body.appendChild(d); document.documentElement.classList.add("ef-sim-open");
+  };
   window.__EF_PLAY_GACHA_ANIM__ = function (game, banner, results, done) {
     var old = document.getElementById("gacha-anim"); if (old) old.remove();
     var isArk = game === "arknights"; var arr = results || [];
-    var ov = document.createElement("div"); ov.id = "gacha-anim"; ov.className = "gacha-anim " + (isArk ? "is-ark" : "is-ef");
-    var cards = arr.map(function (x, i) { var r = Number(x.r || x.rarity || 3); return '<div class="ga-card r' + r + '" style="animation-delay:' + (i * 0.06) + 's"><div class="ga-stars">' + new Array(r + 1).join("★") + '</div>' + (x.avatar ? '<img src="' + esc(x.avatar) + '" alt="">' : '<span class="ga-ico">' + (r >= 5 ? "✦" : "◆") + '</span>') + '<b>' + esc(x.name || (r + "★")) + '</b><em>' + (isArk ? "明日方舟" : "终末地") + ' · ' + r + '★</em></div>'; }).join("");
-    ov.innerHTML = '<div class="ga-bg" style="background-image:url(\'' + esc(banner.image || "") + '\')"></div><div class="ga-rings"><i></i><i></i><i></i></div><div class="ga-head"><span>' + (isArk ? "ARKNIGHTS · GACHA" : "ENDFIELD · GACHA") + '</span><div class="ga-banner">' + (banner.icon ? '<img src="' + esc(banner.icon) + '" alt="">' : '') + '<div><b>' + esc(banner.name || "当期卡池") + '</b><em>UP：' + esc(banner.up || "—") + '</em></div></div></div><div class="ga-cards">' + cards + '</div><button class="ga-skip" type="button">跳过 / 继续</button>';
+    var maxR = 3; (results || []).forEach(function (x) { var rr = Number(x.r || x.rarity || 3); if (rr > maxR) maxR = rr; });
+    var ov = document.createElement("div"); ov.id = "gacha-anim"; ov.className = "gacha-anim " + (isArk ? "is-ark" : "is-ef") + " ga-top-r" + maxR;
+    var cards = arr.map(function (x, i) { var r = Number(x.r || x.rarity || 3); return '<div class="ga-card r' + r + '" style="animation-delay:' + (isArk ? (0.35 + i * 0.08) : (i * 0.06)) + 's"><div class="ga-stars">' + new Array(r + 1).join("★") + '</div>' + (x.avatar ? '<img src="' + esc(x.avatar) + '" alt="">' : '<span class="ga-ico">' + (r >= 5 ? "✦" : "◆") + '</span>') + '<b>' + esc(x.name || (r + "★")) + '</b><em>' + (isArk ? "明日方舟" : "终末地") + ' · ' + r + '★</em></div>'; }).join("");
+    ov.innerHTML = (isArk ? '<div class="ga-ark-rays"></div><div class="ga-ark-flash"></div><div class="ga-ark-logo"><img src="images/game-arknights.png" alt=""><div><b>ARKNIGHTS</b><span>RHODES ISLAND</span></div></div>' : '') + '<div class="ga-burst"></div><div class="ga-bg" style="background-image:url(\'' + esc(banner.image || "") + '\')"></div><div class="ga-rings"><i></i><i></i><i></i></div><div class="ga-head"><span>' + (isArk ? "ARKNIGHTS · GACHA" : "ENDFIELD · GACHA") + '</span><div class="ga-banner">' + (banner.icon ? '<img src="' + esc(banner.icon) + '" alt="">' : '') + '<div><b>' + esc(banner.name || "当期卡池") + '</b><em>UP：' + esc(banner.up || "—") + '</em></div></div></div><div class="ga-cards">' + cards + '</div><button class="ga-skip" type="button">跳过 / 继续</button>';
     document.body.appendChild(ov);
     var closed = false, timer = setTimeout(finish, 2600);
     function finish() { if (closed) return; closed = true; clearTimeout(timer); ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} try { if (typeof done === "function") done(); } catch (e) {} }, 260); }
     ov.addEventListener("click", finish);
   };
+  function efUpText(v) {
+    if (Array.isArray(v)) return v.map(function (x) { return typeof x === "string" ? x : (x && (x.name || x.title || x.label)) || ""; }).filter(Boolean).join("、");
+    if (v && typeof v === "object") return v.name || v.title || v.label || "";
+    return String(v == null ? "" : v);
+  }
+  function efPoolScheduleText(e) {
+    if (!e) return "";
+    var s = e.schedule;
+    if (s && typeof s === "object") { var o = String(s.open || "").slice(0, 10), c = String(s.close || "").slice(0, 10); return (o || c) ? (o + " ~ " + c) : (e.permanent ? "常驻" : "限时"); }
+    if (typeof s === "string" && s) return s;
+    return e.permanent ? "常驻" : "限时";
+  }
   function renderEndfieldPoolView() {
     var root = document.getElementById("pool-root"); if (!root) return;
+    if (!window.__ENDFIELD_GACHA_POOLS__ && window.__EF_LOAD_DATA__) window.__EF_LOAD_DATA__("endfield-gacha-data.js", function () { if (state.view === "pool") renderEndfieldPoolView(); });
     var D = window.__ENDFIELD_GACHA_POOLS__ || { entries: [] }; var entries = D.entries || [];
     if (!entries.length) { root.innerHTML = '<div class="ark-head"><h2>卡池</h2></div><div class="ark-card">卡池数据暂无</div>'; return; }
-    if (!efPoolSim.poolId || !entries.some(function (e) { return e.poolId === efPoolSim.poolId; })) efPoolSim.poolId = entries[0].poolId;
+    var _picked = false; try { _picked = localStorage.getItem("ef_pool_picked_v1") === "1"; } catch (e) {}
+    function efCurrentPoolId() {
+      var now = Date.now(); var chars = entries.filter(function (e) { return /特许寻访|角色|干员/.test((e.typeGroup || "") + " " + (e.typeLabel || "")); });
+      var active = chars.filter(function (e) { var o = e.schedule && Date.parse(e.schedule.open || ""); var c = e.schedule && Date.parse(e.schedule.close || ""); return o && c && o <= now && now <= c; });
+      if (active.length) return active[0].poolId;
+      chars.sort(function (a, b) { return Date.parse((b.schedule || {}).open || 0) - Date.parse((a.schedule || {}).open || 0); });
+      return (chars[0] || entries[0]).poolId;
+    }
+    if (!efPoolSim.poolId || !entries.some(function (e) { return e.poolId === efPoolSim.poolId; }) || !_picked) efPoolSim.poolId = efCurrentPoolId();
     var filter = window.__EF_POOL_FILTER__ || "all";
     var groups = []; entries.forEach(function (e) { if (e.typeGroup && groups.indexOf(e.typeGroup) < 0) groups.push(e.typeGroup); });
     var shown = entries.filter(function (e) { return filter === "all" || e.typeGroup === filter; });
@@ -4854,59 +5120,82 @@
         '<span class="gacha-name">' + esc(e.name || "") + '</span><span class="gacha-up">UP：' + esc(e.upNames || "—") + '</span>' + (e.rarity ? '<span class="gacha-rar">' + esc(String(e.rarity)) + '★</span>' : '') + '</button>';
     }).join("");
     var hist = (efPoolSim.history || []).slice(0, 40).map(function (h) { return '<span class="gacha-pill r' + (h.r || 3) + '">' + esc(h.name || "") + ' ' + (h.r || 3) + '★</span>'; }).join("");
+    var GROUP_ORDER = ["特许寻访", "特殊寻访", "重构寻访", "基础寻访", "启程寻访", "武库申领", "重构申领"];
+    var allGroups = []; entries.forEach(function (e) { var g = e.typeGroup || "其他"; if (allGroups.indexOf(g) < 0) allGroups.push(g); });
+    allGroups.sort(function (a, b) { var ia = GROUP_ORDER.indexOf(a), ib = GROUP_ORDER.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+    if (filter !== "all") allGroups = allGroups.filter(function (g) { return g === filter; });
+    var nowMs = Date.now();
+    function efPoolStatus(e) {
+      var sc = e && e.schedule; if (!sc || typeof sc !== "object") return e && e.permanent ? "长期开放" : "限时";
+      var o = Date.parse(sc.open || ""), c = Date.parse(sc.close || "");
+      if (o && c && o <= nowMs && nowMs <= c) return "进行中";
+      if (c && c < nowMs) return "已结束";
+      if (o && o > nowMs) return "即将开启";
+      return e.permanent ? "长期开放" : "限时";
+    }
+    function efPoolGroupHTML(g, ni) {
+      var list = entries.filter(function (e) { return (e.typeGroup || "其他") === g; }).sort(function (a, b) { return Date.parse((b.schedule || {}).open || 0) - Date.parse((a.schedule || {}).open || 0); });
+      if (!list.length) return "";
+      var active = list.filter(function (e) { var sc = e.schedule; if (!sc || typeof sc !== "object") return false; var o = Date.parse(sc.open || ""), c = Date.parse(sc.close || ""); return o && c && o <= nowMs && nowMs <= c; });
+      var feat = active[0] || list[0]; var hist = list.filter(function (e) { return e.poolId !== feat.poolId; });
+      var img = efPoolImage(feat);
+      var status = efPoolStatus(feat); var isSel = feat.poolId === efPoolSim.poolId;
+      var historyHtml = hist.length ? '<details class="ef-pool-history"><summary>历期寻访（' + hist.length + '）</summary><div class="ef-pool-history-list">' + hist.map(function (e) { var st = efPoolStatus(e); return '<button class="ef-pool-hist-item' + (e.poolId === efPoolSim.poolId ? ' is-active' : '') + '" type="button" data-ef-pool-select="' + esc(e.poolId) + '"><span>' + esc(e.name || "") + '</span><em>' + esc(st) + (e.schedule && e.schedule.open ? ' · ' + esc(String(e.schedule.open).slice(0, 10)) : '') + '</em></button>'; }).join("") + '</div></details>' : '';
+      return '<section class="ef-pool-group"><div class="ef-pool-group-head"><h3><em>0' + ni + '</em> ' + esc(g) + '</h3><span>' + list.length + ' 个卡池</span></div>' +
+        '<div class="ef-pool-feature' + (isSel ? ' is-active' : '') + '">' + (img ? '<div class="ef-pool-feature-art"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(feat.name || "") + '" referrerpolicy="no-referrer" onerror="this.parentNode.style.display=\'none\'"></div>' : '') + '<div class="ef-pool-feature-info"><span class="ef-pool-badge">' + esc(status) + '</span><h4>' + esc(feat.name || "") + '</h4><p>UP：' + esc(efUpText(feat.upNames) || "—") + '</p><p class="ark-muted">' + esc(efPoolScheduleText(feat)) + '</p><button class="btn' + (isSel ? ' is-active' : '') + '" type="button" data-ef-pool-select="' + esc(feat.poolId) + '">' + (isSel ? '当前模拟卡池' : '选择此卡池模拟') + '</button></div></div>' + historyHtml + '</section>';
+    }
+    var poolGroupsHtml = allGroups.map(function (g, i) { return efPoolGroupHTML(g, i + 1); }).join("");
+    if (!poolGroupsHtml) poolGroupsHtml = '<div class="ark-card">没有匹配的卡池</div>';
+    var simHtml = '<section class="fz-section"><div class="fz-sec-head"><h2>抽卡模拟 <small>SIMULATOR</small></h2></div><div class="fz-side-card gacha-sim">' + (efPoolImage(cur) ? '<img class="gacha-current-art is-sim" src="' + esc(efPoolImage(cur)) + '" alt="' + esc(cur.name || "") + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '') + '<div class="gacha-sim-head"><b>' + esc(cur.name || "") + '</b><span>UP：' + esc(efUpText(cur.upNames) || "—") + '</span></div><div class="gacha-sim-stats"><div><b>' + efPoolSim.total + '</b><span>累计抽数</span></div><div><b>' + efPoolSim.pity + ' / 80</b><span>距离 6★ 保底</span></div><div><b>' + (efPoolSim.stats["6"] || 0) + '</b><span>6★</span></div><div><b>' + (efPoolSim.stats["5"] || 0) + '</b><span>5★</span></div><div><b>' + (efPoolSim.stats["4"] || 0) + '</b><span>4★</span></div></div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-sim-open="1">打开卡池模拟器</button><button class="btn-ghost" type="button" data-ef-pull-reset="1">重置模拟</button><span class="ark-muted">6★ 0.8% / 80 抽保底 / 5★ 8% / 4★ 50%（参考）</span></div><div class="gacha-history">' + (hist ? '<div class="gacha-hist-list">' + hist + '</div>' : '<span class="ark-muted">暂无抽卡记录</span>') + '</div></div></section>';
     root.innerHTML = '<div class="ark-head"><h2>卡池</h2><span class="arch-en">ENDFIELD · GACHA</span></div><p class="plan-note">终末地卡池汇总与抽卡模拟：卡池资料来自 官方资料 卡池页；模拟器仅在本地计算，概率参数为参考值，实际以游戏内公示为准。</p>' +
-      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · GACHA</span><h1>终末地卡池</h1><p>收录 ' + entries.length + ' 个角色/武器寻访与回归卡池；选择卡池即可在本页进行 1 抽 / 10 连模拟。</p><div class="ark-toolbar"><button class="btn-ghost' + (filter === "all" ? " is-active" : "") + '" type="button" data-ef-pool-filter="all">全部卡池</button>' + groups.map(function (g) { return '<button class="btn-ghost' + (filter === g ? " is-active" : "") + '" type="button" data-ef-pool-filter="' + esc(g) + '">' + esc(g) + '</button>'; }).join("") + '</div></div><div class="fz-hero-side"><div class="fz-side-card"><h3>当前模拟卡池</h3><b style="display:block;font-size:13px;margin-bottom:4px">' + esc(cur.name || "") + '</b><span class="ark-muted">' + esc(cur.typeGroup || "") + ' · UP ' + esc(cur.upNames || "—") + '</span><p class="ark-note" style="margin:6px 0 0">' + esc(cur.schedule || (cur.permanent ? "常驻" : "限时")) + '</p></div></div></div>' +
-      '<div class="gacha-grid">' + cards + '</div>' +
-      '<section class="fz-section"><div class="fz-sec-head"><h2>抽卡模拟 <small>SIMULATOR</small></h2></div><div class="fz-side-card gacha-sim"><div class="gacha-sim-head"><b>' + esc(cur.name || "") + '</b><span>UP：' + esc(cur.upNames || "—") + '</span></div><div class="gacha-sim-stats"><div><b>' + efPoolSim.total + '</b><span>累计抽数</span></div><div><b>' + efPoolSim.pity + ' / 80</b><span>距离 6★ 保底</span></div><div><b>' + (efPoolSim.stats["6"] || 0) + '</b><span>6★</span></div><div><b>' + (efPoolSim.stats["5"] || 0) + '</b><span>5★</span></div><div><b>' + (efPoolSim.stats["4"] || 0) + '</b><span>4★</span></div></div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-pull="1">抽 1 次</button><button class="btn-ghost" type="button" data-ef-pull="10">十连</button><button class="btn-ghost" type="button" data-ef-pull-reset="1">重置模拟</button><span class="ark-muted">6★ 0.8% / 80 抽保底 / 5★ 8% / 4★ 50%（参考）</span></div><div class="gacha-history">' + (hist || '<span class="ark-muted">暂无抽卡记录</span>') + '</div></div></section>' +
+      '<div class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">ENDFIELD ARCHIVE · GACHA</span><h1>终末地卡池</h1><p>收录 ' + entries.length + ' 个角色/武器寻访与回归卡池；按特许/特殊/重构/基础/启程/武库/重构申领分组，展示当期与历期寻访。</p><div class="ark-toolbar"><button class="btn-ghost' + (filter === "all" ? " is-active" : "") + '" type="button" data-ef-pool-filter="all">全部卡池</button>' + groups.map(function (g) { return '<button class="btn-ghost' + (filter === g ? " is-active" : "") + '" type="button" data-ef-pool-filter="' + esc(g) + '">' + esc(g) + '</button>'; }).join("") + '</div></div><button class="fz-btn-gold ef-hero-sim-btn" type="button" data-ef-sim-open="1">进入寻访 · 抽卡</button></div>' +
+      simHtml + '<section class="fz-section"><div class="fz-sec-head"><h2>卡池情报 <small>HEADHUNT ARCHIVE</small></h2></div><div class="ef-pool-groups">' + poolGroupsHtml + '</div></section>' +
       '<p class="ark-note">卡池数据：官方资料 卡池页（' + entries.length + ' 个）；模拟为本地随机数，不消耗任何游戏资源，不代表游戏内真实结果。</p>';
+  }
+  function efPoolImage(e) {
+    if (!e) return "";
+    if (e.art && e.art.coverUrl) return e.art.coverUrl;
+    if (/武器|申领/.test((e.kindLabel || "") + (e.typeGroup || "") + (e.typeLabel || ""))) return e.iconUrl || e.backgroundUrl || "";
+    return e.backgroundUrl || e.iconUrl || "";
   }
   window.__EF_POOL_PULL__ = function (n) {
     var D = window.__ENDFIELD_GACHA_POOLS__ || { entries: [] }; var cur = (D.entries || []).filter(function (e) { return e.poolId === efPoolSim.poolId; })[0] || {};
-    var ups = String(cur.upNames || "").split(/[、,，/]/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var ups = efUpText(cur.upNames).split(/[、,，/]/).map(function (x) { return x.trim(); }).filter(Boolean);
+    var isWeapon = /武器|申领/.test((cur.kindLabel || "") + (cur.typeGroup || "") + (cur.typeLabel || ""));
+    var chars = (state.data && state.data.characters) || [];
+    var charByR = { "6": [], "5": [], "4": [], "3": [] };
+    chars.forEach(function (c) { var r = String(c.rarity || "").replace(/[^0-9]/g, ""); if (!charByR[r]) charByR[r] = []; charByR[r].push({ name: c.name, avatar: c.avatarLocal || c.avatar || "" }); });
+    var weapons = Object.keys((state.data && state.data.weapons) || {}).map(function (k) { var w = state.data.weapons[k]; return { name: k, avatar: (w && (w.iconLocal || w.icon)) || "" }; });
+    function pick(arr) { return arr.length ? arr[Math.floor(Math.random() * arr.length)] : null; }
+    var upChar = null; for (var ui = 0; ui < ups.length; ui++) { var found = chars.filter(function (c) { return c.name === ups[ui]; })[0]; if (found) { upChar = { name: found.name, avatar: found.avatarLocal || found.avatar || "" }; break; } }
+    var upWeapon = null; for (var wi = 0; wi < ups.length; wi++) { if (weapons.some(function (w) { return w.name === ups[wi]; })) { var wv = weapons.filter(function (w) { return w.name === ups[wi]; })[0]; upWeapon = wv; break; } }
     var hist = efPoolSim.history || []; efPoolSim.stats = efPoolSim.stats || { "6": 0, "5": 0, "4": 0, "3": 0 };
     var _drawn = [];
     for (var i = 0; i < n; i++) {
       efPoolSim.total = (efPoolSim.total || 0) + 1; efPoolSim.pity = (efPoolSim.pity || 0) + 1;
-      var r = Math.random() * 100, rarity = 3, name = "3★物品";
-      if (efPoolSim.pity >= 80 || r < 0.8) { rarity = 6; efPoolSim.pity = 0; name = (ups.length && Math.random() < 0.5) ? ups[Math.floor(Math.random() * ups.length)] : "6★干员"; }
-      else if (r < 8.8) { rarity = 5; name = "5★干员"; }
-      else if (r < 58.8) { rarity = 4; name = "4★物品"; }
+      var r = Math.random() * 100, rarity = 3, got = null;
+      if (efPoolSim.pity >= 80 || r < 0.8) {
+        rarity = 6; efPoolSim.pity = 0;
+        var upMet = Math.random() < 0.5;
+        got = isWeapon ? ((upMet && upWeapon) || pick(weapons) || { name: "6★武器", avatar: "" }) : ((upMet && upChar) || pick(charByR["6"]) || upChar || { name: "6★干员", avatar: "" });
+      } else if (r < 8.8) {
+        rarity = 5;
+        got = isWeapon ? (pick(weapons) || { name: "5★武器", avatar: "" }) : (pick(charByR["5"]) || pick(charByR["6"]) || { name: "5★干员", avatar: "" });
+      } else if (r < 58.8) {
+        rarity = 4;
+        got = isWeapon ? (pick(weapons) || { name: "4★武器", avatar: "" }) : (pick(charByR["4"]) || pick(charByR["5"]) || { name: "4★干员", avatar: "" });
+      } else {
+        rarity = 3;
+        got = isWeapon ? (pick(weapons) || { name: "3★武器", avatar: "" }) : (pick(charByR["3"]) || (function () { if (charByR["4"].length) { rarity = 4; return pick(charByR["4"]); } return { name: "3★干员", avatar: "" }; })());
+      }
       efPoolSim.stats[String(rarity)] = (efPoolSim.stats[String(rarity)] || 0) + 1;
-      var _entry = { r: rarity, name: name, pool: cur.name || "", ts: Date.now() };
+      var _entry = { r: rarity, name: got.name, avatar: got.avatar || "", pool: cur.name || "", ts: Date.now() };
       hist.unshift(_entry); _drawn.push(_entry);
     }
     efPoolSim.history = hist.slice(0, 120); efPoolSave(); return _drawn;
   };
   function renderEndfieldNewsView() {
-    var root = document.getElementById("news-root"); if (!root) return;
-    var N = window.__ENDFIELD_NEWS__; if (!N) { root.innerHTML = '<div class="ark-head"><h2>游戏动态</h2></div><div class="ark-card">暂无游戏动态数据</div>'; return; }
-    var blocks = (N.blocks || []).map(function (b) {
-      if (b.t === "h") return '<h2 class="ef-news-h">' + esc(b.x) + '</h2>';
-      if (b.t === "img") return '<figure class="ef-news-img"><img loading="lazy" referrerpolicy="no-referrer" src="' + esc(b.src) + '" alt="' + esc(b.alt || "") + '" onerror="this.style.display=\'none\'"></figure>';
-      return '<p class="ef-news-p">' + esc(b.x) + '</p>';
-    }).join("");
-    root.innerHTML = '<div class="ark-head"><h2>游戏动态</h2><span class="arch-en">ENDFIELD · NEWS</span></div><p class="plan-note">终末地官方研发通讯 / 游戏动态：内容来自 官方资料 游戏动态，保留原文与配图；可直接跳转原文章。</p>' +
-      '<article class="ef-news-article"><span class="fz-kicker">ENDFIELD ARCHIVE · NEWS</span><h1>' + esc(N.title || "") + '</h1><p class="ef-news-desc">' + esc(N.desc || "") + '</p><div class="ef-news-meta">更新：' + esc((N.updated || "").slice(0, 10)) + ' · 站内原文</div><div class="ef-news-body">' + blocks + '</div></article>' +
-      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-home-go="news">返回游戏动态</button></div>';
-  }
-  function renderEndfieldShopView() {
-    var root = document.getElementById("shop-root"); if (!root) return;
-    var groups = [
-      { name: "源石交易所", en: "ORIGINIUM EXCHANGE", desc: "源石充值、充值档位与充值车位入口；不同区服价格与支付方式以游戏内为准。", items: [["源石充值", "充值档位 / 首充 / 月卡"], ["源石交易所", "源石兑换与充值入口"], ["MyCard 充值车位", "第三方充值车位入口"], ["充值记录", "以游戏内支付记录为准"]] },
-      { name: "采购中心", en: "PROCUREMENT CENTER", desc: "日常采购与信用兑换区域，可使用游戏内货币兑换养成材料与道具。", items: [["信用商店", "信用点兑换"], ["高级凭证交易所", "高级凭证兑换"], ["通用凭证交易所", "通用凭证兑换"], ["采购中心常驻商品", "每日 / 每周刷新"]] },
-      { name: "凭证交易所", en: "CERTIFICATE EXCHANGE", desc: "各类寻访凭证与兑换凭证的获取和兑换说明，刷新周期以游戏内公告为准。", items: [["高级凭证区", "高级凭证兑换"], ["通用凭证区", "通用凭证兑换"], ["寻访凭证", "干员寻访凭证"], ["干员寻访凭证", "限定寻访凭证"]] },
-      { name: "协议通行证", en: "PROTOCOL PASS", desc: "通行证等级奖励、通行证兑换与通行证任务入口。", items: [["协议通行证", "通行证购买与进度"], ["通行证等级奖励", "等级奖励领取"], ["通行证兑换", "通行证兑换商店"], ["通行证任务", "每周 / 赛季任务"]] },
-      { name: "活动兑换商店", en: "EVENT SHOPS", desc: "随版本更新开放的限时活动兑换商店，请在活动结束前完成兑换。", items: [["当前版本活动兑换", "随版本更新"], ["签到 / 活动商店", "签到与活动奖励"], ["限时寻访凭证", "活动限定兑换"], ["活动复刻商店", "复刻活动兑换"]] },
-      { name: "外观与收藏", en: "COSMETICS & COLLECTIBLES", desc: "时装、头饰、名片、收藏品、礼品与美食等外观向商店内容。", items: [["时装商店", "干员时装"], ["头饰 / 名片", "外观装扮"], ["收藏品商店", "收藏与展示"], ["礼品店 / 美食商店", "礼品与料理"]] }
-    ];
-    var totalItems = groups.reduce(function (n, g) { return n + g.items.length; }, 0);
-    var cards = groups.map(function (g, gi) {
-      return '<section class="ark-card ef-shop-card"><div class="ef-shop-head"><div><span class="ef-shop-no">0' + (gi + 1) + '</span><h3>' + esc(g.name) + '</h3><em>' + esc(g.en) + '</em></div><span class="ef-shop-count">' + g.items.length + ' 项</span></div><p class="ark-muted ef-shop-desc">' + esc(g.desc) + '</p><ul class="ef-shop-list">' + g.items.map(function (it) { return '<li><b>' + esc(it[0]) + '</b><span>' + esc(it[1]) + '</span></li>'; }).join("") + '</ul></section>';
-    }).join("");
-    root.innerHTML = '<div class="ark-head"><h2>商店</h2><span class="arch-en">ENDFIELD · SHOP</span></div><p class="plan-note">终末地商店分类汇总：源石交易所、采购中心、凭证交易所、协议通行证、活动兑换、外观与收藏，共 ' + groups.length + ' 个分类 / ' + totalItems + ' 个入口；具体价格、库存与刷新时间以游戏内为准。</p>' +
-      '<div class="ef-shop-summary"><div><b>' + groups.length + '</b><span>商店分类</span></div><div><b>' + totalItems + '</b><span>内容入口</span></div><div><b>6</b><span>主要商店区域</span></div></div>' +
-      '<div class="ef-shop-grid">' + cards + '</div>' +
-      '<div class="ark-card ef-shop-tip"><b>说明</b><p class="ark-note">本页为分类与入口汇总，不写死会变动的价格、库存与活动时间；实际内容请以游戏内商店界面与官方公告为准。</p></div>';
+    if (typeof window.__EF_RENDER_GAME_NEWS__ === "function") window.__EF_RENDER_GAME_NEWS__("endfield", "news-root", window.__EF_GAME_NEWS_SELECTED__ || "");
   }
   var efStoryTab = "chapters";
   function efStoryQuestLink(q) { return "https://www.官方资料/wiki/" + encodeURI(String(q.title || q.name || "")); }
@@ -4965,6 +5254,7 @@
   }
   function renderEndfieldMedalsView() {
     var root = document.getElementById("medals-root"); if (!root) return;
+    if (!window.__ENDFIELD_MEDALS__ && window.__EF_LOAD_DATA__) window.__EF_LOAD_DATA__("endfield-medals-data.js", function () { if (state.view === "medals") renderEndfieldMedalsView(); });
     var D = window.__ENDFIELD_MEDALS__ || { medals: [] }; var all = D.medals || [];
     var own = efMedalOwnedKeys();
     var cat = (window.__EF_MEDAL_CAT__ || "all"), q = String(window.__EF_MEDAL_Q__ || "").trim().toLowerCase();
@@ -4993,15 +5283,17 @@
     var D = window.__ENDFIELD_MEDALS__ || { medals: [] }; var m = (D.medals || []).filter(function (x) { return x.name === name; })[0]; if (!m) return;
     var own = efMedalOwnedKeys(); var on = [m.achieveId, m.id, m.name, m.title].some(function (x) { return x && own.keys[efMedalNorm(x)]; });
     var modal = document.getElementById("ef-medal-modal"); if (!modal) { modal = document.createElement("div"); modal.id = "ef-medal-modal"; modal.className = "modal"; document.body.appendChild(modal); }
-    modal.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ef-medal-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big">' + (m.icon ? '<img src="' + esc(m.icon) + '" alt="' + esc(m.name) + '">' : '<span>章</span>') + '</div><div><span class="v20-tag">' + esc(m.categoryName || "") + ' · ' + esc(m.groupName || "") + '</span><h3>' + esc(m.name || "") + '</h3><p class="ark-note">' + esc(m.plateable || "") + (on ? ' · 已拥有' : ' · 未拥有/未同步') + '</p></div></div><div class="ef-medal-desc"><b>简介</b><p>' + esc(m.desc || "暂无简介") + '</p></div><div class="ef-medal-content"><b>蚀刻章内容</b><pre>' + esc(m.detail || "暂无更多内容") + '</pre></div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-home-go="medals">返回蚀刻章列表</button></div></div>';
+    modal.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ef-medal-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big">' + (m.icon ? '<img src="' + esc(m.icon) + '" alt="' + esc(m.name) + '">' : '<span>章</span>') + '</div><div><span class="v20-tag">' + esc(m.categoryName || "") + ' · ' + esc(m.groupName || "") + '</span><h3>' + esc(m.name || "") + '</h3><p class="ark-note">' + esc(m.plateable || "") + (on ? ' · 已拥有' : ' · 未拥有/未同步') + '</p></div></div><div class="ef-medal-desc"><b>简介</b><p>' + esc(m.desc || "暂无简介") + '</p></div><div class="ef-medal-content"><b>蚀刻章内容</b><pre>' + esc(m.detail || "暂无更多内容") + '</pre></div></div>';
     modal.hidden = false;
   }
   function renderEndfieldArchivesView() {
     var root = document.getElementById("archives-root"); if (!root) return;
-    var docs = archiveDocs(); var cats = ["all", "世界观", "组织", "地区", "玩法", "版本", "干员档案"];
+    if (!window.__ENDFIELD_ARCHIVE__ && window.__EF_LOAD_DATA__) window.__EF_LOAD_DATA__("endfield-archive-data.js", function () { if (state.view === "archives") renderEndfieldArchivesView(); });
+    var docs = archiveDocs(); var cats = ["all", "干员档案"];
     var q = archiveQuery.trim().toLowerCase();
     var shown = docs.filter(function (d) { if (archiveFilter !== "all" && d.cat !== archiveFilter) return false; if (q && (d.title + " " + d.summary + " " + d.body + " " + d.cat).toLowerCase().indexOf(q) < 0) return false; return true; });
-    root.innerHTML = '<div class="ark-head"><h2>档案库</h2><span class="arch-en">ENDFIELD · ARCHIVES</span></div><p class="plan-note">收集终末地不同文档：世界观、组织、地区、玩法与干员档案。点击文档即可阅读；支持分类与搜索。</p>' +
+    root.innerHTML = '<div class="ark-head"><h2>档案库</h2><span class="arch-en">ENDFIELD · ARCHIVES</span></div><p class="plan-note">终末地档案库：仅收录干员档案与官方档案动态。点击即可阅读；支持搜索。</p>' +
+      (window.__EF_OPUS_SECTION_HTML__ ? window.__EF_OPUS_SECTION_HTML__("endfieldArchive", "官方档案动态", "OFFICIAL ARCHIVE POSTS", "收录官方 B 站账号发布的档案、干员回顾、剧情回顾与世界观资料；与站内档案内容去重。") : '') +
       '<div class="arc-toolbar"><input id="archive-search" type="search" placeholder="搜索档案标题 / 内容…" value="' + esc(archiveQuery) + '">' + cats.map(function (c) { return '<button class="btn-ghost' + (archiveFilter === c ? " is-active" : "") + '" type="button" data-archive-cat="' + c + '">' + (c === "all" ? "全部" : c) + '</button>'; }).join("") + '<span class="ark-muted">共 ' + shown.length + ' 篇</span></div>' +
       '<div class="arc-grid">' + shown.map(function (d) { return '<article class="arc-card" data-archive-id="' + esc(d.id) + '" role="button" tabindex="0">' + (d.avatar ? '<span class="arc-ava"><img loading="lazy" src="' + esc(d.avatar) + '" alt="' + esc(d.title) + '" onerror="this.style.display=\'none\'"></span>' : '') + '<div class="arc-card-main"><em>' + esc(d.cat) + '</em><b>' + esc(d.title) + '</b><p>' + esc(d.summary) + '</p></div></article>'; }).join("") + '</div>' + (!shown.length ? '<div class="ark-card">没有匹配的档案</div>' : '');
     var si = document.getElementById("archive-search"); if (si) si.oninput = function () { archiveQuery = si.value || ""; var pos = si.selectionStart; renderEndfieldArchivesView(); var si2 = document.getElementById("archive-search"); if (si2) { si2.focus(); try { si2.setSelectionRange(pos, pos); } catch (e) {} } };
@@ -5018,14 +5310,22 @@
     var d = D && D[name];
     if (!d || !d.bvid) return '<div class="op-demo is-empty"><div class="op-demo-head"><b>官方演示视频</b></div><span class="ark-muted">暂无官方演示视频</span></div>';
     var cls = game === "arknights" ? "is-horizontal" : "is-vertical";
-    return '<div class="op-demo"><div class="op-demo-head"><b>官方演示视频</b><button class="btn-ghost op-demo-btn" type="button" data-op-demo-play="' + esc(d.bvid) + '" data-op-demo-cls="' + cls + '">▶ 播放官方演示</button><a href="https://www.bilibili.com/video/' + esc(d.bvid) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div><div class="op-demo-frame ' + cls + '" data-op-demo-frame></div></div>';
+    var pic = d.pic ? (String(d.pic).indexOf("//") === 0 ? "https:" + d.pic : d.pic) : "";
+    return '<div class="op-demo"><div class="op-demo-head"><b>官方演示视频</b><button class="btn-ghost op-demo-btn" type="button" data-op-demo-play="' + esc(d.bvid) + '" data-op-demo-cls="' + cls + '">▶ 播放官方演示</button><a href="https://www.bilibili.com/video/' + esc(d.bvid) + '/" target="_blank" rel="noopener noreferrer">在 B 站打开 ↗</a></div>' + (pic ? '<img class="op-demo-probe" src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer" onload="window.__EF_DEMO_ORIENT__&&window.__EF_DEMO_ORIENT__(this)" onerror="this.style.display=\'none\'">' : '') + '<div class="op-demo-frame ' + cls + '" data-op-demo-frame></div></div>';
   }
+  window.__EF_DEMO_ORIENT__ = function (pic) {
+    if (!pic || !pic.naturalWidth || !pic.naturalHeight) return;
+    var box = pic.closest(".op-demo"); if (!box) return;
+    var vert = pic.naturalHeight > pic.naturalWidth * 1.05; var cls = vert ? "is-vertical" : "is-horizontal";
+    var fr = box.querySelector("[data-op-demo-frame]"); if (fr) { fr.classList.toggle("is-vertical", vert); fr.classList.toggle("is-horizontal", !vert); }
+    var btn = box.querySelector("[data-op-demo-play]"); if (btn) btn.setAttribute("data-op-demo-cls", cls);
+  };
   window.__EF_OPERATOR_DEMO_HTML__ = operatorDemoHTML;
   function renderCharSkillsView() {
     var root = document.getElementById("charskills-root"); if (!root) return;
     if (!window.__EF_SKILLS__) {
       root.innerHTML = '<div class="ark-head"><h2>干员技能</h2></div><div class="ark-card">正在加载干员技能数据…</div>';
-      if (!window.__EF_SKILLS_WAIT__) { window.__EF_SKILLS_WAIT__ = setInterval(function () { if (window.__EF_SKILLS__) { clearInterval(window.__EF_SKILLS_WAIT__); window.__EF_SKILLS_WAIT__ = null; if (state.view === "charskills") renderCharSkillsView(); } }, 150); }
+      if (window.__EF_LOAD_DATA__) window.__EF_LOAD_DATA__("endfield-skills-data.js", function () { if (state.view === "charskills") renderCharSkillsView(); });
       return;
     }
     var data = window.__EF_SKILLS__.chars || {};
@@ -5038,6 +5338,7 @@
       if (!q) return true; var text = n + " " + (data[n] || []).map(function (sk) { return sk.name + " " + sk.type + " " + sk.desc; }).join(" ");
       return text.toLowerCase().indexOf(q) >= 0;
     });
+    names = names.map(function (n, i) { return { n: n, i: i, isNew: !!(byName[n] && byName[n].isNew) }; }).sort(function (a, b) { return (b.isNew - a.isNew) || (a.i - b.i); }).map(function (x) { return x.n; });
     var cards = names.map(function (n) {
       var c = byName[n] || { name: n }; var img = c.file ? ('images/characters/' + c.file + '.png') : (n.indexOf("女管理员") >= 0 ? "images/characters/Endmin.png" : n.indexOf("男管理员") >= 0 ? "images/characters/Endmin.png" : "");
       if (n === "女管理员" || n === "男管理员") img = "images/characters/" + (n === "女管理员" ? "Endmin" : "Endmin") + ".png";
@@ -5045,23 +5346,271 @@
         return '<button class="ef-skill-btn" type="button" data-ef-skill-op="' + esc(n) + '" data-ef-skill-idx="' + i + '"><img class="ef-skill-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span><b>' + esc(sk.name) + '</b><em>' + esc(sk.type || "技能") + '</em></span></button>';
       }).join("");
       return '<article class="charskill-card"><div class="charskill-head">' + (img ? '<div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(n) + '" onerror="this.style.display=\'none\'"></div>' : '') + '<div><b>' + esc(n) + '</b><span>' + esc(c.rarity || "") + '★ · ' + efClassIcon(c.class || "", true) + (c.element ? ' · ' + efElementIcon(c.element, true) : '') + '</span></div></div>' +
-        operatorDemoHTML("endfield", n) +
-        '<div class="ef-skill-grid">' + skills + '</div></article>';
+        
+        '<div class="ef-skill-grid">' + skills + '</div>' + '</article>';
     }).join("");
     root.innerHTML = '<div class="ark-head"><h2>干员技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
       '<p class="plan-note">收录终末地干员完整战斗技能（普通攻击 / 战技 / 连携技 / 终结技），技能图标来自 官方资料 官方素材；点击技能查看完整说明。</p>' +
       '<div class="ark-toolbar"><input type="search" data-charskill-q placeholder="搜索干员 / 技能名 / 技能效果…" value="' + esc(charSkillQ || "") + '"><span class="ark-muted">共 ' + names.length + ' 名干员 · ' + names.reduce(function (n, x) { return n + (data[x] || []).length; }, 0) + ' 个技能</span></div>' +
       '<div class="charskill-grid">' + (cards || '<div class="ark-card">没有匹配的干员技能</div>') + '</div>';
   }
+  function efOpShowcase(op) {
+    var d = (window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__.endfield && window.__OPERATOR_DEMOS__.endfield[op]) || {};
+    var list = (d.showcase || []).filter(function (x) { return !!x; });
+    if (!list.length) return '';
+    return '<div class="op-skill-gifs"><div class="op-skill-gifs-head"><b>官方角色演示</b><span>共 ' + list.length + ' 段 · 取自官方演示视频</span></div><div class="op-skill-gifs-row is-landscape">' + list.map(function (g, i) {
+      return '<figure class="skill-demo-fig is-landscape"><img loading="lazy" src="' + esc(g) + '" alt="' + esc(op) + ' 官方演示 ' + (i + 1) + '" onclick="if(window.__EF_ZOOM_IMAGE__)window.__EF_ZOOM_IMAGE__(this.src,this.alt)"><figcaption>演示 ' + (i + 1) + '/' + list.length + '</figcaption></figure>';
+    }).join('') + '</div></div>';
+  }
   function openEfSkillModal(op, idx) {
     var data = window.__EF_SKILLS__ && window.__EF_SKILLS__.chars || {}; var sk = (data[op] || [])[Number(idx)]; if (!sk) return;
     var m = document.getElementById("ef-skill-modal"); if (!m) { m = document.createElement("div"); m.id = "ef-skill-modal"; m.className = "modal"; document.body.appendChild(m); }
-    var sg = ((window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__.endfield && window.__OPERATOR_DEMOS__.endfield[op] && window.__OPERATOR_DEMOS__.endfield[op].skillGifs) || [])[Number(idx)] || "";
+    var _demo = (window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__.endfield && window.__OPERATOR_DEMOS__.endfield[op]) || {};
+    var _imgSkillOn = !(typeof window.__EF_IMG_OK__ === "function" && !window.__EF_IMG_OK__("skill"));
+    var sgList = _imgSkillOn ? (((_demo.skillByType || {})[sk.type]) || []).slice(0, 2) : [];
+
     m.innerHTML = '<div class="modal-box ef-skill-modal-box"><button class="modal-close" type="button" data-ef-skill-close="1">关闭</button><div class="ef-skill-detail-head"><img class="ef-skill-detail-ico" src="' + esc(sk.icon) + '" alt="' + esc(sk.name) + '"><div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(op) + '</p></div></div><div class="ef-skill-detail-desc">' + esc(sk.desc || "暂无技能说明") + '</div>' +
-      (sg ? '<div class="skill-demo-gif"><b>官方技能演示动图（取自官方演示视频）</b><img src="' + esc(sg) + '" alt="' + esc(sk.name) + ' 技能演示动图" loading="lazy"></div>' : '<p class="ark-note skill-demo-empty">暂无官方技能演示动图</p>') +
+      (sgList.length ? '<div class="skill-demo-gif"><b>官方「' + esc(sk.type || "技能") + '」演示动图</b>' + sgList.map(function (g, gi) { return '<figure class="skill-demo-fig"><img src="' + esc(g) + '" alt="' + esc(sk.name) + ' 官方演示" loading="lazy" onclick="if(window.__EF_ZOOM_IMAGE__)window.__EF_ZOOM_IMAGE__(this.src,this.alt)"><figcaption>官方「' + esc(sk.type || "技能") + '」演示 ' + (gi + 1) + '/' + sgList.length + ' · 点击放大</figcaption></figure>'; }).join("") + '</div>' : '<p class="ark-note skill-demo-empty">暂无与该技能类型对应的官方演示动图</p>') +
       '<p class="ark-note">技能图标与说明来自 官方资料 官方资料。</p></div>';
     m.hidden = false;
   }
+  var IMG_PREF_CATS = [
+    ["skill", "技能演示动图（GIF / WebP）", "打开技能详情时加载官方演示动图，单张 200–800KB", true],
+    ["opart", "干员立绘与头像", "角色技能页立绘、档案与 Box 头像", true],
+    ["cover", "列表封面（影片 / 卡池 / 视频封面）", "影片、卡池、视频等列表里的封面缩略图", true],
+    ["skin", "皮肤 / 装扮图片", "皮肤页与装扮动态配图", true],
+    ["opus", "官方动态配图", "档案库、集成战略等官方动态图文", false],
+    ["comic", "漫画页面图片", "打开漫画阅读器时加载的页面图", false],
+    ["audio", "音频 / 语音封面", "音乐播放器封面与语音头像", false]
+  ];
+  var IMG_PREF_KEY = "ef_img_prefs_v1";
+  function imgPrefs() {
+    var o = {};
+    try { o = JSON.parse(localStorage.getItem(IMG_PREF_KEY) || "{}") || {}; } catch (e) { o = {}; }
+    IMG_PREF_CATS.forEach(function (c) { if (typeof o[c[0]] !== "boolean") o[c[0]] = c[3]; });
+    return o;
+  }
+  function imgPref(cat) { return imgPrefs()[cat] !== false; }
+  function imgPrefSet(cat, on) { var p = imgPrefs(); p[cat] = !!on; try { localStorage.setItem(IMG_PREF_KEY, JSON.stringify(p)); } catch (e) {} }
+  window.__EF_IMG_PREFS__ = imgPrefs;
+  window.__EF_IMG_OK__ = imgPref;
+  function imgPrefLabel(cat) { var c = IMG_PREF_CATS.filter(function (x) { return x[0] === cat; })[0]; return c ? c[1] : cat; }
+  var IMG_OFF_URI = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  function imgCatOf(src) {
+    var u = String(src || "");
+    if (!u) return "";
+    if (u.indexOf("op-skill-webp") >= 0 || u.indexOf("op-skill-gifs") >= 0) return "skill";
+    if (/images\/characters\//.test(u) || /ArknightsGameResource.*(avatar|portrait)/.test(u) || /images\/ef-skill-icons/.test(u)) return "opart";
+    if (/images\/skins?\//.test(u) || /skin/.test(u)) return "skin";
+    if (/\/api\/comic|comic\.hypergryph/.test(u)) return "comic";
+    if (/music|audio|voice/i.test(u)) return "audio";
+    if (/hdslb\.com|opus|new_dyn/.test(u)) return "opus";
+    if (/images\/items\/|gacha|banner|cover|archive|medal/i.test(u)) return "cover";
+    return "";
+  }
+  function applyImgPrefs(root) {
+    var host = root || document;
+    var list = host.querySelectorAll("img");
+    for (var i = 0; i < list.length; i++) {
+      var img = list[i];
+      var cat = img.getAttribute("data-imgcat") || imgCatOf(img.getAttribute("data-orig") || img.getAttribute("src"));
+      if (!cat) continue;
+      img.setAttribute("data-imgcat", cat);
+      if (imgPref(cat)) {
+        var orig = img.getAttribute("data-orig");
+        if (orig) { img.setAttribute("src", orig); img.removeAttribute("data-orig"); }
+        img.classList.remove("img-blocked");
+        img.removeAttribute("title");
+      } else {
+        var cur = img.getAttribute("src");
+        if (cur && cur !== IMG_OFF_URI && !img.getAttribute("data-orig")) img.setAttribute("data-orig", cur);
+        if (cur !== IMG_OFF_URI) img.setAttribute("src", IMG_OFF_URI);
+        img.classList.add("img-blocked");
+        img.setAttribute("title", "已在设置中关闭：" + imgPrefLabel(cat));
+      }
+    }
+  }
+  window.__EF_APPLY_IMG_PREFS__ = applyImgPrefs;
+  (function () {
+    var t = null;
+    function schedule() { clearTimeout(t); t = setTimeout(function () { applyImgPrefs(document); }, 120); }
+    function boot() {
+      var main = document.getElementById("main");
+      if (!main || !window.MutationObserver) { applyImgPrefs(document); return; }
+      new MutationObserver(schedule).observe(main, { childList: true, subtree: true });
+      applyImgPrefs(document);
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+  })();
+  var NEWBIE_KEY = "ef_newbie_tutorial_v2";
+  var NEWBIE_PORTAL_STEPS = [
+    { who: "amiya", text: "欢迎来到双游戏工具站，博士。这里同时收录《明日方舟》和《明日方舟：终末地》的 Wiki、资料和实用工具。" },
+    { who: "perlica", text: "先在这里选择想进入的游戏：明日方舟专区或终末地专区；进入后也可以随时从顶部切回来。" },
+    { who: "amiya", text: "顶部栏可以切换游戏、搜索内容、切换主题，右上角的新手教程按钮可以随时回播这段讲解。" },
+    { who: "perlica", text: "准备好了就开始吧。选择游戏后，会有对应专区的专属教程：阿米娅讲解明日方舟 Wiki，佩里卡讲解终末地 Wiki。" }
+  ];
+  var NEWBIE_ARK_STEPS = [
+    { who: "amiya", text: "博士，欢迎来到明日方舟 Wiki。我是阿米娅，接下来带你熟悉这个专区。" },
+    { who: "amiya", target: "#ark-nav", text: "左侧是明日方舟专区导航：角色技能、皮肤、剧情、插图册、百科全书、道具、抽卡分析和卡池模拟都在这里。" },
+    { who: "amiya", target: ".fz-hero, .fz-stats-row", text: "首页展示账号统计、游戏动态和内容入口；右侧还能看到近期新增干员、生日和实时统计。" },
+    { who: "amiya", target: '[data-ark-view="charskills"]', text: "在「角色技能」里可以搜索干员，查看技能说明、SP 消耗和官方技能演示动图；点击技能即可查看。" },
+    { who: "amiya", target: '[data-ark-view="gacha"], [data-ark-view="gachapool"]', text: "「抽卡分析」可以导入或记录抽卡数据，「卡池模拟」可以模拟抽卡；历史卡池也在这里查看。" },
+    { who: "amiya", target: '[data-skland-action="start"]', text: "右上角「森空岛同步」可以同步账号的干员 Box、抽卡记录和基建数据；数据只保存在本地或你的站内账号里。" },
+    { who: "amiya", target: "[data-settings-open]", text: "在设置里可以切换主题、按类别关闭图片资源加载来节省流量，也可以清除本地保存的数据。" },
+    { who: "amiya", text: "以上就是明日方舟专区的用法。准备好了就点「开始使用」吧，博士。" }
+  ];
+  var NEWBIE_END_STEPS = [
+    { who: "perlica", text: "管理员，欢迎来到终末地 Wiki。我是佩里卡，接下来带你熟悉这个专区。" },
+    { who: "perlica", target: "#site-nav", text: "左侧是终末地专区导航：配队归档、BOX 与库存、基建蓝图、卡池模拟、档案、勋章和音乐等内容都在这里。" },
+    { who: "perlica", target: ".fz-hero, .fz-stats-row", text: "首页展示账号统计、游戏动态和内容入口；右侧还能看到近期新增干员、生日和实时统计。" },
+    { who: "perlica", target: '[data-home-go="comps"], [data-view="comps"]', text: "「配队归档」可以查看和保存配队方案；「BOX & 库存」可以录入自己的干员和武器，按持有情况筛选配队。" },
+    { who: "perlica", target: '[data-view="blueprints"], [data-home-go="blueprints"]', text: "「基建蓝图库」收录了已核验的帝江号基建蓝图，可以按设施和布局查看方案。" },
+    { who: "perlica", target: '[data-skland-action="start"]', text: "右上角「森空岛同步」可以读取账号的干员、武器、基建设施和抽卡记录，用来完善配队和库存。" },
+    { who: "perlica", target: "[data-settings-open]", text: "在设置里可以切换主题、按类别关闭图片资源加载来节省流量，也可以清除本地保存的数据。" },
+    { who: "perlica", text: "以上就是终末地专区的用法。准备好了就点「开始使用」吧，管理员。" }
+  ];
+  function newbieSteps() {
+    if (document.body.classList.contains("portal-home")) return NEWBIE_PORTAL_STEPS;
+    var g = (typeof currentGame !== "undefined" && currentGame) ? currentGame : (document.body.dataset.game || "");
+    return g === "arknights" ? NEWBIE_ARK_STEPS : NEWBIE_END_STEPS;
+  }
+  var newbieStep = 0;
+  var newbieTargetEl = null;
+  function newbieSeen() { try { return localStorage.getItem(NEWBIE_KEY) === "1"; } catch (e) { return false; } }
+  function newbieMarkSeen() { try { localStorage.setItem(NEWBIE_KEY, "1"); } catch (e) {} }
+  function newbieAvatar(who) { return who === "amiya" ? "images/game-arknights.png" : "images/game-endfield.png"; }
+  function newbieWho() {
+    if (document.body.classList.contains("portal-home")) return (newbieStep % 2 === 0) ? "amiya" : "perlica";
+    var g = (typeof currentGame !== "undefined" && currentGame) ? currentGame : (document.body.dataset.game || "");
+    return g === "arknights" ? "amiya" : "perlica";
+  }
+  function newbieFindTarget(sel) {
+    if (!sel) return null;
+    var list = String(sel).split(",");
+    for (var i = 0; i < list.length; i++) {
+      var el = document.querySelector(list[i].trim());
+      if (!el) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width > 20 && r.height > 12 && getComputedStyle(el).display !== "none") return el;
+    }
+    return null;
+  }
+  function newbieScrollTarget() {
+    var steps = newbieSteps(); var st = steps[newbieStep] || steps[0];
+    if (!st || !st.target) return;
+    var t = newbieFindTarget(st.target);
+    if (!t) return;
+    try {
+      var r = t.getBoundingClientRect();
+      if (r.top < 72 || r.bottom > window.innerHeight - 24) {
+        t.scrollIntoView({ block: "center", inline: "nearest" });
+      }
+    } catch (e) {}
+  }
+  function positionNewbie() {
+    var m = document.getElementById("newbie-modal"); if (!m || m.hidden) return;
+    var steps = newbieSteps(); var st = steps[newbieStep] || steps[0];
+    var card = m.querySelector(".newbie-card"); var hl = m.querySelector(".newbie-highlight");
+    if (!card || !hl) return;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var mobile = vw <= 680;
+    var t = newbieFindTarget(st.target || "");
+    m.classList.toggle("no-target", !t);
+    // 先把目标滚进可视区域，避免教程跑到屏幕外
+    if (t) {
+      var r0 = t.getBoundingClientRect();
+      if (r0.top < 72 || r0.bottom > vh - 24) {
+        try { t.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) {}
+      }
+    }
+    if (t) {
+      var r = t.getBoundingClientRect();
+      var inView = r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
+      var pad = 6;
+      if (inView && !mobile) {
+        var x = Math.max(4, r.left - pad), y = Math.max(4, r.top - pad);
+        var w = Math.min(vw - 8, r.width + pad * 2), h = Math.min(vh - 8, r.height + pad * 2);
+        hl.style.display = "block";
+        hl.style.left = x + "px"; hl.style.top = y + "px"; hl.style.width = w + "px"; hl.style.height = h + "px";
+        hl.style.boxShadow = "0 0 0 9999px rgba(4,6,10,.74), 0 0 0 2px rgba(216,191,0,.85)";
+      } else {
+        hl.style.display = "none";
+      }
+      if (!mobile && inView) {
+        var cw = Math.min(380, vw - 20), ch = card.offsetHeight || 240;
+        var left = r.left + r.width / 2 - cw / 2;
+        if (r.left < 230 && vw > 760) left = r.right + 16;
+        left = Math.min(Math.max(10, left), vw - cw - 10);
+        var top = r.bottom + 14;
+        if (top + ch > vh - 10) top = r.top - ch - 14;
+        top = Math.max(10, Math.min(top, vh - ch - 10));
+        left = Math.max(10, Math.min(left, vw - cw - 10));
+        card.style.left = left + "px"; card.style.top = top + "px"; card.style.right = "auto"; card.style.bottom = "auto";
+        card.style.transform = "none";
+      } else if (!mobile) {
+        card.style.left = "50%"; card.style.top = "50%"; card.style.right = "auto"; card.style.bottom = "auto";
+        card.style.transform = "translate(-50%,-50%)";
+      } else {
+        // 手机端固定为底部弹层，始终可见
+        card.style.left = "50%"; card.style.top = "auto"; card.style.right = "auto"; card.style.bottom = "14px";
+        card.style.transform = "translateX(-50%)";
+      }
+    } else {
+      hl.style.display = "none";
+      if (mobile) {
+        card.style.left = "50%"; card.style.top = "auto"; card.style.right = "auto"; card.style.bottom = "14px";
+        card.style.transform = "translateX(-50%)";
+      } else {
+        card.style.left = "50%"; card.style.top = "50%"; card.style.transform = "translate(-50%,-50%)"; card.style.right = "auto"; card.style.bottom = "auto";
+      }
+    }
+  }
+  function renderNewbieStep() {
+    var m = document.getElementById("newbie-modal"); if (!m) return;
+    var steps = newbieSteps(); var st = steps[newbieStep] || steps[0];
+    var who = newbieWho(); var sname = who === "amiya" ? "阿米娅" : "佩里卡";
+    var dots = steps.map(function (x, i) { return '<i class="' + (i === newbieStep ? "is-on" : "") + '"></i>'; }).join("");
+    m.innerHTML = '<div class="newbie-mask"></div><div class="newbie-highlight"></div><div class="newbie-card">' +
+      '<button class="modal-close" type="button" data-newbie-close="1">关闭</button>' +
+      '<div class="newbie-head"><span class="newbie-kicker">新手指引</span><b>' + (newbieStep + 1) + ' / ' + steps.length + '</b></div>' +
+      '<div class="newbie-speaker"><img src="' + newbieAvatar(who) + '" alt="' + esc(sname) + '"><div><span>' + esc(sname) + '</span><small>' + (who === "amiya" ? "罗德岛 · 阿米娅" : "终末地 · 佩里卡") + '</small></div></div>' +
+      '<p class="newbie-text">' + esc(st.text) + '</p>' +
+      '<div class="newbie-dots">' + dots + '</div>' +
+      '<div class="newbie-actions">' +
+        '<button class="btn-ghost" type="button" data-newbie-prev="1"' + (newbieStep === 0 ? ' disabled' : '') + '>上一步</button>' +
+        '<button class="btn-ghost" type="button" data-newbie-close="1">跳过教程</button>' +
+        (newbieStep >= steps.length - 1 ? '<button class="fz-btn-gold" type="button" data-newbie-finish="1">开始使用</button>' : '<button class="fz-btn-gold" type="button" data-newbie-next="1">下一步</button>') +
+      '</div></div>';
+    m.hidden = false;
+    newbieScrollTarget();
+    positionNewbie();
+    setTimeout(positionNewbie, 60);
+    setTimeout(positionNewbie, 220);
+  }
+  function openNewbieTutorial(step) {
+    var _steps = newbieSteps();
+    newbieStep = Math.max(0, Math.min(_steps.length - 1, Number(step) || 0));
+    var m = document.getElementById("newbie-modal");
+    if (!m) { m = document.createElement("div"); m.id = "newbie-modal"; m.className = "newbie-overlay"; document.body.appendChild(m); }
+    renderNewbieStep();
+    setTimeout(positionNewbie, 30);
+  }
+  function closeNewbieTutorial() {
+    var m = document.getElementById("newbie-modal"); if (m) m.hidden = true;
+    newbieMarkSeen();
+  }
+  function maybeShowNewbie() {
+    if (newbieSeen()) return;
+    if (state.view !== "portal") return;
+    if (document.body.classList.contains("portal-home") === false) return;
+    setTimeout(function () {
+      var m = document.getElementById("newbie-modal");
+      if (m && !m.hidden) return;
+      openNewbieTutorial(0);
+    }, 1200);
+  }
+  window.__EF_OPEN_NEWBIE__ = openNewbieTutorial;
+  window.addEventListener("resize", function () { if (typeof positionNewbie === "function") positionNewbie(); });
   function portalAuthHTML() { return ""; }
   function updatePortalAuth() { var el = document.getElementById("portal-auth-slot"); if (el) el.innerHTML = portalAuthHTML(); }
   function siteShare(label) {
@@ -5165,6 +5714,19 @@
   function thisSeason(season, week) { var s = (season && (season.name || season.id)) || ""; var wk = (week && (week.name || week.id)) || ""; return [s, wk].filter(Boolean).join(" · "); }
   window.__EF_OPEN_SHARE_CARD__ = openShareCard;
   window.__EF_SHARE__ = siteShare;
+  window.__EF_CENTER_PORTAL__ = function () {
+    var view = document.getElementById("view-portal"); if (!view) return;
+    var vw = document.documentElement && document.documentElement.clientWidth ? document.documentElement.clientWidth : window.innerWidth;
+    if (vw <= 900) { view.style.maxWidth = "none"; return; }
+    var hdr = document.getElementById("fz-header"); var hh = hdr ? hdr.getBoundingClientRect().height : 59;
+    view.style.maxWidth = "960px";
+    var pr = document.getElementById("portal-root"); if (!pr) return;
+    var cH = pr.getBoundingClientRect().height;
+    var avH = window.innerHeight - hh;
+    var g = Math.max(12, Math.min((avH - cH) / 2, (vw - 980) / 2));
+    var W = Math.round(vw - g * 2);
+    view.style.maxWidth = Math.max(960, W) + "px";
+  };
   function renderPortal() {
     if (state.data) { try { if (!document.querySelector("#roster-block table")) renderRoster(state.data); if (!document.querySelector("#cc-block .cc-card")) renderCC(state.data); renderChangelog(state.data); updateBoxBars(); } catch (e) {} }
     document.body.classList.add("portal-home");
@@ -5188,6 +5750,8 @@
       '<div class="portal-greet-lang" id="portal-greet-lang"></div>';
     refreshGreetUI();
     showCurrentBroadcastSoon();
+    if (typeof window.__EF_CENTER_PORTAL__ === "function") setTimeout(window.__EF_CENTER_PORTAL__, 0);
+    maybeShowNewbie();
   }
   var EF_MAP_SOURCES = {
     official: { key: "official", badge: "官方", title: "森空岛 · 终末地地图工具", host: "game.skland.com", url: "https://game.skland.com/map/endfield?header=0", desc: "官方地图工具：整合游戏地图中的资源设施位置信息，支持按资源查询、筛选和定位。" },
@@ -5419,6 +5983,8 @@
     if (ccMusicOpt) { var mg0 = ccMusicOpt.getAttribute("data-cc-music-game") || window.__EF_CC_GAME__; window.__EF_CC_GAME__ = mg0; try { localStorage.setItem(ccMusicKey(mg0), ccMusicOpt.value); } catch (e) {} ccMusicPlay(mg0); return; }
     var ccNav = e.target && e.target.closest ? e.target.closest("[data-nav], [data-ark-view]") : null;
     if (ccNav && !ccNav.matches("[data-nav='cc'], [data-ark-view='cc']")) { try { ccMusicStop(); } catch (e) {} }
+    var efSkinPlay = e.target && e.target.closest ? e.target.closest("[data-ef-skin-play]") : null;
+    if (efSkinPlay) { var sbv = efSkinPlay.getAttribute("data-ef-skin-play"); var scard = efSkinPlay.closest(".ef-skin-video-card"); var sframe = scard ? scard.querySelector("[data-ef-skin-frame]") : null; if (sframe && sbv) { scard.querySelector(".ef-skin-video-cover").hidden = true; sframe.innerHTML = '<iframe src="https://player.bilibili.com/player.html?isOutside=true&bvid=' + encodeURIComponent(sbv) + '&p=1&page=1&high_quality=1&danmaku=0&autoplay=1" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>'; } return; }
     var opDemo = e.target && e.target.closest ? e.target.closest("[data-op-demo-play]") : null;
     if (opDemo) { var dvb = opDemo.getAttribute("data-op-demo-play"); var dcls = opDemo.getAttribute("data-op-demo-cls") || "is-horizontal"; var df = opDemo.closest(".op-demo").querySelector("[data-op-demo-frame]"); if (df && dvb) { df.innerHTML = '<iframe src="https://player.bilibili.com/player.html?isOutside=true&bvid=' + encodeURIComponent(dvb) + '&p=1&page=1&high_quality=1&danmaku=0&autoplay=1" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>'; opDemo.textContent = "正在播放官方演示"; opDemo.disabled = true; } return; }
     var efSk = e.target && e.target.closest ? e.target.closest("[data-ef-skill-op]") : null;
@@ -5454,6 +6020,16 @@
     if (b) { GACHA_UIS.pool = b.getAttribute("data-gacha-pool") || "all"; var el = document.getElementById(GACHA_UIS.root); if (el) el.innerHTML = gachaResultHTML(GACHA_UIS.game, GACHA_UIS.data); return; }
   });
   document.addEventListener("change", function (e) {
+    if (e.target && e.target.matches && e.target.matches("[data-ef-sim-pool-select]")) {
+      efPoolSim.poolId = e.target.value || efPoolSim.poolId;
+      try { localStorage.setItem("ef_pool_picked_v1", "1"); } catch (er) {}
+      efPoolSave();
+      var PE = (window.__ENDFIELD_GACHA_POOLS__ && window.__ENDFIELD_GACHA_POOLS__.entries) || [];
+      window.__EF_POOL_CURRENT__ = PE.filter(function (x) { return x.poolId === efPoolSim.poolId; })[0] || window.__EF_POOL_CURRENT__;
+      window.__EF_REFRESH_GACHA_SIM__();
+      if (state.view === "pool") renderEndfieldPoolView();
+      return;
+    }
     var c = e.target && e.target.closest ? e.target.closest("[data-gacha-five]") : null;
     if (c) { GACHA_UIS.showFive = !!c.checked; var el = document.getElementById(GACHA_UIS.root); if (el) el.innerHTML = gachaResultHTML(GACHA_UIS.game, GACHA_UIS.data); }
   });
@@ -6064,9 +6640,14 @@
     var bpExport = t.closest("[data-bp-export]");
     if (bpExport) { exportBlueprintJson(bpExport.getAttribute("data-bp-export")); return; }
     if (t.closest("[data-bp-live-refresh]")) { refreshBlueprintsLive(true); refreshGuidesLive(true); showToast("正在刷新最新蓝图与攻略…"); return; }
-    var psel = t.closest("[data-ef-pool-select]"); if (psel) { efPoolSim.poolId = psel.getAttribute("data-ef-pool-select"); efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
+    var psel = t.closest("[data-ef-pool-select]"); if (psel) { efPoolSim.poolId = psel.getAttribute("data-ef-pool-select"); try { localStorage.setItem("ef_pool_picked_v1", "1"); } catch (e) {} efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
     var pfilter = t.closest("[data-ef-pool-filter]"); if (pfilter) { window.__EF_POOL_FILTER__ = pfilter.getAttribute("data-ef-pool-filter") || "all"; if (state.view === "pool") renderEndfieldPoolView(); return; }
-    var pullBtn = t.closest("[data-ef-pull]"); if (pullBtn) { var _pn = Number(pullBtn.getAttribute("data-ef-pull")) || 1; var _drawn = window.__EF_POOL_PULL__(_pn); var _curP = window.__EF_POOL_CURRENT__ || {}; if (typeof window.__EF_PLAY_GACHA_ANIM__ === "function" && _drawn) { window.__EF_PLAY_GACHA_ANIM__("endfield", { name: _curP.name || "终末地卡池", up: _curP.upNames || "", image: _curP.backgroundUrl || "", icon: _curP.iconUrl || "" }, _drawn, function () { if (state.view === "pool") renderEndfieldPoolView(); }); } else if (state.view === "pool") renderEndfieldPoolView(); return; }
+    if (t.closest("[data-ef-sim-open]")) { window.__EF_OPEN_GACHA_SIM__(); return; }
+    var simPoolSel = t.closest("[data-ef-sim-pool-select]"); if (simPoolSel) { efPoolSim.poolId = simPoolSel.value || efPoolSim.poolId; try { localStorage.setItem("ef_pool_picked_v1", "1"); } catch (e) {} efPoolSave(); var PE = (window.__ENDFIELD_GACHA_POOLS__ && window.__ENDFIELD_GACHA_POOLS__.entries) || []; window.__EF_POOL_CURRENT__ = PE.filter(function (x) { return x.poolId === efPoolSim.poolId; })[0] || window.__EF_POOL_CURRENT__; window.__EF_REFRESH_GACHA_SIM__(); if (state.view === "pool") renderEndfieldPoolView(); return; }
+    if (t.closest("[data-ef-sim-close]")) { var sd = document.getElementById("ef-gacha-sim"); if (sd) sd.remove(); document.documentElement.classList.remove("ef-sim-open"); return; }
+    var simTab = t.closest("[data-ef-sim-tab]"); if (simTab) { window.__EF_SIM_TAB__ = simTab.getAttribute("data-ef-sim-tab") || "main"; window.__EF_REFRESH_GACHA_SIM__(); return; }
+    var simPull = t.closest("[data-ef-sim-pull]"); if (simPull) { var spn = Number(simPull.getAttribute("data-ef-sim-pull")) || 1; var sdrawn = window.__EF_POOL_PULL__(spn); var scur = window.__EF_POOL_CURRENT__ || {}; if (typeof window.__EF_PLAY_GACHA_ANIM__ === "function" && sdrawn) { window.__EF_PLAY_GACHA_ANIM__("endfield", { name: scur.name || "终末地卡池", up: efUpText(scur.upNames), image: efPoolImage(scur), icon: scur.iconUrl || "" }, sdrawn, function () { window.__EF_REFRESH_GACHA_SIM__(); if (state.view === "pool") renderEndfieldPoolView(); }); } return; }
+    var pullBtn = t.closest("[data-ef-pull]"); if (pullBtn) { var _pn = Number(pullBtn.getAttribute("data-ef-pull")) || 1; var _drawn = window.__EF_POOL_PULL__(_pn); var _curP = window.__EF_POOL_CURRENT__ || {}; if (typeof window.__EF_PLAY_GACHA_ANIM__ === "function" && _drawn) { window.__EF_PLAY_GACHA_ANIM__("endfield", { name: _curP.name || "终末地卡池", up: efUpText(_curP.upNames), image: efPoolImage(_curP), icon: _curP.iconUrl || "" }, _drawn, function () { if (state.view === "pool") renderEndfieldPoolView(); }); } else if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-pull-reset]")) { efPoolSim.history = []; efPoolSim.total = 0; efPoolSim.pity = 0; efPoolSim.stats = { "6": 0, "5": 0, "4": 0, "3": 0 }; efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-story-play]")) { if (typeof window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ === "function") window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__(null); return; }
     var efVidCat = t.closest("[data-ef-video-cat]"); if (efVidCat) { efVideoCat = efVidCat.getAttribute("data-ef-video-cat") || "all"; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); return; }
@@ -6074,6 +6655,8 @@
     var efVideoBtn = t.closest("[data-ef-video-id]"); if (efVideoBtn) { ev.preventDefault(); ev.stopPropagation(); var vidId = efVideoBtn.getAttribute("data-ef-video-id"); var V = window.__ENDFIELD_VIDEOS__; var vv = V && (V.items || []).filter(function (x) { return x.id === vidId; })[0]; if (vv) { var cutAudio = ""; try { var C = window.__ENDFIELD_CUTSCENES__; var cc = C && (C.items || []).filter(function (x) { return x.name === vv.name; })[0]; if (cc) cutAudio = cc.audio || ""; } catch (e) {} window.__EF_PLAY_EF_CUTSCENE_VIDEO__(Object.assign({}, vv, { audio: vv.audio || cutAudio }), null, false); } return; }
     var efVSearch = t.closest("[data-ef-video-search-btn]"); if (efVSearch) { var vqEl = document.querySelector("[data-ef-video-q]"); efVideoQ = vqEl ? vqEl.value : ""; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); return; }
     var efVSug = t.closest("[data-ef-video-suggest-id]"); if (efVSug) { ev.preventDefault(); ev.stopPropagation(); var svid = efVSug.getAttribute("data-ef-video-suggest-id"); var V2 = window.__ENDFIELD_VIDEOS__; var sv = V2 && (V2.items || []).filter(function (x) { return x.id === svid; })[0]; if (sv) { var sa = ""; try { var C2 = window.__ENDFIELD_CUTSCENES__; var c2 = C2 && (C2.items || []).filter(function (x) { return x.name === sv.name; })[0]; if (c2) sa = c2.audio || ""; } catch (e) {} window.__EF_PLAY_EF_CUTSCENE_VIDEO__(Object.assign({}, sv, { audio: sv.audio || sa }), null, false); } return; }
+    var opusOpen = t.closest("[data-opus-open]"); if (opusOpen) { ev.preventDefault(); ev.stopPropagation(); window.__EF_OPEN_OPUS__(opusOpen.getAttribute("data-opus-open")); return; }
+    if (t.closest("[data-opus-close]")) { var or = document.getElementById("opus-reader"); if (or) or.remove(); document.documentElement.classList.remove("opus-open"); return; }
     var comEp = t.closest("[data-comic-ep]"); if (comEp) { ev.preventDefault(); window.__EF_COMIC_OPEN__(comEp.getAttribute("data-comic-game") || "endfield", Number(comEp.getAttribute("data-comic-ep")) || 0); return; }
     if (t.closest("[data-comic-close]")) { var cro = document.getElementById("comic-reader"); if (cro) cro.remove(); document.documentElement.classList.remove("comic-open"); return; }
     var comPrev = t.closest("[data-comic-prev]"); if (comPrev && !comPrev.disabled) { var cg = (document.getElementById("comic-reader") || {}).getAttribute("data-comic-game") || "endfield"; window.__EF_COMIC_OPEN__(cg, Number(comPrev.getAttribute("data-comic-prev")) || 0); return; }
@@ -6184,10 +6767,38 @@
     var homeStyle = t.closest("[data-home-style]");
     if (homeStyle) { openComps(homeStyle.getAttribute("data-home-style")); return; }
     if (t.closest("[data-settings-open]")) { openSettingsModal(); return; }
+    var annAll = t.closest("[data-home-ann-all]"); if (annAll) { openHomeAnnModal(annAll.getAttribute("data-home-ann-all"), "all"); return; }
+    var annTab = t.closest("[data-home-ann-tab]"); if (annTab) { var at = String(annTab.getAttribute("data-home-ann-tab") || "all|all").split("|"); openHomeAnnModal(at[0], at[1]); return; }
+    if (t.closest("[data-home-ann-close]")) { var annM = document.getElementById("home-ann-modal"); if (annM) annM.hidden = true; return; }
+    var annOpen = t.closest("[data-ann-open]"); if (annOpen) { var ao = String(annOpen.getAttribute("data-ann-open") || "").split("|"); var hm0 = document.getElementById("home-ann-modal"); if (hm0) hm0.hidden = true; if (typeof window.__EF_OPEN_GAME_NEWS__ === "function") window.__EF_OPEN_GAME_NEWS__(ao[0], ao.slice(1).join("|")); return; }
+    var gnSel = t.closest("[data-gn-select]"); if (gnSel) { var gp = String(gnSel.getAttribute("data-gn-select") || "").split("|"); window.__EF_RENDER_GAME_NEWS__(gp[0], gp[2] || "news-root", gp[1]); return; }
+    if (t.closest("[data-newbie-open]")) { var nbm = document.getElementById("settings-modal"); if (nbm) nbm.hidden = true; openNewbieTutorial(0); return; }
+    if (t.closest("[data-newbie-close]")) { closeNewbieTutorial(); return; }
+    if (t.closest("[data-newbie-next]")) { var _ns = newbieSteps(); newbieStep = Math.min(_ns.length - 1, newbieStep + 1); renderNewbieStep(); return; }
+    if (t.closest("[data-newbie-prev]")) { newbieStep = Math.max(0, newbieStep - 1); renderNewbieStep(); return; }
+    if (t.closest("[data-newbie-finish]")) { closeNewbieTutorial(); return; }
+    var imgPrefBtn = t.closest("[data-img-pref]");
+    if (imgPrefBtn) {
+      var cat = imgPrefBtn.getAttribute("data-img-pref");
+      var now = !imgPref(cat);
+      imgPrefSet(cat, now);
+      imgPrefBtn.classList.toggle("is-active", now);
+      imgPrefBtn.textContent = now ? "已开启" : "已关闭";
+      if (typeof window.__EF_APPLY_IMG_PREFS__ === "function") window.__EF_APPLY_IMG_PREFS__(document);
+      return;
+    }
+    var imgPrefAll = t.closest("[data-img-pref-all]");
+    if (imgPrefAll) {
+      var mode = imgPrefAll.getAttribute("data-img-pref-all");
+      IMG_PREF_CATS.forEach(function (c) { imgPrefSet(c[0], mode === "reset" ? c[3] : mode === "1"); });
+      if (typeof window.__EF_APPLY_IMG_PREFS__ === "function") window.__EF_APPLY_IMG_PREFS__(document);
+      openSettingsModal();
+      return;
+    }
     if (t.closest("[data-settings-close]")) { var stm = document.getElementById("settings-modal"); if (stm) stm.hidden = true; return; }
     if (t.closest("[data-bgm-toggle]")) { var bc = document.getElementById("bgm-ctl"); if (bc) bc.classList.toggle("bgm-collapsed"); return; }
     if (t.closest("[data-download-app]")) { window.__EF_OPEN_DOWNLOAD__(); return; }
-    if (t.closest("[data-app-dl-close]")) { var adp = document.getElementById("app-download-page"); if (adp) adp.remove(); document.body.classList.remove("app-dl-open"); return; }
+    if (t.closest("[data-app-dl-close]")) { var adp = document.getElementById("app-download-page"); if (adp) adp.remove(); document.body.classList.remove("app-dl-open"); document.documentElement.classList.remove("app-dl-open"); return; }
     if (t.closest("[data-app-dl-github]")) { downloadAppZip(); return; }
     if (t.closest("[data-app-dl-quark]")) { if (APP_DOWNLOAD_LINKS.quark) { var aq = document.createElement("a"); aq.href = APP_DOWNLOAD_LINKS.quark; aq.target = "_blank"; aq.rel = "noopener"; document.body.appendChild(aq); aq.click(); setTimeout(function () { try { aq.remove(); } catch (e) {} }, 400); } return; }
     if (t.closest("[data-dl-tip-close]")) { var tipEl = document.getElementById("fz-dl-tip"); if (tipEl) tipEl.remove(); try { localStorage.setItem("ef_dl_prompt_dismissed_v1", "1"); } catch (e) {} return; }
@@ -6235,7 +6846,7 @@
     var sao = t.closest("[data-site-auth-open]"); if (sao) { openSiteAuth(sao.getAttribute("data-site-auth-open")); return; }
     if (t.closest("[data-site-auth-close]")) { var sam = document.getElementById("site-auth-modal"); if (sam) sam.hidden = true; return; }
     var sat = t.closest("[data-site-auth-tab]"); if (sat) { var tb = sat.getAttribute("data-site-auth-tab"); var em = document.getElementById("site-auth-email"), nk = document.getElementById("site-auth-nick"), pw = document.getElementById("site-auth-pw"); var vals = [em ? em.value : "", nk ? nk.value : "", pw ? pw.value : ""]; openSiteAuth(tb); var em2 = document.getElementById("site-auth-email"), nk2 = document.getElementById("site-auth-nick"), pw2 = document.getElementById("site-auth-pw"); if (em2) em2.value = vals[0]; if (nk2) nk2.value = vals[1]; if (pw2) pw2.value = vals[2]; return; }
-    var sas = t.closest("[data-site-auth-submit]"); if (sas) { if (sas.disabled) return; var sasOld = sas.textContent; sas.disabled = true; sas.textContent = "处理中…"; submitSiteAuth(sas.getAttribute("data-site-auth-submit")); setTimeout(function () { try { sas.disabled = false; sas.textContent = sasOld; } catch (e) {} }, 18000); return; }
+    var sas = t.closest("[data-site-auth-submit]"); if (sas) { if (sas.disabled) return; submitSiteAuth(sas.getAttribute("data-site-auth-submit")); return; }
     if (t.closest("[data-side-invite]")) { var invUrl = inviteUrl(); var doneInv = function () { showToast("邀请链接已复制（含你的邀请码），发送给好友即可"); }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(invUrl).then(doneInv, function () { showToast("复制失败，请手动复制地址栏"); }); else { showToast("请手动复制地址栏链接分享给好友"); } return; }
     if (t.closest("[data-home-search]")) { var gsInp = document.getElementById("global-search"); if (gsInp) { var sb0 = document.getElementById("admin-sidebar"), ov0 = document.getElementById("nav-overlay"); if (sb0 && sb0.classList.contains("is-open")) { sb0.classList.remove("is-open"); if (ov0) ov0.classList.remove("is-open"); } gsInp.focus(); gsInp.scrollIntoView({ block: "center" }); } return; }
     var featChar = t.closest("[data-home-featured-char]"); if (featChar) { var fcn = featChar.getAttribute("data-home-featured-char") || ""; switchView("chars", function () { openChars(); charFilter = "all"; charStar = "all"; charClass = "all"; charTags = []; charQuery = fcn; applyCharFilter(); var si = document.getElementById("char-search"); if (si) si.value = fcn; }, "chars"); return; }
@@ -6243,7 +6854,7 @@
     if (homeGo) {
       var gv = homeGo.getAttribute("data-home-go");
       if (gv === "comps") { openComps("all"); return; }
-      if (gv === "news" && typeof renderEndfieldNewsView === "function") { switchView("news", renderEndfieldNewsView, "news"); return; }
+      if (gv === "news" && typeof renderEndfieldNewsView === "function") { window.__EF_PAGE_ANIM_BYPASS__ = true; try { switchView("news", renderEndfieldNewsView, "news"); } finally { window.__EF_PAGE_ANIM_BYPASS__ = false; } return; }
       if (gv === "chars" && typeof openChars === "function") { switchView("chars", openChars, "chars"); return; }
       if (gv === "archives" && typeof renderEndfieldArchivesView === "function") { switchView("archives", renderEndfieldArchivesView, "archives"); return; }
       var navBtn = document.querySelector('#site-nav [data-view="' + gv + '"]');
@@ -7306,7 +7917,7 @@
     if (mc) { var cur = state.mapSource || "official"; var u = (EF_MAP_SOURCES[cur] || EF_MAP_SOURCES.official).url; try { navigator.clipboard.writeText(u).then(function () { showToast("已复制地图链接"); }, function () { showToast("复制失败，请手动复制链接"); }); } catch (er) { showToast("复制失败，请手动复制链接"); } return; }
   });
   document.addEventListener("keydown", function (e) { if (e.target && e.target.id === "ai-input" && e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); aiSend(); } });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { var cro = document.getElementById("comic-reader"); if (cro) { cro.remove(); document.documentElement.classList.remove("comic-open"); } } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { var cro = document.getElementById("comic-reader"); if (cro) { cro.remove(); document.documentElement.classList.remove("comic-open"); } var or = document.getElementById("opus-reader"); if (or) { or.remove(); document.documentElement.classList.remove("opus-open"); } var gs = document.getElementById("ef-gacha-sim"); if (gs) { gs.remove(); document.documentElement.classList.remove("ef-sim-open"); } } });
   document.addEventListener("keydown", function (e) { if (e.target && e.target.matches && e.target.matches("[data-ef-video-q]") && e.key === "Enter") { e.preventDefault(); efVideoQ = e.target.value; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); } });
   document.addEventListener("click", function (e) { if (!e.target || !e.target.closest || !e.target.closest(".ef-video-search-wrap")) { var sb = document.getElementById("ef-video-suggest"); if (sb) sb.hidden = true; } }, true);
   document.addEventListener("pointermove", function (e) {
@@ -7629,7 +8240,7 @@
     document.body.appendChild(t);
   }
   window.__EF_SHOW_DL_PROMPT__ = showDownloadPrompt;
-  setTimeout(function () { try { if (location.protocol !== "file:") showDownloadPrompt(); } catch (e) {} }, 60000);
+  // 自动下载弹窗已关闭，避免浏览页面时突然弹出打断；用户可主动点击右上角下载 App。
   // 侧边栏收起/展开：独立捕获阶段处理，避免被其他点击逻辑拦截或重复触发
   document.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
@@ -7743,7 +8354,7 @@
     var initialView = state.view || "portal";
     if (initialView === "portal") { renderRoster(data); renderCC(data); renderChangelog(data); updateBoxBars(); }
     if (initialView === "portal") { try { var _vp = document.getElementById("view-portal"), _vh = document.getElementById("view-home"); if (_vp) { _vp.hidden = false; _vp.classList.add("is-active"); } if (_vh) { _vh.hidden = true; _vh.classList.remove("is-active"); } document.body.classList.add("portal-home"); } catch (e) {} }
-    if (initialView === "comps") renderComps(); else if (initialView === "arch" && state.arch) openArch(state.arch.id); else if (initialView === "chars") openChars(); else if (initialView === "inventory") renderInventory(); else if (initialView === "blueprints") renderBlueprints(); else if (initialView === "riic") renderRiic(); else if (initialView === "gacha") renderGacha(); else if (initialView === "fun") renderEndfieldFun(); else if (initialView === "map") renderMapView(); else if (initialView === "music") renderMusicView("endfield"); else if (initialView === "voice") renderVoicePage(document.getElementById("voice-root"), "endfield"); else if (initialView === "outpost") renderOutpostView(); else if (initialView === "encyclopedia") renderEncyclopediaView(); else if (initialView === "charskills") renderCharSkillsView();
+    if (initialView === "comps") renderComps(); else if (initialView === "arch" && state.arch) openArch(state.arch.id); else if (initialView === "chars") openChars(); else if (initialView === "inventory") renderInventory(); else if (initialView === "blueprints") renderBlueprints(); else if (initialView === "riic") renderRiic(); else if (initialView === "gacha") renderGacha(); else if (initialView === "fun") renderEndfieldFun(); else if (initialView === "map") renderMapView(); else if (initialView === "music") renderMusicView("endfield"); else if (initialView === "outpost") renderOutpostView(); else if (initialView === "encyclopedia") renderEncyclopediaView(); else if (initialView === "charskills") renderCharSkillsView();
     if (state.view === "arch" && state.arch) {
       var still = (data.archetypes || []).some(function (a) { return a.id === state.arch.id; });
       if (still) openArch(state.arch.id); else goHome();
@@ -7989,6 +8600,7 @@
       $$(".sub.open .sub-body").forEach(function (body) {
         body.style.maxHeight = body.scrollHeight + "px";
       });
+      if (typeof window.__EF_CENTER_PORTAL__ === "function") window.__EF_CENTER_PORTAL__();
     }, 120);
   });
 
@@ -8163,5 +8775,17 @@
   document.addEventListener("drop", function (e) { var dz = e.target && e.target.closest ? e.target.closest("[data-bp-scan-drop]") : null; if (!dz) return; e.preventDefault(); dz.classList.remove("is-drag"); var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) bpScanRun(f); });
   sklandRestoreProfile();
   boot();
+  setTimeout(function () {
+    try {
+      if (typeof sklandConfigured === "function" && sklandConfigured()) {
+        var _authBase = sklandProxyBase();
+        fetch(_authBase + "/api/auth/me", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "{}", cache: "no-store" }).catch(function () {});
+        fetch(sklandApiBase() + "/health", { cache: "no-store" }).catch(function () {});
+      }
+    } catch (e) {}
+  }, 1200);
+  setTimeout(function () { try { bootHomeAnnouncements(); } catch (e) {} }, 900);
+  setTimeout(function () { try { if (window.__EF_LOAD_DATA__ && !window.__EF_HERO_MODELS__) window.__EF_LOAD_DATA__("hero-models-data.js", function () { try { document.querySelectorAll(".fz-hero-canvas").forEach(function (c) { c.__bound = false; }); if (typeof window.__EF_SETUP_HERO__ === "function") window.__EF_SETUP_HERO__(); } catch (e) {} }); } catch (e) {} }, 700);
   // 首次进入不自动弹出森空岛同步，由用户点击门户/侧边栏的森空岛同步按钮主动打开。
 })();
+

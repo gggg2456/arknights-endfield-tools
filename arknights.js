@@ -26,6 +26,7 @@
   function isModeOpName(n) { n = String(n || ""); return /^预备干员/.test(n) || /^盟约/.test(n) || !!ARK_MODE_OPS[n]; }
   function arkCleanDesc(t) {
     return String(t == null ? "" : t).replace(/<@ba\.[^>]*>/gi, "").replace(/<\/>/g, "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "")
+      .replace(/\\r/g, "").replace(/\\n/g, "\n").replace(/\/n/g, "\n").replace(/\\t/g, " ")
       .replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
       .replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n[ \t]*\n+/g, "\n").replace(/([^\n])\n([^\n])/g, "$1 $2").trim();
   }
@@ -829,8 +830,9 @@
       return '<article class="ark-archive-card is-static"><span class="ark-archive-ava"><img loading="lazy" src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt="" onerror="this.style.visibility=\'hidden\'"></span><span class="ark-archive-meta"><b>' + esc(o.name) + '</b><em><span class="ark-star">' + esc(String(o.rarity || "")) + '★</span> ' + arkClassIcon(o.profession) + ' ' + esc(o.profession || "") + '</em><em>' + esc(ownTxt) + '</em></span></article>';
     }).join("");
     var syncN = Object.keys(owned).length;
+    var isOpusSec = window.__EF_OPUS_SECTION_HTML__ ? window.__EF_OPUS_SECTION_HTML__("arkIs", "官方集成战略公告", "INTEGRATED STRATEGIES UPDATES", "收录官方 B 站账号发布的集成战略每月更新内容前瞻与大型内容拓展公告；已去重。") : '';
     return '<div class="ark-head"><h2>集成战略</h2><span class="arch-en">ARKNIGHTS · INTEGRATED STRATEGIES</span></div>' +
-      '<p class="plan-note">活动 · 集成战略专区：收录集成战略专属预备干员，显示星级与职业；森空岛同步后读取你的 Box 拥有状态。集成战略主题与结局数据以森空岛后续公开接口为准。</p>' +
+      '<p class="plan-note">活动 · 集成战略专区：收录集成战略专属预备干员，显示星级与职业；森空岛同步后读取你的 Box 拥有状态。集成战略主题与结局数据以森空岛后续公开接口为准。</p>' + isOpusSec +
       '<div class="ark-card"><b>森空岛数据</b>：' + (logged ? (A.arkOpsLoading && !A.arkOps ? '正在读取云端 Box…' : '已同步 Box，共 ' + syncN + ' 名干员') : '尚未完成森空岛同步') + (A.arkOpsError ? ' · ' + esc(A.arkOpsError) : '') + '<div class="ark-toolbar">' + (logged ? '<button class="btn-ghost" type="button" data-ark-act="riic-refresh-box">刷新森空岛 Box</button>' : '<button class="btn-ghost" type="button" data-ark-login="1">森空岛同步（扫码 / 凭证）</button>') + '</div></div>' +
       '<h3 class="home-sec">集会干员 · 预备干员（' + isOps.length + ' 名）</h3><div class="ark-archive-grid">' + (rows || '<div class="ark-card">暂无集成战略预备干员</div>') + '</div>' +
       '<p class="ark-note">说明：预备干员为集成战略临时招募干员，不属于常规干员列表；已从角色技能、剧情专区干员档案报道等常规列表中移除，统一放在此处。</p>';
@@ -949,6 +951,7 @@
     return hex(a0) + hex(b0) + hex(c0) + hex(d0);
   }
   function itemIconURL(name) { if (!name) return ""; var fn = "道具_带框_" + name + ".png"; var h = md5hex(fn); return "https://media.prts.wiki/" + h.charAt(0) + "/" + h.slice(0, 2) + "/" + encodeURIComponent(fn); }
+  function arkPlainDetail(t) { return String(t == null ? "" : t).replace(/https?:\/\/[^\s，。；、）)】]+/gi, "").replace(/www\.[^\s，。；、）)】]+/gi, "").replace(/[\t ]*[\r\n]+[\t ]*/g, " ").replace(/\s{2,}/g, " ").trim(); }
   function itemIconHTML(name, cls) { if (!name) return ""; return '<img class="' + (cls || "ark-item-icon") + '" src="' + esc(itemIconURL(name)) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'; }
   function matNameCell(name) { return '<span class="ark-mat-name">' + itemIconHTML(name) + '<span>' + esc(name) + '</span></span>'; }
   function fetchActivityStore(force) {
@@ -1738,9 +1741,95 @@
     m.innerHTML = '<div class="modal-box ef-medal-modal-box"><button class="modal-close" type="button" data-ark-medal-close="1">关闭</button><div class="ef-medal-detail-head"><div class="medal-ico is-big">' + (x.m.icon ? '<img src="' + esc(x.m.icon) + '" alt="' + esc(x.m.name) + '">' : '<span>章</span>') + '</div><div><span class="v20-tag">' + esc(x.g.name || "") + ' · ' + esc(x.sub.name || "") + '</span><h3>' + esc(x.m.name || "") + '</h3><p class="ark-note">' + (on ? "已拥有（本机标记）" : "未标记拥有") + ' · 森空岛不提供明日方舟个人蚀刻章</p></div></div><div class="ef-medal-desc"><b>获取方式</b><p>' + esc(x.m.get || "暂无") + '</p></div><div class="ef-medal-content"><b>描述</b><pre>' + esc(x.m.desc || "暂无描述") + '</pre></div><div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-medal-toggle="' + esc(key) + '">' + (on ? "取消标记已拥有" : "标记为已拥有（仅本机）") + '</button></div></div>';
     m.hidden = false;
   }
+  var arkVideoTab = "ops", arkVideoQ = "", arkVideoLimit = 36;
+  function arkSkinName(p) {
+    var t = String(p.title || "").replace(/^【[^】]+】\s*/, "").replace(/^\/\/\s*/, "").trim();
+    t = t.replace(/\s*-\s*/, " · ");
+    return t || "皮肤展示";
+  }
+  function arkOpMeta(name) {
+    var D = window.__ARK_DATA__ || {}; var ops = (D.operators || []).slice();
+    var n = String(name || "");
+    var hit = ops.filter(function (o) { return o && o.name === n; })[0];
+    if (!hit) {
+      ops.sort(function (a, b) { return String(b.name || "").length - String(a.name || "").length; });
+      hit = ops.filter(function (o) { return o && o.name && n.indexOf(o.name) >= 0; })[0];
+    }
+    if (!hit) {
+      var NO = (window.__ARK_NEW_OPS__ && window.__ARK_NEW_OPS__.ops) || [];
+      var nh = NO.filter(function (o) { return o && o.name === n; })[0];
+      if (nh) return { name: nh.name, cls: nh.profession || "", avatar: nh.avatar || "", rarity: nh.rarity || "" };
+      return { name: n, cls: "", avatar: "", rarity: "" };
+    }
+    return { name: hit.name, cls: hit.profession || "", avatar: hit.avatar || "", rarity: hit.rarity || "" };
+  }
+  function arkVideoSrc(x) { return (x && x.local) ? x.local : ("/api/douyin-video?vid=" + encodeURIComponent((x && x.vid) || "")); }
+  function arkVideoOps() {
+    var D = (window.__ARK_VIDEO_CLIPS__ && window.__ARK_VIDEO_CLIPS__.ops) || {};
+    return Object.keys(D).map(function (n) {
+      var x = D[n] || {}; var vids = []; if (x.vid || x.local) vids.push(arkVideoSrc(x));
+      var meta = arkOpMeta(n); if (!meta.avatar && x.cover) meta.avatar = x.cover;
+      return { name: n, meta: meta, videos: vids, cover: x.cover || "" };
+    }).filter(function (x) { return x.videos.length; }).sort(function (a, b) { return a.name.localeCompare(b.name, "zh"); });
+  }
+  function arkVideoSkins() {
+    var D = (window.__ARK_VIDEO_CLIPS__ && window.__ARK_VIDEO_CLIPS__.skins) || [];
+    return D.map(function (x) {
+      var vids = []; if (x.vid || x.local) vids.push(arkVideoSrc(x));
+      var nm = String(x.name || "").replace(/^【[^】]+】\s*/, "").replace(/#明日方舟/g, "").replace(/\s*-\s*/g, " · ").trim() || String(x.name || "");
+      var meta = arkOpMeta(nm); if (!meta.avatar && x.cover) meta.avatar = x.cover;
+      return { id: String(x.id), name: nm, date: x.date || "", meta: meta, videos: vids, cover: x.cover || "" };
+    }).filter(function (x) { return x.videos.length; });
+  }
+  function openArkVideoGallery(key) {
+    var parts = String(key || "").split("|"), kind = parts[0], name = parts.slice(1).join("|");
+    var list = [];
+    if (kind === "ops") { var o = arkVideoOps().filter(function (x) { return x.name === name; })[0]; list = o ? o.videos : []; }
+    else { var sk = arkVideoSkins().filter(function (x) { return x.id === name; })[0]; list = sk ? sk.videos : []; }
+    if (!list.length) return;
+    var m = document.getElementById("ark-video-modal"); if (!m) return;
+    try { if (window.__EF_BGM_PAUSE__) window.__EF_BGM_PAUSE__(true); var _ab2 = document.getElementById("ark-bgm"); if (_ab2) _ab2.pause(); } catch (e) {}
+    m.innerHTML = '<div class="ark-video-modal-box"><button class="modal-close" type="button" data-ark-video-close="1">关闭</button><h3>' + esc(kind === "ops" ? name : name) + '</h3><p class="ark-note">官方竖屏视频</p><div class="ark-video-gallery">' + list.map(function (g) { return '<div class="ark-video-gallery-item"><video controls playsinline preload="metadata" src="' + esc(g) + '"></video></div>'; }).join("") + '</div></div>';
+    m.hidden = false;
+    try {
+      var _mv = m.querySelector("video");
+      if (_mv) {
+        _mv.muted = false; _mv.volume = 1;
+        _mv.addEventListener("ended", function () { try { _mv.pause(); } catch (e) {} if (window.__EF_BGM_PAUSE__) window.__EF_BGM_PAUSE__(true); });
+        var _mp = _mv.play(); if (_mp && _mp.catch) _mp.catch(function () {});
+      }
+    } catch (e) {}
+  }
+  R.gamenews = function () { return '<div id="ark-gamenews-root"></div>'; };
+  R.video = function () {
+    if (!window.__ARK_VIDEO_CLIPS__) {
+      if (typeof window.__EF_LOAD_DATA__ === "function") window.__EF_LOAD_DATA__("ark-video-data.js", function () { try { render("video"); } catch (e) {} });
+      return '<div class="ark-head"><h2>影片</h2><span class="arch-en">官方竖屏视频</span></div><div class="ark-card">正在加载视频列表…</div>';
+    }
+    var tab = arkVideoTab; var q = String(arkVideoQ || "").trim().toLowerCase();
+    var ops = arkVideoOps().filter(function (x) { return !q || x.name.toLowerCase().indexOf(q) >= 0; });
+    var skins = arkVideoSkins().filter(function (x) { return !q || x.name.toLowerCase().indexOf(q) >= 0; });
+    var cards;
+    if (tab === "skins") {
+      var skinShown = skins.slice(0, arkVideoLimit);
+      cards = skinShown.map(function (x) {
+        return '<button class="ark-video-card" type="button" data-ark-video-open="skins|' + esc(x.id) + '"><span class="ark-video-thumb"><video muted loop playsinline preload="none" poster="' + esc(x.cover || "") + '" src="' + esc(x.videos[0]) + '"></video><i>▶</i></span><span class="ark-video-info">' + (x.meta.avatar ? '<img class="ark-video-ava" loading="lazy" src="' + esc(x.meta.avatar) + '" alt="' + esc(x.meta.name) + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '') + '<span class="ark-video-txt"><b>' + esc(x.meta.name || x.name) + '</b><em>' + esc(x.meta.cls || "干员") + ' · 皮肤展示</em></span></span><span class="ark-video-skin">' + esc(x.name) + '</span></button>';
+      }).join("");
+    } else {
+      var opShown = ops.slice(0, arkVideoLimit);
+      cards = '<div class="ark-video-grid">' + opShown.map(function (x) {
+        return '<button class="ark-video-card" type="button" data-ark-video-open="ops|' + esc(x.name) + '"><span class="ark-video-thumb"><video muted loop playsinline preload="none" poster="' + esc(x.cover || "") + '" src="' + esc(x.videos[0]) + '"></video><i>▶</i></span><span class="ark-video-info">' + (x.meta.avatar ? '<img class="ark-video-ava" loading="lazy" src="' + esc(x.meta.avatar) + '" alt="' + esc(x.name) + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '') + '<span class="ark-video-txt"><b>' + esc(x.name) + '</b><em>' + esc(x.meta.cls || "干员") + ' · 干员展示</em></span></span></button>';
+      }).join("") + '</div>';
+    }
+    return '<div class="ark-head"><h2>影片</h2><span class="arch-en">官方竖屏视频</span></div><p class="plan-note">明日方舟官方竖屏展示：干员展示与皮肤展示，均来自官方账号；点击卡片查看全部竖屏动画。</p>' +
+      '<div class="ark-video-tabs"><button class="btn-ghost' + (tab === "ops" ? " is-active" : "") + '" type="button" data-ark-video-tab="ops">干员展示（' + arkVideoOps().length + '）</button><button class="btn-ghost' + (tab === "skins" ? " is-active" : "") + '" type="button" data-ark-video-tab="skins">皮肤展示（' + arkVideoSkins().length + '）</button><input type="search" data-ark-video-q placeholder="搜索干员 / 皮肤…" value="' + esc(arkVideoQ) + '"></div>' +
+      (tab === "skins" ? '<div class="ark-video-grid">' + (cards || '<div class="ark-card">没有匹配的皮肤展示</div>') + '</div>' : cards) +
+      ((tab === "skins" ? skins.length : ops.length) > arkVideoLimit ? '<div class="ark-video-more-wrap"><button class="btn-ghost" type="button" data-ark-video-more="1">加载更多（剩余 ' + ((tab === "skins" ? skins.length : ops.length) - arkVideoLimit) + '）</button></div>' : '') +
+      '<div id="ark-video-modal" class="ark-video-modal" hidden></div>';
+  };
   R.medals = function () {
     var D = window.__ARK_MEDALS__;
-    if (!D) return '<div class="ark-card">正在加载明日方舟蚀刻章汇总数据…</div>';
+    if (!D) { if (window.__EF_LOAD_DATA__) window.__EF_LOAD_DATA__("ark-medals-data.js", function () { if (A.view === "medals" && typeof render === "function") render("medals"); }); return '<div class="ark-card">正在加载明日方舟蚀刻章汇总数据…</div>'; }
     var q = String(A.medalQ || "").trim().toLowerCase();
     var groups = D.groups || [];
     var total = groups.reduce(function (n, g) { return n + (g.subs || []).reduce(function (m, s) { return m + (s.medals || []).length; }, 0); }, 0);
@@ -1856,6 +1945,15 @@
     sc.onerror = function () { arkItemsLoading = false; if (A.view === "items") render("items"); };
     document.body.appendChild(sc);
   }
+  function openArkItemModal(kind, id) {
+    var D = window.__ARK_ITEMS__ || {}; var x = (kind === "furn" ? (D.furnitures || []) : (D.items || [])).filter(function (y) { return String(y.id) === String(id); })[0]; if (!x) return;
+    var m = document.getElementById("ark-item-modal"); if (!m) { m = document.createElement("div"); m.id = "ark-item-modal"; m.className = "modal"; document.body.appendChild(m); }
+    var isFurn = kind === "furn";
+    var themeMap = D.themeMap || {}; var themeName = themeMap[x.theme] || x.theme || "家具";
+    var usage = arkPlainDetail(x.usage || x.desc || ""); var obtain = arkPlainDetail(x.obtain || "");
+    m.innerHTML = '<div class="modal-box ark-item-modal-box"><button class="modal-close" type="button" data-ark-item-close="1">关闭</button><div class="ark-item-modal-head"><div class="ark-item-modal-ico"><img src="' + esc(isFurn ? ("https://torappu.prts.wiki/assets/furniture/" + encodeURIComponent(x.icon || x.id) + ".png") : ("https://torappu.prts.wiki/assets/item_icon/" + encodeURIComponent(x.icon || "") + ".png")) + '" alt="" onerror="this.style.visibility=\'hidden\'"></div><div><h3>' + esc(x.name) + '</h3><p class="ark-note">' + (isFurn ? ('家具 · ' + esc(themeName) + (x.type != null ? ' · 类型 ' + esc(String(x.type)) : '')) : ('道具' + (x.rarity ? ' · ' + esc(String(x.rarity)) + '星' : '') + (x.type ? ' · ' + esc(String(x.type)) : ''))) + '</p></div></div>' + (usage ? '<div class="ark-item-modal-text"><b>说明</b><p>' + esc(usage) + '</p></div>' : '') + (obtain ? '<div class="ark-item-modal-text"><b>获取</b><p>' + esc(obtain) + '</p></div>' : '') + (isFurn && x.interact && x.interact !== "NONE" ? '<div class="ark-item-modal-text"><b>交互</b><p>' + esc(arkPlainDetail(x.interact)) + '</p></div>' : '') + '</div>';
+    m.hidden = false;
+  }
   R.items = function () {
     if (!window.__ARK_ITEMS__) { loadArkItemsData(); return '<div class="ark-head"><h2>道具</h2><span class="arch-en">ARKNIGHTS · ITEMS &amp; FURNITURE</span></div><div class="ark-card">正在加载道具与家具数据…</div>'; }
     if (!A.itemsLiveAt) A.itemsLiveAt = Date.now();
@@ -1870,9 +1968,9 @@
     var shown = matched.slice(0, limit);
     var cards = shown.map(function (x) {
       var icon = tab === "furn" ? "https://torappu.prts.wiki/assets/furniture/" + encodeURIComponent(x.icon || x.id) + ".png" : "https://torappu.prts.wiki/assets/item_icon/" + encodeURIComponent(x.icon || "") + ".png";
-      if (tab === "furn") return '<article class="ark-item-card is-furn"><div class="ark-item-ico"><img loading="lazy" src="' + esc(icon) + '" alt="' + esc(x.name) + '" onerror="this.style.visibility=\'hidden\'"></div><div class="ark-item-body"><b>' + esc(x.name) + '</b><em>' + esc(themeMap[x.theme] || x.theme || "家具") + '</em>' + (x.type != null ? '<p>类型编号：' + esc(String(x.type)) + '</p>' : '') + '</div></article>';
+      if (tab === "furn") return '<article class="ark-item-card is-furn" role="button" tabindex="0" data-ark-item-kind="furn" data-ark-item-id="' + esc(x.id) + '"><div class="ark-item-ico"><img loading="lazy" src="' + esc(icon) + '" alt="' + esc(x.name) + '" onerror="this.style.visibility=\'hidden\'"></div><div class="ark-item-body"><b>' + esc(x.name) + '</b><em>' + esc(themeMap[x.theme] || x.theme || "家具") + '</em>' + (x.type != null ? '<p>类型编号：' + esc(String(x.type)) + '</p>' : '') + '</div></article>';
       var stars = Array(Math.max(0, Math.min(6, Number(x.rarity) || 0)) + 1).join("★");
-      return '<article class="ark-item-card"><div class="ark-item-ico"><img loading="lazy" src="' + esc(icon) + '" alt="' + esc(x.name) + '" onerror="this.style.visibility=\'hidden\'"></div><div class="ark-item-body"><b>' + esc(x.name) + '</b><em class="ark-star">' + stars + '</em>' + (x.usage ? '<p>' + esc(x.usage) + '</p>' : (x.desc ? '<p>' + esc(x.desc) + '</p>' : '')) + (x.obtain ? '<small>获取：' + esc(x.obtain) + '</small>' : '') + '</div></article>';
+      return '<article class="ark-item-card" role="button" tabindex="0" data-ark-item-kind="item" data-ark-item-id="' + esc(x.id) + '"><div class="ark-item-ico"><img loading="lazy" src="' + esc(icon) + '" alt="' + esc(x.name) + '" onerror="this.style.visibility=\'hidden\'"></div><div class="ark-item-body"><b>' + esc(x.name) + '</b><em class="ark-star">' + stars + '</em>' + (x.usage ? '<p>' + esc(arkPlainDetail(x.usage)) + '</p>' : (x.desc ? '<p>' + esc(arkPlainDetail(x.desc)) + '</p>' : '')) + (x.obtain ? '<small>获取：' + esc(arkPlainDetail(x.obtain)) + '</small>' : '') + '</div></article>';
     }).join("");
     return '<div class="ark-head"><h2>道具</h2><span class="arch-en">ARKNIGHTS · ITEMS &amp; FURNITURE</span></div><p class="plan-note">明日方舟道具与家具汇总：收录官方 item_table 道具 ' + (D.items || []).length + ' 个、家具 ' + (D.furnitures || []).length + ' 件、家具主题 ' + (D.themes || []).length + ' 个；图标来自 PRTS 官方资源。放在「内容分类 → 道具」。</p>' +
       '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-items-refresh="1">刷新数据</button><button class="btn-ghost' + (tab === "items" ? " is-active" : "") + '" type="button" data-ark-items-tab="items">道具 ' + (D.items || []).length + '</button><button class="btn-ghost' + (tab === "furn" ? " is-active" : "") + '" type="button" data-ark-items-tab="furn">家具 ' + (D.furnitures || []).length + '</button><input type="search" data-ark-items-q placeholder="搜索名称 / 说明 / 类型…" value="' + esc(A.itemsQ || "") + '"><span class="ark-muted">匹配 ' + matched.length + ' 项</span></div>' +
@@ -1941,33 +2039,124 @@
       '<div class="stage-grid">' + cards + '</div>' +
       '<p class="ark-note">来源：' + esc(D.source || "") + ' · 更新 ' + esc(D.generated || "") + '；关卡图片暂以敌人图鉴与活动资料为主，点击敌人查看大图与 Wiki 页面。</p>';
   };
+  function arkPrtsPlainText(html) {
+    var h = String(html || "");
+    h = h.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<script[^>]*>[\s\S]*?<\/script>/gi, " ");
+    for (var guard = 0; guard < 12; guard++) {
+      var before = h;
+      h = h.replace(/<span\b([^>]*)>((?:(?!<span\b)[\s\S])*?)<\/span>/gi, function (m, attrs, inner) { return /display\s*:\s*none/i.test(attrs) ? " " : m; });
+      if (h === before) break;
+    }
+    h = h.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ");
+    h = h.replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;/gi, "'");
+    h = h.replace(/@font-face\s*\{[^}]*\}/gi, " ");
+    return h.replace(/\s+/g, " ").trim();
+  }
+  function arkTalentFormat(raw) {
+    var t = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!t) return "";
+    t = t.replace(/描述\s*为\s*直接加算[\s\S]*?算法/, "");
+    var parts = t.split(/(?=第[一二三四五六]天赋)/);
+    var out = [];
+    function fmtBody(b) {
+      b = b.replace(/\s+/g, " ").trim();
+      b = b.replace(/术语\s*:\s*([^\s]+)\s*/g, "\n　术语：$1 ");
+      b = b.replace(/※\s*/g, "\n　· ");
+      b = b.replace(/；\s*/g, "；\n　");
+      return b.trim();
+    }
+    parts.forEach(function (part) {
+      part = part.trim(); if (!part) return;
+      var headM = part.match(/^(第[一二三四五六]天赋)\s*/);
+      var head = headM ? headM[1] : "";
+      if (headM) part = part.slice(headM[0].length);
+      var cond = "";
+      part = part.replace(/^条件\s*[（(]\s*([^）)]*)[）)]\s*/, function (_, c) { cond = c; return ""; });
+      part = part.replace(/^描述\s*为\s*直接加算[\s\S]*?算法\s*/, "");
+      part = part.replace(/^描述\s*/, "");
+      var note = "";
+      var ni = part.search(/备注\s*[※·:：]?/);
+      if (ni >= 0) { note = part.slice(ni).replace(/^备注\s*[※·:：]?\s*/, ""); part = part.slice(0, ni); }
+      var title = "";
+      var tm = part.match(/^(?:算法\s*)?(?:潜能\s*)?([^\s]+)\s*(?=精英[0-9])/);
+      if (tm) { title = tm[1]; part = part.slice(tm[0].length); }
+      if (title) {
+        var reT = new RegExp(title.replace(/[.*+?^$(){}|\\[\]]/g, "\\$&") + "\\s*(?=精英[0-9])", "g");
+        part = part.replace(reT, "");
+      }
+      part = part.replace(/潜能\s*(?=精英[0-9])/g, "");
+      var segs = [];
+      var idx = part.search(/精英[0-9]/);
+      while (idx >= 0) {
+        var rest = part.slice(idx);
+        var lm = rest.match(/^精英([0-9])/);
+        if (!lm) break;
+        rest = rest.slice(lm[0].length);
+        var nx = rest.search(/精英[0-9]/);
+        var body = (nx >= 0 ? rest.slice(0, nx) : rest).trim();
+        segs.push({ lv: lm[1], body: body });
+        if (nx < 0) break;
+        part = rest.slice(nx);
+        idx = 0;
+      }
+      var lines = [];
+      lines.push("◆ " + (head || "天赋") + (cond ? "　条件：" + cond : ""));
+      if (title) lines.push("■ " + title);
+      segs.forEach(function (s) { lines.push("【精英" + s.lv + "】" + fmtBody(s.body)); });
+      if (note) lines.push("备注\n" + fmtBody(note));
+      out.push(lines.join("\n"));
+    });
+    return out.join("\n\n") || t;
+  }
+  function arkPrtsTermTips(html) {
+    var h = String(html || ""), out = [], seen = {};
+    var re = /<span\b([^>]*)>((?:(?!<span\b)[\s\S])*?)<\/span>/gi, m;
+    while ((m = re.exec(h))) {
+      if (!/display\s*:\s*none/i.test(m[1])) continue;
+      var t = arkPrtsPlainText(m[2]);
+      var mm = t.match(/^术语\s*[:：]\s*([^\s]+)\s*([\s\S]*)$/);
+      if (!mm) continue;
+      var nm = mm[1].trim(); if (!nm || seen[nm]) continue; seen[nm] = 1;
+      var desc = mm[2].replace(/※\s*/g, "\n· ").replace(/；\s*/g, "；\n").trim();
+      out.push({ name: nm, desc: desc });
+    }
+    return out;
+  }
+  function arkTalentHtml(html) {
+    var main = arkTalentTextFromHtml(html);
+    if (!main) return "";
+    var tips = arkPrtsTermTips(html);
+    var tipHtml = tips.length ? '<div class="ark-term-tips"><b>术语说明</b>' + tips.map(function (t) {
+      return '<div class="ark-term-tip"><span class="ark-term-name">' + esc(t.name) + '</span><span class="ark-term-desc">' + esc(t.desc) + '</span></div>';
+    }).join("") + '</div>' : "";
+    return esc(main) + tipHtml;
+  }
   function arkTalentTextFromHtml(html) {
-    var doc = null; try { doc = new DOMParser().parseFromString(html || "", "text/html"); } catch (e) { return ""; }
-    var all = doc && doc.body ? String(doc.body.textContent || doc.body.innerText || "") : "";
-    var start = all.search(/天赋/); if (start < 0) return arkCleanDesc(all.slice(0, 2600));
-    var chunk = all.slice(start); var end = chunk.search(/技能\s*[§\n]|后勤技能|技能\s*$/);
-    if (end > 80) chunk = chunk.slice(0, end);
-    return arkCleanDesc(chunk.slice(0, 3200));
+    var all = arkPrtsPlainText(html);
+    var m = all.match(/天赋\s*\[\s*编辑\s*\]([\s\S]*?)(?=潜能提升\s*\[\s*编辑\s*\]|技能\s*\[\s*编辑\s*\]|后勤技能\s*\[\s*编辑\s*\]|干员档案\s*\[\s*编辑\s*\]|$)/);
+    var chunk = m ? m[1] : "";
+    if (!chunk) { var i = all.search(/天赋\s*\[\s*编辑\s*\]|天赋/); if (i >= 0) chunk = all.slice(i + 2, i + 2400); }
+    var clean = arkCleanDesc(chunk).slice(0, 4000);
+    return arkTalentFormat(clean);
   }
   function openArkTalentModal(name) {
     var o = BY[name] || {}; var m = document.getElementById("ark-talent-modal");
     if (!m) { m = document.createElement("div"); m.id = "ark-talent-modal"; m.className = "modal"; document.body.appendChild(m); }
     m.innerHTML = '<div class="modal-box"><button class="modal-close" type="button" data-ark-talent-close="1">关闭</button><div class="ef-skill-detail-head"><span class="ark-archive-ava is-big"><img src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt=""></span><div><span class="ark-star">' + esc(String(o.rarity || "")) + '★</span><h3>' + esc(name) + ' · 天赋</h3><p class="ark-note">' + arkClassIcon(o.profession) + ' ' + esc(o.profession || "") + '</p></div></div><div id="ark-talent-body" class="arc-reader">正在从 PRTS 实时读取天赋…</div><div class="ark-toolbar"><a class="btn-ghost" href="https://prts.wiki/w/' + encodeURIComponent("干员/" + name) + '" target="_blank" rel="noopener noreferrer">在 PRTS 查看原页 ↗</a></div></div>';
     m.hidden = false;
-    function applyTxt(t) { var b = document.getElementById("ark-talent-body"); if (b && t) { b.textContent = t; return true; } return false; }
-    function fb() { arkPrtsJsonp(name, function (j) { var t = j && j.parse && j.parse.text ? arkTalentTextFromHtml(j.parse.text["*"] || j.parse.text) : ""; if (!applyTxt(t)) { var b = document.getElementById("ark-talent-body"); if (b) b.textContent = "实时读取失败或 PRTS 暂未返回该干员天赋，请点击下方 PRTS 原页查看。"; } }); }
-    fetch("/api/prts-archive?name=" + encodeURIComponent(name) + "&t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok && j.html && applyTxt(arkTalentTextFromHtml(j.html))) return; fb(); }).catch(fb);
+    function applyHtml(html) { var b = document.getElementById("ark-talent-body"); if (!b) return false; var h = arkTalentHtml(html); if (!h) return false; b.innerHTML = h; return true; }
+    function applyTxt(t) { var b = document.getElementById("ark-talent-body"); if (b && t) { b.innerHTML = esc(t); return true; } return false; }
+    function fb() { arkPrtsJsonp(name, function (j) { var raw = j && j.parse && j.parse.text ? (j.parse.text["*"] || j.parse.text) : ""; var t = typeof raw === "string" ? arkTalentTextFromHtml(raw) : ""; if (!applyTxt(t)) { var b = document.getElementById("ark-talent-body"); if (b) b.textContent = "实时读取失败或 PRTS 暂未返回该干员天赋，请点击下方 PRTS 原页查看。"; } }); }
+    fetch("/api/prts-archive?name=" + encodeURIComponent(name) + "&t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok && j.html && applyHtml(j.html)) return; fb(); }).catch(fb);
   }
   function arkArchiveTextFromHtml(html) {
-    var doc = null; try { doc = new DOMParser().parseFromString(html || "", "text/html"); } catch (e) { return ""; }
-    if (!doc) return "";
-    var all = doc.body ? String(doc.body.innerText || "") : "";
+    var all = arkPrtsPlainText(html);
     var start = all.search(/基础档案|档案资料一|档案资料/);
-    if (start < 0) return all.slice(0, 2500);
+    if (start < 0) return arkCleanDesc(all.slice(0, 2500));
     var chunk = all.slice(start);
     var end = chunk.search(/语音记录|相关道具|干员语音|时装|招聘合同/);
     if (end > 300) chunk = chunk.slice(0, end);
-    return chunk.slice(0, 5200).trim();
+    return arkCleanDesc(chunk).slice(0, 5200);
   }
   function arkArchiveSectionHTML() {
     var q = String(A.arcQ || "").trim().toLowerCase();
@@ -2013,12 +2202,21 @@
     var frameHtml = '<div class="ark-card story-frame-card"><div class="story-frame-head"><h3 class="home-sec">泰拉纪年</h3><a class="fz-more-link" href="https://arknights.luosky.net/" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a></div><div class="story-frame-wrap"><iframe src="https://arknights.luosky.net/" title="泰拉纪年" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div>';
     return '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ARKNIGHTS · STORY</span></div><p class="plan-note">明日方舟剧情专区：泰拉纪年默认内嵌打开；干员档案报道独立展示，点击干员实时从 PRTS 读取官方干员档案。</p>' + frameHtml + arkArchiveSectionHTML();
   };
+  var arkSkinLoading = false;
+  function loadArkSkinData() {
+    if (window.__ARK_SKINS__ || arkSkinLoading) { if (window.__ARK_SKINS__ && A.view === "skins") render("skins"); return; }
+    arkSkinLoading = true;
+    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = window.__EF_DATA_URL__ ? window.__EF_DATA_URL__("arknights-skin-data.js") : "arknights-skin-data.js";
+    sc.onload = function () { arkSkinLoading = false; if (A.view === "skins") render("skins"); };
+    sc.onerror = function () { arkSkinLoading = false; if (A.view === "skins") render("skins"); };
+    document.body.appendChild(sc);
+  }
   R.skins = function () {
     if (!window.__ARK_SKINS__) { loadArkSkinData(); return '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">SKINS</span></div><div class="ark-card">正在加载皮肤数据…</div>'; }
     var all = window.__ARK_SKINS__.items || []; var q = (A.skinQ || "").trim().toLowerCase(); var limit = Number(A.skinLimit) || 60;
     var list = all.filter(function (x) { return !q || (x.skin + " " + x.char + " " + x.group).toLowerCase().indexOf(q) >= 0; }); var shown = list.slice(0, limit);
-    var cards = shown.map(function (x, i) { return '<button class="skin-card" type="button" data-ark-skin="' + i + '"><div class="skin-img"><img loading="lazy" src="' + esc(arkImgSrc(x.img)) + '" alt="' + esc(x.skin) + '" onerror="this.onerror=null;this.src=\'' + esc(x.img) + '\';"></div><div class="skin-body"><b>' + esc(x.skin) + '</b><span>' + esc(x.char) + ' · ' + esc(x.group || "时装") + '</span></div></button>'; }).join("");
-    return '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">SKINS</span></div><p class="plan-note">明日方舟皮肤专区：收录最新皮肤立绘与所属干员，支持搜索，点击查看大图与说明。</p>' +
+    var cards = shown.map(function (x, i) { var hasPost = (window.__ARK_SKIN_POSTS__ && (window.__ARK_SKIN_POSTS__.items || []).some(function (p) { return String(p.title || "").indexOf(x.skin) >= 0 && String(p.title || "").indexOf(x.char) >= 0; })); return '<button class="skin-card" type="button" data-ark-skin="' + i + '"><div class="skin-img"><img loading="lazy" src="' + esc(arkImgSrc(x.img)) + '" alt="' + esc(x.skin) + '" onerror="this.onerror=null;this.src=\'' + esc(x.img) + '\';"></div><div class="skin-body"><b>' + esc(x.skin) + '</b><span>' + esc(x.char) + ' · ' + esc(x.group || "时装") + '</span>' + (hasPost ? '<em class="skin-post-tag">官方新增服饰动态</em>' : '') + '</div></button>'; }).join("");
+    return '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">SKINS</span></div><p class="plan-note">明日方舟皮肤专区：收录最新皮肤立绘与所属干员，支持搜索，点击查看大图与说明；对应皮肤下方展示官方新增服饰动态。</p>' +
       '<div class="ark-toolbar"><input type="search" data-ark-skin-q placeholder="搜索皮肤 / 干员 / 系列…" value="' + esc(A.skinQ || "") + '"><span class="ark-muted">显示 ' + Math.min(limit, list.length) + ' / ' + list.length + ' · 共 ' + all.length + ' 款</span></div>' +
       '<div class="skin-grid">' + (cards || '<div class="ark-card">没有匹配的皮肤</div>') + '</div>' + (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-skin-more="1">加载更多（剩余 ' + (list.length - limit) + '）</button></div>' : '') +
       '<p class="ark-note">来源：' + esc(window.__ARK_SKINS__.source || "") + ' · 更新 ' + esc(window.__ARK_SKINS__.generated || "") + '；图片版权归鹰角网络所有。</p>';
@@ -2026,7 +2224,10 @@
   function openArkSkinModal(idx) {
     var all = window.__ARK_SKINS__.items || []; var x = all[Number(idx)]; if (!x) return;
     var m = document.getElementById("ark-skin-modal"); if (!m) { m = document.createElement("div"); m.id = "ark-skin-modal"; m.className = "modal"; document.body.appendChild(m); }
-    m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ark-skin-close="1">关闭</button><h3>' + esc(x.skin) + ' · ' + esc(x.char) + '</h3><div class="ency-big"><img src="' + esc(arkImgSrc(x.img)) + '" alt="' + esc(x.skin) + '" onerror="this.onerror=null;this.src=\'' + esc(x.img) + '\';"></div><div class="ency-desc">' + esc(x.group || "") + (x.desc ? '\n\n' + x.desc : "") + '</div></div>';
+    var post = (window.__ARK_SKIN_POSTS__ && (window.__ARK_SKIN_POSTS__.items || []).filter(function (p) { return String(p.title || "").indexOf(x.skin) >= 0 && String(p.title || "").indexOf(x.char) >= 0; })[0]) || null;
+    var postHtml = '';
+    if (post) { var pb = (post.blocks || []).map(function (b) { return b.t === 'img' ? '<img class="skin-post-img" loading="lazy" src="' + esc(b.src) + '" alt="' + esc(x.skin) + '" referrerpolicy="no-referrer" onclick="if(window.__EF_ZOOM_IMAGE__)window.__EF_ZOOM_IMAGE__(this.src,this.alt)">' : '<p>' + esc(b.x || '').replace(/\n/g, '<br>') + '</p>'; }).join(""); postHtml = '<div class="skin-official-post"><div class="skin-official-head"><b>官方新增服饰动态</b><a href="' + esc(post.url || '#') + '" target="_blank" rel="noopener noreferrer">在 B 站查看原文 ↗</a></div>' + (pb || ('<p>' + esc(post.text || '') + '</p>')) + '</div>'; }
+    m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ark-skin-close="1">关闭</button><h3>' + esc(x.skin) + ' · ' + esc(x.char) + '</h3><div class="ency-big"><img src="' + esc(arkImgSrc(x.img)) + '" alt="' + esc(x.skin) + '" onerror="this.onerror=null;this.src=\'' + esc(x.img) + '\';"></div><div class="ency-desc">' + esc(x.group || "") + (x.desc ? '\n\n' + x.desc : "") + '</div>' + postHtml + '</div>';
     m.hidden = false;
   }
   var arkSkillLoading = false;
@@ -2039,6 +2240,7 @@
     document.body.appendChild(sc);
   }
   function arkAssetUrl(u) { return window.__EF_IMG_PROXY__ ? window.__EF_IMG_PROXY__(u) : u; }
+  function arkImgSrc(u) { return arkAssetUrl(u || ""); }
   function arkSkillIcon(id) { return id ? arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@master/skill/skill_icon_" + encodeURIComponent(id) + ".png") : ""; }
   function arkSkillIconHTML(id, cls) {
     var A = window.__ARK_SKILL_ATLAS__;
@@ -2050,22 +2252,51 @@
     }
     var u = arkSkillIcon(id); return u ? '<img class="' + (cls || "") + '" src="' + esc(u) + '" alt="" loading="lazy">' : "";
   }
+  function arkOpDemoGallery(opName) {
+    var d = window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__.arknights && window.__OPERATOR_DEMOS__.arknights[opName];
+    var gifs = ((d && d.skillGifs) || []).filter(function (g) { return !!g; });
+    if (!gifs.length) return '';
+    return '<div class="op-skill-gifs"><div class="op-skill-gifs-head"><b>官方技能演示动图</b><span>共 ' + gifs.length + ' 张 · 按官方公告顺序</span></div><div class="op-skill-gifs-row">' + gifs.map(function (g, i) {
+      return '<figure class="skill-demo-fig"><img loading="lazy" src="' + esc(g) + '" alt="' + esc(opName) + ' 官方演示 ' + (i + 1) + '" onclick="if(window.__EF_ZOOM_IMAGE__)window.__EF_ZOOM_IMAGE__(this.src,this.alt)"><figcaption>' + (i + 1) + '/' + gifs.length + '</figcaption></figure>';
+    }).join('') + '</div></div>';
+  }
+  function arkSkillGifsFor(opName, skillIdx, skillCount) {
+    var d = window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__.arknights && window.__OPERATOR_DEMOS__.arknights[opName];
+    var gifs = ((d && d.skillGifs) || []).filter(function (g) { return !!g; });
+    if (!gifs.length) return [];
+    var n = Math.max(1, Number(skillCount) || 1);
+    // 官方公告顺序：前若干张为立绘/天赋展示，最后 n 张才是技能演示
+    var skills = gifs.length >= n ? gifs.slice(gifs.length - n) : gifs;
+    var g = skills[Number(skillIdx) === undefined ? 0 : Number(skillIdx)];
+    return g ? [g] : [];
+  }
   function openArkSkillModal(opName, idx) {
     var all = (window.__ARK_SKILLS__ && window.__ARK_SKILLS__.items) || []; var x = all.filter(function (o) { return o.name === opName; })[0]; if (!x) return;
     var sk = (x.skills || [])[Number(idx)]; if (!sk) return;
     var m = document.getElementById("ark-skill-modal"); if (!m) { m = document.createElement("div"); m.id = "ark-skill-modal"; m.className = "modal"; document.body.appendChild(m); }
     var icon = arkSkillIcon(sk.id); var q = encodeURIComponent("明日方舟 " + opName + " " + sk.name + " 技能 演示");
-    var sg = ((window.__OPERATOR_DEMOS__ && window.__OPERATOR_DEMOS__.arknights && window.__OPERATOR_DEMOS__.arknights[opName] && window.__OPERATOR_DEMOS__.arknights[opName].skillGifs) || [])[Number(idx)] || "";
+    var sgList = (typeof window.__EF_IMG_OK__ === 'function' && !window.__EF_IMG_OK__('skill')) ? [] : arkSkillGifsFor(opName, Number(idx), (x.skills || []).length);
     var spTxt = sk.sp ? (sk.sp.spCost != null ? "消耗 " + sk.sp.spCost + " SP" : "") + (sk.sp.initSp != null ? " · 初始 " + sk.sp.initSp + " SP" : "") : "";
     m.innerHTML = '<div class="modal-box ency-modal-box"><button class="modal-close" type="button" data-ark-skill-close="1">关闭</button><div class="ef-skill-detail-head">' + (icon ? '<img class="ef-skill-detail-ico" src="' + esc(icon) + '" alt="' + esc(sk.name) + '" onerror="this.style.visibility=\'hidden\'">' : '') + '<div><span class="v20-tag">' + esc(sk.type || "技能") + '</span><h3>' + esc(sk.name) + '</h3><p class="ark-note">' + esc(opName) + (spTxt ? " · " + esc(spTxt) : "") + (sk.duration ? " · 持续 " + esc(String(sk.duration)) + " 秒" : "") + '</p></div></div><div class="ef-skill-detail-desc">' + esc(arkCleanDesc(sk.desc) || "暂无技能说明") + '</div>' +
-      (sg ? '<div class="skill-demo-gif"><b>官方技能演示动图（取自官方演示视频）</b><img src="' + esc(sg) + '" alt="' + esc(sk.name) + ' 技能演示动图" loading="lazy"></div>' : '<p class="ark-note skill-demo-empty">暂无官方技能演示动图</p>') +
+      (sgList.length ? '<div class="skill-demo-gif"><b>官方技能演示动图</b>' + sgList.map(function (g, gi) { return '<figure class="skill-demo-fig"><img src="' + esc(g) + '" alt="' + esc(sk.name) + ' 技能演示动图" loading="lazy" onclick="if(window.__EF_ZOOM_IMAGE__)window.__EF_ZOOM_IMAGE__(this.src,this.alt)"><figcaption>官方演示 · 点击放大</figcaption></figure>'; }).join("") + '</div>' : '<p class="ark-note skill-demo-empty">暂无官方技能演示动图</p>') +
       '<p class="ark-note">技能说明与图标来自 PRTS / ArknightsGameResource。</p></div>';
     m.hidden = false;
   }
   R.charskills = function () {
     if (!window.__ARK_SKILLS__) { loadArkCharSkillData(); return '<div class="ark-head"><h2>角色技能</h2><span class="arch-en">OPERATOR SKILLS</span></div><div class="ark-card">正在加载角色技能数据…</div>'; }
-    var D = window.__ARK_SKILLS__; var all = (D.items || []).filter(function (x) { return !isModeOp(x) && !isModeOpName(x.name); }); var q = (A.skillQ || "").trim().toLowerCase(); var rar = A.skillRar || "all";
-    var list = all.filter(function (x) { if (rar !== "all" && x.rar !== rar) return false; if (q && ((x.name || "") + " " + (x.cls || "") + " " + x.skills.map(function (sk) { return sk.name + " " + arkCleanDesc(sk.desc); }).join(" ")).toLowerCase().indexOf(q) < 0) return false; return true; });
+    var D = window.__ARK_SKILLS__; var all = (D.items || []).filter(function (x) { return !isModeOp(x) && !isModeOpName(x.name); }); var q = (A.skillQ || "").trim().toLowerCase(); var rar = A.skillRar || "all"; var cls = A.skillCls || "all";
+    var profs = []; all.forEach(function (x) { if (x.cls && profs.indexOf(x.cls) < 0) profs.push(x.cls); });
+    var knownProfs = ["先锋", "近卫", "重装", "狙击", "术师", "医疗", "辅助", "特种"];
+    profs = profs.filter(function (c) { return knownProfs.indexOf(c) >= 0; });
+    profs.sort(function (a, b) { return knownProfs.indexOf(a) - knownProfs.indexOf(b); });
+    var list = all.filter(function (x) { if (rar !== "all" && x.rar !== rar) return false; if (cls !== "all" && x.cls !== cls) return false; if (q && ((x.name || "") + " " + (x.cls || "") + " " + x.skills.map(function (sk) { return sk.name + " " + arkCleanDesc(sk.desc); }).join(" ")).toLowerCase().indexOf(q) < 0) return false; return true; });
+    try {
+      var NO = window.__ARK_NEW_OPS__ || {}; var since = NO.since || NO.date || ""; var t0 = Date.parse(since); var ageDays = t0 ? (Date.now() - t0) / 86400000 : 999;
+      if (Array.isArray(NO.ops) && NO.ops.length && ageDays <= 14) {
+        var pinNames = NO.ops.map(function (o) { return o.name; });
+        list = list.map(function (x, i) { return { x: x, i: i, p: pinNames.indexOf(x.name) }; }).sort(function (a, b) { var pa = a.p < 0 ? 9999 : a.p, pb = b.p < 0 ? 9999 : b.p; return (pa - pb) || (a.i - b.i); }).map(function (z) { return z.x; });
+      }
+    } catch (e) {}
     var limit = Number(A.skillLimit) || 40; var shown = list.slice(0, limit);
     var cards = shown.map(function (x) {
       var img = arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/avatar/" + encodeURIComponent(x.id) + ".png");
@@ -2073,12 +2304,12 @@
         var ico = arkSkillIcon(sk.id);
         return '<button class="ef-skill-btn" type="button" data-ark-sk-op="' + esc(x.name) + '" data-ark-sk-idx="' + si + '">' + arkSkillIconHTML(sk.id, "ef-skill-ico") + '<span><b>' + esc(sk.name) + '</b><em>' + esc(sk.type || "技能") + (sk.sp && sk.sp.spCost ? " · " + esc(String(sk.sp.spCost)) + " SP" : "") + '</em></span></button>';
       }).join("") + '</div>';
-      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/' + esc(x.id) + '.png\';"></div><div><b>' + esc(x.name) + '</b><span><span class="ark-star">' + esc(String(x.rar || "").replace("★", "")) + '★</span> · ' + arkClassIcon(x.cls) + ' ' + esc(x.cls) + '</span></div></div>' + '<div class="ark-op-art"><figure><img loading="lazy" src="' + esc(arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/portrait/" + encodeURIComponent(x.id) + "_1.png")) + '" alt="' + esc(x.name) + ' 精一立绘" onerror="this.style.display=\'none\'"><figcaption>精一立绘</figcaption></figure><figure><img loading="lazy" src="' + esc(arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/portrait/" + encodeURIComponent(x.id) + "_2.png")) + '" alt="' + esc(x.name) + ' 精二立绘" onerror="this.style.display=\'none\'"><figcaption>精二立绘</figcaption></figure><button class="btn-ghost ark-talent-btn" type="button" data-ark-talent-open="' + esc(x.name) + '">查看天赋</button></div>' + (window.__EF_OPERATOR_DEMO_HTML__ ? window.__EF_OPERATOR_DEMO_HTML__("arknights", x.name) : "") + sks + '</article>';
+      return '<article class="charskill-card"><div class="charskill-head"><div class="acq-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.onerror=null;this.src=\'https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/avatar/' + esc(x.id) + '.png\';"></div><div><b>' + esc(x.name) + '</b><span><span class="ark-star">' + esc(String(x.rar || "").replace("★", "")) + '★</span> · ' + arkClassIcon(x.cls) + ' ' + esc(x.cls) + '</span></div></div>' + '<div class="ark-op-art"><figure><img loading="lazy" src="' + esc(arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/portrait/" + encodeURIComponent(x.id) + "_1.png")) + '" alt="' + esc(x.name) + ' 精一立绘" onerror="this.style.display=\'none\'"><figcaption>精一立绘</figcaption></figure><figure><img loading="lazy" src="' + esc(arkAssetUrl("https://cdn.jsdelivr.net/gh/yuanyan3060/ArknightsGameResource@main/portrait/" + encodeURIComponent(x.id) + "_2.png")) + '" alt="' + esc(x.name) + ' 精二立绘" onerror="this.style.display=\'none\'"><figcaption>精二立绘</figcaption></figure><button class="btn-ghost ark-talent-btn" type="button" data-ark-talent-open="' + esc(x.name) + '">查看天赋</button></div>' + sks + '</article>';
     }).join("");
     var rars = ["all","6★","5★","4★","3★","2★","1★"];
     return '<div class="ark-head"><h2>角色技能</h2><span class="arch-en">OPERATOR SKILLS</span></div>' +
       '<p class="plan-note">明日方舟角色技能一览：收录全部干员的战斗技能（名称、类型、SP、效果说明），数据来自 PRTS character_table / skill_table。</p>' +
-      '<div class="ark-toolbar">' + rars.map(function (r) { return '<button class="btn-ghost' + (rar === r ? " is-active" : "") + '" type="button" data-ark-skill-rar="' + r + '">' + (r === "all" ? "全部" : r) + '</button>'; }).join("") + '<input type="search" data-ark-skill-q placeholder="搜索干员 / 技能名 / 技能效果…" value="' + esc(A.skillQ || "") + '"><span class="ark-muted">显示 ' + Math.min(limit, list.length) + ' / ' + list.length + ' · 共 ' + all.length + ' 名干员</span></div>' +
+      '<div class="ark-toolbar"><span class="ark-muted">星级</span>' + rars.map(function (r) { return '<button class="btn-ghost' + (rar === r ? " is-active" : "") + '" type="button" data-ark-skill-rar="' + r + '">' + (r === "all" ? "全部" : r) + '</button>'; }).join("") + '</div><div class="ark-toolbar"><span class="ark-muted">职业</span><button class="btn-ghost' + (cls === "all" ? " is-active" : "") + '" type="button" data-ark-skill-cls="all">全部</button>' + profs.map(function (c) { return '<button class="btn-ghost' + (cls === c ? " is-active" : "") + '" type="button" data-ark-skill-cls="' + esc(c) + '">' + esc(c) + '</button>'; }).join("") + '<input type="search" data-ark-skill-q placeholder="搜索干员 / 技能名 / 技能效果…" value="' + esc(A.skillQ || "") + '"><span class="ark-muted">显示 ' + Math.min(limit, list.length) + ' / ' + list.length + ' · 共 ' + all.length + ' 名干员</span></div>' +
       '<div class="charskill-grid">' + (cards || '<div class="ark-card">没有匹配的角色技能</div>') + '</div>' + (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-skill-more="1">加载更多（剩余 ' + (list.length - limit) + '）</button></div>' : '') +
       '<p class="ark-note">来源：' + esc(D.source || "PRTS character_table / skill_table") + ' · 更新 ' + esc(D.generated || "") + '。</p>';
   };
@@ -2176,8 +2407,9 @@
   var arkGachaSim = { pool: "", total: 0, pity: 0, stats: { "6": 0, "5": 0, "4": 0, "3": 0 }, history: [] };
   try { var _ags = JSON.parse(localStorage.getItem("ark_gacha_sim_v1") || "null"); if (_ags && typeof _ags === "object") arkGachaSim = Object.assign(arkGachaSim, _ags); } catch (e) {}
   function arkGachaSimSave() { try { localStorage.setItem("ark_gacha_sim_v1", JSON.stringify(arkGachaSim)); } catch (e) {} }
+  function arkGachaSimAll() { var D = window.__ARK_GACHA_POOLS__ || {}; return (D.banners || []).concat(D.pastBanners || []); }
   function arkGachaSimCur() {
-    var D = window.__ARK_GACHA_POOLS__ || { banners: [] }; var list = D.banners || [];
+    var list = arkGachaSimAll();
     if (!list.length) return null;
     if (!arkGachaSim.pool || !list.some(function (b) { return b.id === arkGachaSim.pool; })) arkGachaSim.pool = list[0].id;
     return list.filter(function (b) { return b.id === arkGachaSim.pool; })[0] || list[0];
@@ -2189,9 +2421,10 @@
       arkGachaSim.total = (arkGachaSim.total || 0) + 1; arkGachaSim.pity = (arkGachaSim.pity || 0) + 1;
       var rate = 2; if (arkGachaSim.pity > 50) rate = 2 + (arkGachaSim.pity - 50) * 2; if (arkGachaSim.pity >= 99) rate = 100;
       var roll = Math.random() * 100, r = 3, name = "3★干员", avatar = "";
-      if (roll < rate) { r = 6; arkGachaSim.pity = 0; var six = cur.sixStars && cur.sixStars.length ? cur.sixStars : [{ name: "6★干员", avatar: "" }]; var pick6 = six[Math.floor(Math.random() * six.length)]; name = pick6.name; avatar = pick6.avatar || ""; }
+      if (roll < rate) { r = 6; arkGachaSim.pity = 0; var allSix = (D.allSixStars && D.allSixStars.length) ? D.allSixStars : null; var six = (cur.sixStars && cur.sixStars.length) ? cur.sixStars : (allSix || [{ name: "6★干员", avatar: "" }]); var pick6 = six[Math.floor(Math.random() * six.length)]; name = pick6.name; avatar = pick6.avatar || ""; }
       else if (roll < rate + 8) { r = 5; var five = D.fiveStars || []; if (five.length) { var p5 = five[Math.floor(Math.random() * five.length)]; name = p5.name; avatar = p5.avatar || ""; } else name = "5★干员"; }
-      else if (roll < rate + 58) { r = 4; name = "4★干员"; } else { r = 3; name = "3★干员"; }
+      else if (roll < rate + 58) { r = 4; var four = D.fourStars || []; if (four.length) { var p4 = four[Math.floor(Math.random() * four.length)]; name = p4.name; avatar = p4.avatar || ""; } else name = "4★干员"; }
+      else { r = 3; var three = D.threeStars || []; if (three.length) { var p3 = three[Math.floor(Math.random() * three.length)]; name = p3.name; avatar = p3.avatar || ""; } else name = "3★干员"; }
       arkGachaSim.stats[String(r)] = (arkGachaSim.stats[String(r)] || 0) + 1;
       var entry = { r: r, name: name, avatar: avatar };
       drawn.push(entry); (arkGachaSim.history || (arkGachaSim.history = [])).unshift({ r: r, name: name, avatar: avatar, ts: Date.now() });
@@ -2199,15 +2432,15 @@
     arkGachaSim.history = (arkGachaSim.history || []).slice(0, 120); arkGachaSimSave(); return drawn;
   };
   R.gachapool = function () {
-    var D = window.__ARK_GACHA_POOLS__; if (!D || !(D.banners || []).length) return '<div class="ark-head"><h2>卡池模拟</h2><span class="arch-en">ARKNIGHTS · GACHA</span></div><div class="ark-card">当前卡池数据加载中…</div>';
-    var cur = arkGachaSimCur(); var banners = D.banners || [];
-    var hist = (arkGachaSim.history || []).slice(0, 60).map(function (h) { return '<span class="gacha-pill r' + (h.r || 3) + '">' + esc(h.name || "") + ' ' + (h.r || 3) + '★</span>'; }).join("");
+    var D = window.__ARK_GACHA_POOLS__; if (!D || !(D.banners || []).length) { if (window.__EF_LOAD_DATA__) window.__EF_LOAD_DATA__("ark-gacha-data.js", function () { if (A.view === "gachapool" && typeof render === "function") render("gachapool"); }); return '<div class="ark-head"><h2>卡池模拟</h2><span class="arch-en">ARKNIGHTS · GACHA</span></div><div class="ark-card">当前卡池数据加载中…</div>'; }
+    var cur = arkGachaSimCur(); var banners = D.banners || []; var pasts = D.pastBanners || [];
+    var hist = (arkGachaSim.history || []).slice(0, 60).map(function (h) { var r = Number(h.r || 3); return '<div class="gacha-hist-row r' + r + '"><span class="gacha-hist-ava">' + (h.avatar ? '<img loading="lazy" src="' + esc(arkAssetUrl(h.avatar)) + '" alt="" onerror="this.style.display=\'none\'">' : '<em>' + esc((h.name || "?").slice(0, 1)) + '</em>') + '</span><span class="gacha-hist-info"><b>' + esc(h.name || "?") + '</b><em>明日方舟 · ' + r + '★</em></span><span class="gacha-hist-star r' + r + '">' + r + '★</span></div>'; }).join("");
     var sixCards = (cur.sixStars || []).slice(0, 10).map(function (o) { return '<span class="ark-ga-up"><img src="' + esc(arkAssetUrl(o.avatar || "")) + '" alt="" onerror="this.style.display=\'none\'"><b>' + esc(o.name) + '</b></span>'; }).join("");
     return '<div class="ark-head"><h2>卡池模拟</h2><span class="arch-en">ARKNIGHTS · GACHA</span></div><p class="plan-note">明日方舟当前开放卡池与抽卡模拟：卡池来自官方 gacha_table，默认展示当期「' + esc(cur.name) + '」；抽卡动画为官方卡池风格模拟，概率为官方标准（6★ 2% / 5★ 8% / 4★ 50% / 3★ 40%，50 抽后递增）。</p>' +
-      '<div class="ark-toolbar"><select data-ark-gachapool-select>' + banners.map(function (b) { return '<option value="' + esc(b.id) + '"' + (b.id === cur.id ? " selected" : "") + '>' + esc(b.name) + '（' + esc(b.open) + ' ~ ' + esc(b.close) + '）</option>'; }).join("") + '</select><span class="ark-muted">当前卡池：' + esc(cur.name) + '</span></div>' +
-      '<div class="fz-side-card gacha-sim"><div class="ark-ga-banner">' + (cur.sixStars && cur.sixStars[0] ? '<img src="' + esc(arkAssetUrl(cur.sixStars[0].avatar || "")) + '" alt="">' : '') + '<div><b>' + esc(cur.name) + '</b><span>当期 UP 干员</span><div class="ark-ga-ups">' + sixCards + '</div></div></div>' +
-      '<div class="gacha-sim-stats"><div><b>' + (arkGachaSim.total || 0) + '</b><span>累计抽数</span></div><div><b>' + (arkGachaSim.pity || 0) + ' / 99</b><span>距离 6★</span></div><div><b>' + (arkGachaSim.stats["6"] || 0) + '</b><span>6★</span></div><div><b>' + (arkGachaSim.stats["5"] || 0) + '</b><span>5★</span></div><div><b>' + (arkGachaSim.stats["4"] || 0) + '</b><span>4★</span></div></div>' +
-      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-gachapool-pull="1">抽 1 次</button><button class="btn-ghost" type="button" data-ark-gachapool-pull="10">十连</button><button class="btn-ghost" type="button" data-ark-gachapool-reset="1">重置模拟</button></div><div class="gacha-history">' + (hist || '<span class="ark-muted">暂无抽卡记录</span>') + '</div></div>';
+      '<div class="ark-toolbar"><select data-ark-gachapool-select><optgroup label="当期卡池">' + banners.map(function (b) { return '<option value="' + esc(b.id) + '"' + (b.id === cur.id ? " selected" : "") + '>' + esc(b.name) + '（' + esc(b.open) + ' ~ ' + esc(b.close) + '）</option>'; }).join("") + '</optgroup><optgroup label="往期卡池">' + pasts.map(function (b) { return '<option value="' + esc(b.id) + '"' + (b.id === cur.id ? " selected" : "") + '>' + esc(b.name) + '（' + esc(b.open) + ' ~ ' + esc(b.close) + '）· 往期</option>'; }).join("") + '</optgroup></select><span class="ark-muted">当前卡池：' + esc(cur.name) + (cur.past ? ' · 往期卡池' : '') + '</span></div>' +
+      '<div class="fz-side-card gacha-sim">' + (cur.image ? '<div class="ark-gacha-art"><img src="' + esc(cur.image) + '" alt="' + esc(cur.name) + '" referrerpolicy="no-referrer" onerror="this.parentNode.style.display=\'none\'"></div>' : '') + '<div class="ark-ga-banner">' + (cur.sixStars && cur.sixStars[0] ? '<img src="' + esc(arkAssetUrl(cur.sixStars[0].avatar || "")) + '" alt="">' : '') + '<div><b>' + esc(cur.name) + '</b><span>' + (cur.sixStars && cur.sixStars.length ? '当期 UP 干员' : '全 6★ 干员池（' + cur.open + ' ~ ' + cur.close + '）') + '</span><div class="ark-ga-ups">' + sixCards + '</div></div></div>' +
+      (pasts.length ? '<div class="ark-past-pools"><div class="ark-past-head"><b>往期卡池</b><span class="ark-muted">共 ' + pasts.length + ' 个（点击切换模拟）</span></div><div class="ark-past-grid">' + pasts.map(function (b) { return '<button class="ark-past-card' + (b.id === cur.id ? ' is-active' : '') + '" type="button" data-ark-gachapool-pick="' + esc(b.id) + '">' + (b.sixStars && b.sixStars[0] ? '<img src="' + esc(arkAssetUrl(b.sixStars[0].avatar || "")) + '" alt="">' : '') + '<b>' + esc(b.name) + '</b><em>' + esc(b.open) + ' ~ ' + esc(b.close) + '</em></button>'; }).join("") + '</div></div>' : '') +      '<div class="gacha-sim-stats"><div><b>' + (arkGachaSim.total || 0) + '</b><span>累计抽数</span></div><div><b>' + (arkGachaSim.pity || 0) + ' / 99</b><span>距离 6★</span></div><div><b>' + (arkGachaSim.stats["6"] || 0) + '</b><span>6★</span></div><div><b>' + (arkGachaSim.stats["5"] || 0) + '</b><span>5★</span></div><div><b>' + (arkGachaSim.stats["4"] || 0) + '</b><span>4★</span></div></div>' +
+      '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ark-gachapool-pull="1">抽 1 次</button><button class="btn-ghost" type="button" data-ark-gachapool-pull="10">十连</button><button class="btn-ghost" type="button" data-ark-gachapool-reset="1">重置模拟</button></div><div class="gacha-history">' + (hist ? '<div class="gacha-hist-list">' + hist + '</div>' : '<span class="ark-muted">暂无抽卡记录</span>') + '</div></div>';
   };
   var arkRidcQ = "";
   window.__ARK_RIDC_RENDER__ = function () { var root = document.getElementById("ark-root-ridc"); if (root) root.innerHTML = R.ridc(); };
@@ -2218,7 +2451,7 @@
     var list = (D.items || []).filter(function (x) { if (!q) return true; return ((x.author || "") + " " + (x.text || "")).toLowerCase().indexOf(q) >= 0; });
     var cards = list.map(function (x) {
       var imgs = (x.images || []).map(function (u) { return '<img loading="lazy" src="' + esc(u) + '" alt="' + esc(x.author || "") + ' 的动态配图" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">'; }).join("");
-      return '<article class="ridc-card"><header class="ridc-card-head">' + (x.avatar ? '<img class="ridc-ava" loading="lazy" src="' + esc(x.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '') + '<div><b>' + esc(x.author || "罗德岛") + '</b><span>' + esc(x.type || "动态") + ' · 罗德岛动态频道</span></div></header><p class="ridc-text">' + esc(x.text || "").replace(/\n/g, "<br>") + '</p>' + (imgs ? '<div class="ridc-imgs">' + imgs + '</div>' : '') + '<footer class="ridc-foot">点击图片可放大查看</footer></article>';
+      return '<article class="ridc-card"><header class="ridc-card-head">' + (x.avatar ? '<img class="ridc-ava" loading="lazy" src="' + esc(x.avatar) + '" alt="" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '') + '<div><b>' + esc(x.author || "罗德岛") + '</b><span>' + esc(x.type || "动态") + ' · 罗德岛动态频道</span></div></header><p class="ridc-text">' + esc(x.text || "").replace(/\n/g, "<br>") + '</p>' + (imgs ? '<div class="ridc-imgs">' + imgs + '</div>' : '<div class="ridc-noimg">纯文字动态 · 官方未附带配图</div>') + '<footer class="ridc-foot">' + (imgs ? '点击图片可放大查看' : '该条为纯文字提示') + '</footer></article>';
     }).join("");
     return '<div class="ark-head"><h2>罗德岛动态频道</h2><span class="arch-en">RHODES ISLAND · DYNAMIC</span></div><p class="plan-note">收录《明日方舟》游戏内「罗德岛动态频道」全部干员日常动态：这里是专为干员们分享日常动态而设立的内部通讯频道，博士可以浏览并点赞干员们已发布的日常。当前共 ' + (D.items || []).length + ' 条。</p>' +
       '<div class="ark-toolbar"><input type="search" data-ridc-q placeholder="搜索干员 / 动态内容…" value="' + esc(arkRidcQ) + '" autocomplete="off"><span class="ark-muted">匹配 ' + list.length + ' 条</span><a class="btn-ghost" href="' + esc(D.sourceUrl || "https://wiki.biligame.com/arknights/%E7%BD%97%E5%BE%B7%E5%B2%9B%E5%8A%A8%E6%80%81%E9%A2%91%E9%81%93") + '" target="_blank" rel="noopener noreferrer">前往 BWiki 原页 ↗</a></div>' +
@@ -2226,7 +2459,7 @@
       '<p class="ark-note">内容来源：Bilibili Wiki「罗德岛动态频道」 · 共 ' + (D.items || []).length + ' 条；表情、配图与原频道一致。</p>';
   };
   window.__ARK_COMIC_RENDER__ = function () { var root = document.getElementById("ark-root-comic"); if (!root) return; if (window.__EF_COMIC_RENDER_ROOT__) window.__EF_COMIC_RENDER_ROOT__("arknights"); };
-  R.comic = function () { return (window.__EF_COMIC_HTML__ ? window.__EF_COMIC_HTML__("arknights") : '<div class="ark-card">漫画数据加载中…</div>'); };
+  R.comic = function () { if (!window.__ARK_COMIC__ && window.__EF_LOAD_DATA__) window.__EF_LOAD_DATA__("ark-comic-data.js", function () { if (A.view === "comic" && typeof render === "function") render("comic"); }); return (window.__EF_COMIC_HTML__ ? window.__EF_COMIC_HTML__("arknights") : '<div class="ark-card">漫画数据加载中…</div>'); };
   R.gacha = function () {
     var br = window.__SKLAND_BRIDGE__; var logged = !!(br && br.loggedIn());
     var head = '<div class="ark-head"><h2>抽卡分析</h2><span class="arch-en">GACHA ANALYSIS</span></div><p class="plan-note">数据来自森空岛同步：统计六星数、出率、各卡池分布与当前保底进度；未登录时只显示登录提示。</p>';
@@ -2263,7 +2496,7 @@
     ["riic", "基建计算器"], ["grow", "练卡建议"],
     ["check", "账号体检"], ["cost", "养成计算"], ["mastery", "专精规划"], ["recruit", "公招计算"],
     ["cc", "危机合约"], ["rogue", "集成战略"], ["wiki", "基建技能"], ["charskills", "角色技能"], ["stages", "关卡"], ["story", "剧情"], ["gallery", "插图册"], ["skins", "皮肤"], ["encyclopedia", "百科全书"], ["items", "道具"], ["music", "音乐"], ["fun", "卫戍协议"],
-    ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["gachapool", "卡池模拟"], ["comic", "123罗德岛"], ["ridc", "罗德岛动态"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["voice", "角色语音"], ["medals", "蚀刻章"]
+    ["video", "影片"], ["gamenews", "游戏动态"], ["skland", "森空岛同步"], ["gacha", "抽卡分析"], ["gachapool", "卡池模拟"], ["comic", "123罗德岛"], ["ridc", "罗德岛动态"], ["pull", "攒抽计算器"], ["mat", "材料收益"], ["data", "数据工具"], ["medals", "蚀刻章"]
   ];
   function ensure() {
     var main = document.getElementById("main"); if (!main) return;
@@ -2272,12 +2505,13 @@
       nav = document.createElement("nav"); nav.id = "ark-nav"; nav.className = "site-nav ark-nav"; nav.hidden = true; nav.setAttribute("aria-label", "明日方舟导航");
       var nico = (typeof window.__EF_NAV_ICON__ === "function") ? window.__EF_NAV_ICON__ : function (k) { return ""; };
       function navBtn(k) { return '<button class="nav-item" type="button" data-ark-view="' + k + '">' + nico(k) + labelOf(k) + '</button>'; }
-      nav.innerHTML = '<div class="ark-nav-group">浏览</div>' + navBtn("home") +
-        '<div class="ark-nav-group">内容分类</div>' + ["charskills", "riic", "grow", "check", "cost", "mastery", "recruit", "stages", "story", "gallery", "skins", "wiki", "encyclopedia", "items", "music", "voice", "medals"].map(navBtn).join("") +
+      nav.innerHTML = '<div class="ark-nav-group">首页</div>' + navBtn("home") +
+        '<div class="ark-nav-group">干员与资料</div>' + ["charskills", "gallery", "skins", "encyclopedia", "items", "story", "music"].map(navBtn).join("") +
+        '<div class="ark-nav-group">基建与养成</div>' + ["riic", "wiki", "grow", "check", "cost", "mastery", "recruit", "stages", "mat"].map(navBtn).join("") +
         '<div class="ark-nav-group">活动专区</div>' + ["cc", "rogue", "fun", "gachapool"].map(navBtn).join("") +
-        '<div class="ark-nav-group">漫画</div>' + navBtn("comic") +
-        '<div class="ark-nav-group">频道</div>' + navBtn("ridc") +
-        '<div class="ark-nav-group">账号与工具</div>' + ["skland", "gacha", "pull", "mat", "data"].map(navBtn).join("");
+        '<div class="ark-nav-group">影片</div>' + navBtn("video") +
+        '<div class="ark-nav-group">漫画与频道</div>' + ["comic", "ridc"].map(navBtn).join("") +
+        '<div class="ark-nav-group">账号与工具</div>' + ["skland", "gacha", "pull", "data", "medals"].map(navBtn).join("");
       var siteNav = document.getElementById("site-nav"); if (siteNav && siteNav.parentNode) siteNav.parentNode.insertBefore(nav, siteNav.nextSibling); else (document.getElementById("admin-sidebar") || document.body).appendChild(nav);
     }
     VIEWS.forEach(function (v) {
@@ -2291,6 +2525,8 @@
     var sec = document.getElementById("view-ark-" + id); if (!sec) return;
     var root = document.getElementById("ark-root-" + id); if (!root) return;
     try { root.innerHTML = (R[id] || function () { return ""; })(); } catch (e) { root.innerHTML = '<div class="ark-err">渲染出错：' + esc(e.message || e) + '</div>'; }
+    if (id === "gamenews" && typeof window.__EF_RENDER_GAME_NEWS__ === "function") window.__EF_RENDER_GAME_NEWS__("arknights", "ark-gamenews-root", window.__EF_GAME_NEWS_SELECTED__ || "");
+    if (id === "video") { try { if (window.__EF_BGM_PAUSE__) window.__EF_BGM_PAUSE__(true); var _ab = document.getElementById("ark-bgm"); if (_ab) _ab.pause(); } catch (e) {} }
     $$(".nav-item", document.getElementById("ark-nav")).forEach(function (b) { b.classList.toggle("is-active", b.getAttribute("data-ark-view") === id); });
     if (id === "home") setTimeout(arkCarInit, 0);
     if (typeof window.__STOP_HIDDEN_MEDIA__ === "function") window.__STOP_HIDDEN_MEDIA__();
@@ -2334,8 +2570,21 @@
       if (wa) { if (wa.paused) { if (ma) { try { ma.pause(); } catch (e) {} } try { var p = wa.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} } else { try { wa.pause(); wa.currentTime = 0; } catch (e) {} } }
       return;
     }
+    if (t.closest("[data-ark-video-more]")) { arkVideoLimit += 36; render("video"); return; }
+    var vtab = t.closest("[data-ark-video-tab]");
+    if (vtab) { arkVideoTab = vtab.getAttribute("data-ark-video-tab") || "ops"; arkVideoQ = ""; arkVideoLimit = 36; render("video"); return; }
+    var vopen = t.closest("[data-ark-video-open]");
+    if (vopen) { openArkVideoGallery(vopen.getAttribute("data-ark-video-open")); return; }
+    if (t.closest("[data-ark-video-close]")) {
+      var avm = document.getElementById("ark-video-modal");
+      if (avm) { var _vs = avm.querySelectorAll("video"); for (var _vi = 0; _vi < _vs.length; _vi++) { try { _vs[_vi].pause(); _vs[_vi].currentTime = 0; _vs[_vi].removeAttribute("src"); _vs[_vi].load(); } catch (e) {} } avm.hidden = true; avm.innerHTML = ""; }
+      try { if (window.__EF_BGM_PAUSE__) window.__EF_BGM_PAUSE__(true); } catch (e) {}
+      return;
+    }
+    var vimg = t.closest("[data-ark-video-img]");
+    if (vimg) { if (window.__EF_ZOOM_IMAGE__) window.__EF_ZOOM_IMAGE__(vimg.getAttribute("data-ark-video-img"), vimg.getAttribute("data-ark-video-title") || ""); return; }
     var av = t.closest("[data-ark-view]");
-    if (av) { var _avv = av.getAttribute("data-ark-view"); if (_avv !== A.view && typeof window.__EF_PLAY_PAGE_CUTSCENE__ === "function") { window.__EF_PLAY_PAGE_CUTSCENE__("arknights", _avv, function () { A.view = _avv; showAll(); }); return; } A.view = _avv; showAll(); return; }
+    if (av) { var _avv = av.getAttribute("data-ark-view"); if (_avv !== A.view && _avv !== "gamenews" && typeof window.__EF_PLAY_PAGE_CUTSCENE__ === "function") { window.__EF_PLAY_PAGE_CUTSCENE__("arknights", _avv, function () { A.view = _avv; showAll(); }); return; } A.view = _avv; showAll(); return; }
     if (t.closest("[data-ark-login]")) { if (window.__EF_SITE_ACCOUNT_ENABLED__ !== false && typeof window.__EF_SITE_LOGGED_IN__ === "function" && !window.__EF_SITE_LOGGED_IN__()) { if (typeof window.__EF_OPEN_SITE_AUTH__ === "function") window.__EF_OPEN_SITE_AUTH__("register"); showToast("请先注册并登录站内账号，再同步森空岛"); return; } var br0 = window.__SKLAND_BRIDGE__; if (br0 && br0.openLogin) br0.openLogin(); return; }
     if (t.closest('[data-ark-act="gacha-refresh"]')) { render("gacha"); return; }
     if (t.closest('[data-ark-act="ark-home-refresh"]')) { loadArkHomeInfo(); return; }
@@ -2377,9 +2626,12 @@
     var arkMedalOpen = t.closest("[data-ark-medal-open]"); if (arkMedalOpen) { openArkMedalModal(arkMedalOpen.getAttribute("data-ark-medal-open")); return; }
     if (t.closest("[data-ark-medal-close]")) { var amm = document.getElementById("ark-medal-modal"); if (amm) amm.hidden = true; return; }
     var arkMedalToggle = t.closest("[data-ark-medal-toggle]"); if (arkMedalToggle) { var key0 = arkMedalToggle.getAttribute("data-ark-medal-toggle"); var oo = arkMedalOwnedMap(); if (oo[key0]) delete oo[key0]; else oo[key0] = 1; arkMedalOwnedSave(oo); var am2 = document.getElementById("ark-medal-modal"); if (am2) am2.hidden = true; render("medals"); return; }
+    var aik = t.closest("[data-ark-item-id]"); if (aik) { openArkItemModal(aik.getAttribute("data-ark-item-kind") || "item", aik.getAttribute("data-ark-item-id")); return; }
+    if (t.closest("[data-ark-item-close]")) { var aim = document.getElementById("ark-item-modal"); if (aim) aim.hidden = true; return; }
     if (t.closest("[data-ark-items-refresh]")) { loadArkItemsData(true); try { showToast("正在刷新道具/家具数据…"); } catch (e) {} return; }
     var itTab = t.closest("[data-ark-items-tab]"); if (itTab) { A.itemsTab = itTab.getAttribute("data-ark-items-tab") === "furn" ? "furn" : "items"; A.itemsLimit = 80; render("items"); return; }
     if (t.closest("[data-ark-items-more]")) { A.itemsLimit = (Number(A.itemsLimit) || 80) + 80; render("items"); return; }
+    var agPick = t.closest("[data-ark-gachapool-pick]"); if (agPick) { arkGachaSim.pool = agPick.getAttribute("data-ark-gachapool-pick") || arkGachaSim.pool; arkGachaSimSave(); render("gachapool"); return; }
     var agSel = t.closest("[data-ark-gachapool-select]"); if (agSel) { arkGachaSim.pool = agSel.value; arkGachaSimSave(); render("gachapool"); return; }
     var agPull = t.closest("[data-ark-gachapool-pull]"); if (agPull) { var agN = Number(agPull.getAttribute("data-ark-gachapool-pull")) || 1; var agDrawn = window.__ARK_GACHA_PULL__(agN); var agCur = arkGachaSimCur(); if (typeof window.__EF_PLAY_GACHA_ANIM__ === "function" && agDrawn.length) { var agSix = (agCur.sixStars || []).slice(0, 3).map(function (x) { return x.name; }).join(" / "); window.__EF_PLAY_GACHA_ANIM__("arknights", { name: agCur.name, up: agSix, image: (agCur.sixStars[0] && agCur.sixStars[0].avatar) || "", icon: (agCur.sixStars[0] && agCur.sixStars[0].avatar) || "" }, agDrawn, function () { if (A.view === "gachapool") render("gachapool"); }); } else render("gachapool"); return; }
     if (t.closest("[data-ark-gachapool-reset]")) { arkGachaSim = { pool: arkGachaSim.pool, total: 0, pity: 0, stats: { "6": 0, "5": 0, "4": 0, "3": 0 }, history: [] }; arkGachaSimSave(); render("gachapool"); return; }
@@ -2521,6 +2773,7 @@
   });
   document.addEventListener("input", function (ev) {
     var t = ev.target; if (!t) return;
+    if (t.matches && t.matches("[data-ark-video-q]")) { clearTimeout(A.arkVideoT); var vq = t.value; A.arkVideoT = setTimeout(function () { arkVideoQ = vq; arkVideoLimit = 36; render("video"); }, 220); return; }
     if (t.matches && t.matches("[data-ark-pack-search]")) { clearTimeout(A.packT); var pq = t.value; A.packT = setTimeout(function () { A.packQ = pq; render("mat"); }, 220); return; }
     if (t.matches && t.matches("[data-ark-mat-q]")) { clearTimeout(A.matT); A.matT = setTimeout(function () { A.matQ = t.value; render("mat"); }, 250); return; }
     if (t.matches && t.matches("[data-pull-vg]")) {

@@ -3272,6 +3272,26 @@
     .fz-sync-btn span{display:none}
   }
 
+
+  .fz-hero-main{display:flex!important;flex-direction:column!important}
+  .fz-hero-main .fz-hero-promo{margin-top:auto!important;width:100%!important;max-width:820px!important;align-self:stretch!important}
+  .fz-hero-main .fz-hero-promo img{height:240px!important;width:100%!important}
+  .fz-hero{margin-bottom:0!important}
+  .fz-hero + .fz-section{margin-top:14px!important}
+  @media (max-width:900px){.fz-hero-main .fz-hero-promo{margin-top:26px!important;max-width:none!important}.fz-hero-main .fz-hero-promo img{height:200px!important}}
+
+
+  .fz-hero-main{overflow:visible!important}
+  .fz-hero-main .fz-hero-promo{width:calc(100% + 150px)!important;max-width:820px!important}
+  @media (max-width:1100px){.fz-hero-main .fz-hero-promo{width:100%!important}}
+
+
+  .fz-hero{grid-template-columns:minmax(0,1.55fr) minmax(300px,.65fr)!important}
+  .fz-hero-main .fz-hero-promo{width:100%!important;max-width:none!important}
+  @media (max-width:1100px){.fz-hero{grid-template-columns:1fr!important}}
+
+
+  .fz-hero + .fz-section{margin-top:4px!important}
 </style>
 </head>
 <body>

@@ -1168,7 +1168,7 @@
       version20: ["2.0 汇总", "VERSION 2.0", "新版本内容一览", "✦"],
       cc: ["危机合约", "CONTINGENCY CONTRACT", "合约数据与音乐", "⚡"],
       archives: ["档案库", "ARCHIVES", "干员档案与世界观资料", "▤"],
-      story: ["终末地剧情", "ENDFIELD STORY", "过场剧情 · 主线章节 · 任务", "▶"],
+      video: ["影片", "ENDFIELD VIDEOS", "剧情过场 · 引导 · 演示影片", "▶"],
       shop: ["商店", "SHOP", "源石交易所 · 采购中心 · 凭证", "▣"],
       pool: ["卡池", "GACHA POOL", "卡池汇总与抽卡模拟", "✧"],
       news: ["游戏动态", "GAME NEWS", "官方研发通讯与版本内容", "◈"]
@@ -1234,10 +1234,22 @@
     if (!item) item = efDefaultCutscene(); if (!item) { if (typeof next === "function") next(); return; }
     var ov = document.createElement("div"); ov.id = "ef-story-cutscene"; ov.className = "story-cutscene official-cut is-long-video";
     var dur = item.duration ? Math.round(item.duration) + " 秒" : "";
-    ov.innerHTML = '<div class="official-cut-head"><span class="sc-kicker">ENDFIELD · OFFICIAL CUTSCENE</span><b>' + esc(item.name || "剧情过场动画") + '</b><span class="official-cut-meta">' + esc([item.chapter, item.episode, dur].filter(Boolean).join(" · ")) + '</span></div><div class="official-cut-frame official-video-frame"><video controls autoplay playsinline preload="metadata" src="' + esc(item.video || "") + '"></video></div><div class="official-cut-foot"><span>官方游戏内过场动画 · 来自官方 wiki 影片资料</span><button class="sc-skip official-cut-enter" type="button">' + (isAuto ? "跳过并进入剧情 ›" : "关闭 ›") + '</button></div>';
+    ov.innerHTML = '<div class="official-cut-head"><span class="sc-kicker">ENDFIELD · OFFICIAL VIDEO</span><b>' + esc(item.name || "剧情过场动画") + '</b><span class="official-cut-meta">' + esc([item.category || item.chapter, item.episode, dur].filter(Boolean).join(" · ")) + '</span></div><div class="official-cut-frame official-video-frame"><video controls autoplay playsinline muted preload="metadata" src="' + esc(item.video || "") + '"></video></div><div class="official-cut-foot"><span>官方游戏内影片 · 来自官方 wiki 影片资料</span><button class="official-audio-btn" type="button" hidden>🔊 中文语音</button><button class="sc-skip official-cut-enter" type="button">' + (isAuto ? "跳过并进入剧情 ›" : "关闭 ›") + '</button></div>';
     document.body.appendChild(ov);
     var done = false, vid = ov.querySelector("video");
-    function finish() { if (done) return; done = true; try { if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); } } catch (e) {} ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} if (isAuto && typeof next === "function") { try { next(); } catch (e) {} } }, 260); }
+    var aud = null, audBtn = ov.querySelector(".official-audio-btn");
+    if (item.audio) {
+      aud = new Audio(item.audio); aud.preload = "auto";
+      if (audBtn) { audBtn.hidden = false; audBtn.addEventListener("click", function (e) { e.stopPropagation(); if (aud.paused) { try { aud.currentTime = vid.currentTime || 0; } catch (er) {} aud.play().catch(function () {}); } else aud.pause(); }); }
+      var syncAud = function () { if (!aud || !vid) return; if (!aud.paused && Math.abs(aud.currentTime - vid.currentTime) > 0.35) { try { aud.currentTime = vid.currentTime; } catch (e) {} } };
+      vid.addEventListener("play", function () { if (aud && aud.paused) { try { aud.currentTime = vid.currentTime || 0; } catch (e) {} aud.play().catch(function () {}); } });
+      vid.addEventListener("pause", function () { if (aud && !aud.paused) aud.pause(); });
+      vid.addEventListener("seeking", function () { if (aud && !aud.paused) { try { aud.currentTime = vid.currentTime; } catch (e) {} } });
+      vid.addEventListener("timeupdate", syncAud);
+      vid.addEventListener("ratechange", function () { try { aud.playbackRate = vid.playbackRate; } catch (e) {} });
+      vid.addEventListener("ended", function () { if (aud) aud.pause(); });
+    }
+    function finish() { if (done) return; done = true; try { if (aud) { aud.pause(); aud.removeAttribute("src"); aud.load(); } } catch (e) {} try { if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); } } catch (e) {} ov.classList.add("is-closing"); setTimeout(function () { try { ov.remove(); } catch (e) {} if (isAuto && typeof next === "function") { try { next(); } catch (e) {} } }, 260); }
     ov.querySelector(".official-cut-enter").addEventListener("click", function (e) { e.stopPropagation(); finish(); });
     ov.addEventListener("click", function (e) { if (e.target === ov) finish(); });
     if (vid) vid.addEventListener("ended", finish);
@@ -1586,10 +1598,10 @@
     }
   }
 
-  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "story", "shop", "pool", "news"];
+  var NAV_VIEWS = ["portal", "home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report", "gacha", "fun", "map", "music", "voice", "medals", "outpost", "encyclopedia", "charskills", "silhouette", "version20", "cc", "archives", "video", "shop", "pool", "news"];
   var NAV_FOR_VIEW = { portal: "portal", home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", medals: "medals", story: "story", shop: "shop", pool: "pool", news: "news",
     inventory: "inventory", riic: "riic", riicreport: "riic", gacha: "gacha", fun: "fun", map: "map", music: "music", voice: "voice", outpost: "outpost", encyclopedia: "encyclopedia", charskills: "charskills", silhouette: "silhouette", version20: "version20", cc: "cc", archives: "archives" };
-  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", story: "剧情 · 终末地", shop: "商店 · 终末地", pool: "卡池 · 终末地", news: "游戏动态 · 终末地",
+  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地", wiki: "技能 Wiki · 终末地", blueprints: "基建蓝图库 · 终末地", medals: "蚀刻章 · 终末地", video: "影片 · 终末地", shop: "商店 · 终末地", pool: "卡池 · 终末地", news: "游戏动态 · 终末地",
  inventory: "BOX & 库存 · 终末地", riic: "基建排班 · 终末地", riicreport: "排班报告 · 终末地", gacha: "抽卡分析 · 终末地", fun: "战场回响 · 终末地", map: "地图 · 终末地", music: "音乐 · 官方", voice: "语音 · 角色", outpost: "据点升级 · 终末地", encyclopedia: "百科全书 · 终末地", charskills: "角色技能 · 终末地", silhouette: "角色剪影 · 终末地", version20: "2.0 汇总 · 终末地", cc: "危机合约 · 终末地", archives: "档案库 · 终末地", portal: "首页" };
   var currentNav = null;
   function updateNav(key) {
@@ -2355,7 +2367,7 @@
       if (target === "cc") renderEndfieldCCView();
       if (target === "archives") renderEndfieldArchivesView();
       if (target === "medals") renderEndfieldMedalsView();
-      if (target === "story") renderEndfieldStoryView();
+      if (target === "video") renderEndfieldVideosView();
       if (target === "shop") renderEndfieldShopView();
       if (target === "pool") renderEndfieldPoolView();
       if (target === "news") renderEndfieldNewsView();
@@ -4683,6 +4695,28 @@
   var efPoolSim = { poolId: "", history: [], total: 0, pity: 0, stats: { "6": 0, "5": 0, "4": 0, "3": 0 } };
   try { var _ps = JSON.parse(localStorage.getItem("ef_gacha_sim_v1") || "null"); if (_ps && typeof _ps === "object") efPoolSim = Object.assign(efPoolSim, _ps); } catch (e) {}
   function efPoolSave() { try { localStorage.setItem("ef_gacha_sim_v1", JSON.stringify(efPoolSim)); } catch (e) {} }
+  var efVideoCat = "all", efVideoQ = "", efVideoLimit = 60;
+  function renderEndfieldVideosView() {
+    var root = document.getElementById("video-root"); if (!root) return;
+    var D = window.__ENDFIELD_VIDEOS__; if (!D) { root.innerHTML = '<div class="ark-head"><h2>影片</h2></div><div class="ark-card">影片数据加载中…</div>'; return; }
+    var all = D.items || [];
+    var cats = []; all.forEach(function (x) { var c = x.category || "其他"; if (cats.indexOf(c) < 0) cats.push(c); });
+    cats.sort(function (a, b) { return all.filter(function (x) { return x.category === b; }).length - all.filter(function (x) { return x.category === a; }).length; });
+    if (efVideoCat !== "all" && cats.indexOf(efVideoCat) < 0) efVideoCat = "all";
+    var q = String(efVideoQ || "").trim().toLowerCase();
+    var list = all.filter(function (x) { if (efVideoCat !== "all" && (x.category || "其他") !== efVideoCat) return false; if (q && ((x.name || "") + " " + (x.category || "") + " " + (x.chapter || "") + " " + (x.episode || "")).toLowerCase().indexOf(q) < 0) return false; return true; });
+    var limit = Number(efVideoLimit) || 60; var shown = list.slice(0, limit);
+    var cards = shown.map(function (v) {
+      var dur = v.duration ? Math.round(v.duration) + "s" : "";
+      return '<button class="ef-cut-card" type="button" data-ef-video-id="' + esc(v.id) + '"><span class="ef-cut-play">▶</span><b>' + esc(v.name || "") + '</b><em>' + esc([v.category, v.chapter, v.episode, dur].filter(Boolean).join(" · ")) + '</em></button>';
+    }).join("");
+    root.innerHTML = '<div class="ark-head"><h2>影片</h2><span class="arch-en">ENDFIELD · VIDEOS</span></div><p class="plan-note">终末地 wiki 影片库：收录剧情过场、引导、演示等全部 ' + all.length + ' 段官方影片；与 fz.wiki 影片页内容一致，点击卡片播放原视频。</p>' +
+      '<div class="ark-toolbar"><input type="search" data-ef-video-q placeholder="搜索影片名称 / 分类 / 章节…" value="' + esc(efVideoQ) + '"><span class="ark-muted">匹配 ' + list.length + ' 段</span></div>' +
+      '<div class="ef-video-cats">' + '<button class="btn-ghost' + (efVideoCat === "all" ? " is-active" : "") + '" type="button" data-ef-video-cat="all">全部 ' + all.length + '</button>' + cats.map(function (c) { return '<button class="btn-ghost' + (efVideoCat === c ? " is-active" : "") + '" type="button" data-ef-video-cat="' + esc(c) + '">' + esc(c) + ' ' + all.filter(function (x) { return (x.category || "其他") === c; }).length + '</button>'; }).join("") + '</div>' +
+      '<div class="ef-video-grid">' + (cards || '<div class="ark-card">没有匹配的影片</div>') + '</div>' +
+      (list.length > limit ? '<div class="ark-toolbar"><button class="btn-ghost" type="button" data-ef-video-more="1">加载更多（剩余 ' + (list.length - limit) + '）</button></div>' : '') +
+      '<p class="ark-note">影片来源：fz.wiki 影片 · 共 ' + all.length + ' 段。</p>';
+  }
   window.__EF_PLAY_GACHA_ANIM__ = function (game, banner, results, done) {
     var old = document.getElementById("gacha-anim"); if (old) old.remove();
     var isArk = game === "arknights"; var arr = results || [];
@@ -5931,6 +5965,9 @@
     var pullBtn = t.closest("[data-ef-pull]"); if (pullBtn) { var _pn = Number(pullBtn.getAttribute("data-ef-pull")) || 1; var _drawn = window.__EF_POOL_PULL__(_pn); var _curP = window.__EF_POOL_CURRENT__ || {}; if (typeof window.__EF_PLAY_GACHA_ANIM__ === "function" && _drawn) { window.__EF_PLAY_GACHA_ANIM__("endfield", { name: _curP.name || "终末地卡池", up: _curP.upNames || "", image: _curP.backgroundUrl || "", icon: _curP.iconUrl || "" }, _drawn, function () { if (state.view === "pool") renderEndfieldPoolView(); }); } else if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-pull-reset]")) { efPoolSim.history = []; efPoolSim.total = 0; efPoolSim.pity = 0; efPoolSim.stats = { "6": 0, "5": 0, "4": 0, "3": 0 }; efPoolSave(); if (state.view === "pool") renderEndfieldPoolView(); return; }
     if (t.closest("[data-ef-story-play]")) { if (typeof window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__ === "function") window.__EF_PLAY_ENDFIELD_STORY_CUTSCENE__(null); return; }
+    var efVidCat = t.closest("[data-ef-video-cat]"); if (efVidCat) { efVideoCat = efVidCat.getAttribute("data-ef-video-cat") || "all"; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); return; }
+    if (t.closest("[data-ef-video-more]")) { efVideoLimit = (Number(efVideoLimit) || 60) + 60; if (state.view === "video") renderEndfieldVideosView(); return; }
+    var efVideoBtn = t.closest("[data-ef-video-id]"); if (efVideoBtn) { ev.preventDefault(); ev.stopPropagation(); var vidId = efVideoBtn.getAttribute("data-ef-video-id"); var V = window.__ENDFIELD_VIDEOS__; var vv = V && (V.items || []).filter(function (x) { return x.id === vidId; })[0]; if (vv) { var cutAudio = ""; try { var C = window.__ENDFIELD_CUTSCENES__; var cc = C && (C.items || []).filter(function (x) { return x.name === vv.name; })[0]; if (cc) cutAudio = cc.audio || ""; } catch (e) {} window.__EF_PLAY_EF_CUTSCENE_VIDEO__(Object.assign({}, vv, { audio: vv.audio || cutAudio }), null, false); } return; }
     var cutCard = t.closest("[data-ef-cutscene-id]"); if (cutCard) { ev.preventDefault(); ev.stopPropagation(); var cutId = cutCard.getAttribute("data-ef-cutscene-id"); var cutItem = efCutsceneList().filter(function (x) { return x.id === cutId; })[0]; if (cutItem) window.__EF_PLAY_EF_CUTSCENE_VIDEO__(cutItem, null, false); return; }
     var stq = t.closest("[data-ef-story-open]"); if (stq) { openEfStoryModal(stq); return; }
     if (t.closest("[data-ef-story-close]")) { var esm = document.getElementById("ef-story-modal"); if (esm) esm.hidden = true; return; }
@@ -7966,6 +8003,7 @@
   window.addEventListener("load", function () { try { if (typeof loadLatestPv === "function") loadLatestPv(false); } catch (e) {} });
   // pv-data-late-apply
   document.addEventListener("input", function (e) {
+    if (e.target && e.target.matches && e.target.matches("[data-ef-video-q]")) { clearTimeout(window.__EF_VIDEO_T__); var vq = e.target.value; window.__EF_VIDEO_T__ = setTimeout(function () { efVideoQ = vq; efVideoLimit = 60; if (state.view === "video") renderEndfieldVideosView(); }, 200); return; }
     if (e.target && e.target.matches && e.target.matches("[data-ef-story-q]")) { clearTimeout(window.__EF_STORY_T__); var v = e.target.value; window.__EF_STORY_T__ = setTimeout(function () { window.__EF_STORY_Q__ = v; if (state.view === "story") renderEndfieldStoryView(); }, 200); return; }
     if (e.target && e.target.matches && e.target.matches("[data-ef-medal-q]")) { clearTimeout(window.__EF_MEDAL_T__); var v = e.target.value; window.__EF_MEDAL_T__ = setTimeout(function () { window.__EF_MEDAL_Q__ = v; if (state.view === "medals") renderEndfieldMedalsView(); }, 200); }
   });

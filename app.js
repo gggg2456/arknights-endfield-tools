@@ -1095,6 +1095,8 @@
     ];
     var attrView = isArk ? "data-ark-view" : "data-home-go";
     var links = entries.map(function (x, i) { return '<button class="fz-entry" type="button" ' + attrView + '="' + esc(x[2]) + '"><span class="fz-entry-ico">' + (x[4] ? '<img loading="lazy" src="' + esc(x[4]) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span style="display:none">' + x[3] + '</span>' : x[3]) + '</span><b>' + esc(x[0]) + '</b><em>' + esc(x[1]) + '</em></button>'; }).join("");
+    var promoGifs = []; if (!isArk && window.__ENDFIELD_NEWS__) { promoGifs = (window.__ENDFIELD_NEWS__.blocks || []).filter(function (b) { return b.t === "img" && /\.gif(\?|$)/i.test(b.src || ""); }).map(function (b) { return b.src; }); }
+    var promoCard = !isArk && promoGifs.length ? '<div class="fz-side-card fz-promo" data-home-go="news" role="button" tabindex="0"><h3>官方宣传 <small>PROMO</small></h3><img src="' + esc(promoGifs[0]) + '" alt="官方宣传图" loading="lazy"></div>' : (isArk ? '<div class="fz-side-card fz-promo" data-ark-view="home" role="button" tabindex="0"><h3>官方宣传 <small>PROMO</small></h3><img src="images/game-arknights.png" alt="明日方舟"></div>' : '');
     var news = [];
     if (isArk) {
       var st = (window.__ARK_STAGES__ && window.__ARK_STAGES__.stages) || [];
@@ -1108,13 +1110,18 @@
       if (!news.length) news = [{ date: "", title: "2.0 版本内容与档案持续更新", tag: "版本" }, { date: "", title: "基建蓝图库、蚀刻章与角色技能已上线", tag: "工具" }];
     }
     var newsHtml = news.map(function (n) { var clk = (isArk ? "" : ' role="button" tabindex="0" data-home-go="news" style="cursor:pointer"'); return '<div class="fz-news-row"' + clk + '><span class="fz-news-tag">' + esc(n.tag) + '</span><div><b>' + esc(n.title) + '</b><small>' + esc(n.date) + '</small></div></div>'; }).join("");
+    if (!isArk && window.__ENDFIELD_NEWS__ && promoGifs.length) {
+      var gifCards = promoGifs.slice(0, 4).map(function (u, i) { return '<button class="fz-gif-card' + (i === 0 ? " is-main" : "") + '" type="button" data-home-go="news"><img loading="lazy" src="' + esc(u) + '" alt="游戏动态动图" onerror="this.style.display=\'none\'"><span>' + (i === 0 ? esc(window.__ENDFIELD_NEWS__.title || "游戏动态") : "研发通讯 · 动图 " + i) + '</span></button>'; }).join("");
+      newsHtml = '<div class="fz-gif-grid">' + gifCards + '</div>';
+    }
     var quick = entries.slice(0, 6).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var recent = entries.slice(6, 11).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var title = isArk ? "明日方舟WIKI" : "终末地WIKI"; var kicker = isArk ? "ARKNIGHTS ARCHIVE" : "ENDFIELD ARCHIVE"; var desc = isArk ? "玩家社区维护的《明日方舟》工具百科" : "玩家社区维护的《明日方舟：终末地》工具百科";
-    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-fz-browse="1">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div>' + (!isArk && window.__ENDFIELD_NEWS__ && window.__ENDFIELD_NEWS__.title ? '<button class="fz-hero-news" type="button" data-home-go="news"><span>游戏动态 <small>GAME NEWS</small></span><b>' + esc(window.__ENDFIELD_NEWS__.title) + '</b><i>查看 →</i></button>' : '') + '<canvas class="fz-hero-canvas" id="fz-hero-canvas" width="1024" height="384" aria-hidden="true"></canvas>' + '</div>' +
+    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" data-fz-browse="1">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div>' + '<canvas class="fz-hero-canvas" id="fz-hero-canvas" width="1024" height="384" aria-hidden="true"></canvas>' + '</div>' +
       '<div class="fz-hero-side"><div class="fz-side-card"><h3>近期新增干员</h3>' + featured.map(function (f) { return '<div class="fz-featured">' + (f.img ? '<img loading="lazy" src="' + esc(f.img) + '" alt="">' : '') + '<div><b>' + esc(f.name || "") + '</b><span>' + esc(f.meta || "") + ' · NEW</span></div></div>'; }).join("") + '</div>' +
       '<div class="fz-side-card"><h3>' + (isArk ? "近期关注" : "即将过生日的干员") + '</h3>' + (isArk ? news.slice(0, 3).map(function (n) { return '<div class="fz-bday"><b>' + esc(n.title.slice(0, 18)) + '</b><span>' + esc(n.tag) + '</span></div>'; }).join("") : '<div class="fz-bday"><b>弧光</b><span>明天</span></div><div class="fz-bday"><b>提弗洛斯</b><span>11 天后</span></div><div class="fz-bday"><b>小刻</b><span>54 天后</span></div>') + '</div>' +
-      '<div class="fz-side-card fz-stats"><h3>实时统计</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + esc(String(x[1])) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></section>' +
+      
+      '<div class="fz-stats-row"><div class="fz-side-card fz-stats"><h3>实时统计</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + esc(String(x[1])) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div>' + promoCard + '</div></div></section>' +
       '<section class="fz-section"><div class="fz-sec-head"><h2>内容入口 <small>CONTENTS</small></h2></div><div class="fz-entry-grid">' + links + '</div></section>' +
       '<section class="fz-section"><div class="fz-sec-head"><h2>新手指引 <small>GETTING STARTED</small></h2></div><div class="fz-guide-grid">' +
       '<button class="fz-guide-card" type="button" data-docs-page="1"><em>01</em><b>浏览与检索</b><p>用顶部搜索、内容入口与侧边栏，快速定位干员、技能、基建、蓝图和档案。</p></button>' +
@@ -1296,6 +1303,7 @@
     if (!root) return;
     root.innerHTML = wikiHomeHTML("endfield");
     setTimeout(function () { try { window.__EF_SETUP_HERO__(); } catch (e) {} }, 30);
+    setTimeout(function () { try { if (!window.__EF_NEWS_LIVE_AT || Date.now() - window.__EF_NEWS_LIVE_AT > 300000) { window.__EF_NEWS_LIVE_AT = Date.now(); var sc = document.createElement("script"); sc.src = "endfield-news-data.js?t=" + Date.now(); sc.onload = function () { if (state.view === "home") { try { root.innerHTML = wikiHomeHTML("endfield"); window.__EF_SETUP_HERO__(); } catch (e) {} } }; document.body.appendChild(sc); } } catch (e) {} }, 400);
     return;
     var data = state.data || {};
     var chars = data.characters || [];

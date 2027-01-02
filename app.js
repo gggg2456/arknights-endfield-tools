@@ -1139,7 +1139,7 @@
   window.__EF_SETUP_HERO__ = function () {
     var c = document.getElementById("fz-hero-canvas"); if (!c || c.__bound) return; c.__bound = true;
     var ctx = c.getContext("2d"); var game = (document.body.dataset.game === "arknights") ? "arknights" : "endfield";
-    var accent = game === "arknights" ? [77, 163, 255] : [216, 191, 0];
+    var accent = [255, 255, 255];
     var A = "rgba(" + accent.join(",") + ",";
     var W = 1024, H = 384;
     c.width = W; c.height = H;
@@ -1188,14 +1188,11 @@
       var oc = document.createElement("canvas"); oc.width = 64; oc.height = 64; var ox = oc.getContext("2d"); ox.drawImage(img, 0, 0, 64, 64);
       var data = ox.getImageData(0, 0, 64, 64).data; var pts = [];
       for (var y = 0; y < 64; y += 1) for (var x = 0; x < 64; x += 1) {
-        var k = (y * 64 + x) * 4; var al = data[k + 3]; if (al < 60) continue;
-        var lum = (data[k] + data[k + 1] + data[k + 2]) / 3;
-        // 取亮部/有色部分，适配深色图标
-        if (al > 150 && lum > 215) continue;
-        if (Math.random() > 0.6) continue;
-        pts.push({ x: (x - 32) * 5.2, y: (y - 32) * 5.2, z: (Math.random() - 0.5) * 22, w: 1 });
+        var k = (y * 64 + x) * 4; var al = data[k + 3]; if (al < 100) continue;
+        if (Math.random() > 0.5) continue;
+        pts.push({ x: (x - 32) * 5.0, y: (y - 32) * 5.0, z: (Math.random() - 0.5) * 18, w: 1 });
       }
-      if (pts.length > 900) { for (var i = pts.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pts[i]; pts[i] = pts[j]; pts[j] = t; } pts = pts.slice(0, 900); }
+      if (pts.length > 1100) { for (var i = pts.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = pts[i]; pts[i] = pts[j]; pts[j] = t; } pts = pts.slice(0, 1100); }
       return pts.length ? pts : fallbackLogoPoints();
     }
     var ship = makeShipPoints(game === "arknights"), logo = null;
@@ -1205,7 +1202,7 @@
       particles = []; var n = Math.max(from.length, to.length);
       for (var i = 0; i < n; i++) {
         var a = from[i % from.length], b = to[i % to.length];
-        particles.push({ x: a.x, y: a.y, z: a.z, tx: b.x, ty: b.y, tz: b.z, w: (a.w || 1), ph: Math.random() * 6.28, sz: 0.7 + Math.random() * 1.4 });
+        particles.push({ x: a.x, y: a.y, z: a.z, tx: b.x, ty: b.y, tz: b.z, w: (a.w || 1), ph: Math.random() * 6.28, sz: 0.38 + Math.random() * 0.55 });
       }
     }
     // 等待图标采样完成后切换目标
@@ -1236,9 +1233,7 @@
     function draw(now) {
       if (!document.body.contains(c)) return;
       var dt = Math.min(50, now - last); last = now; frame++; t0 += dt;
-      // 旋转
-      var spin = (game === "arknights" ? -1 : 1) * (0.0035 + (frame < 30 ? 0.004 : 0));
-      if (!drag) yaw += dt * spin;
+      // 不自动旋转，只有拖动才旋转
       // 分段：0-6s 星舰；6s 变形；10.5s 变回
       if (logo && !morphing) {
         var cycle = (t0 / 1000) % 15;
@@ -1280,14 +1275,14 @@
           if (morphT >= 1) { p.x = p.tx; p.y = p.ty; p.z = p.tz; }
         } else { p.x = p.tx; p.y = p.ty; p.z = p.tz; }
         // 轻微呼吸漂移
-        var jitter = showLogo ? 1.5 : 2.4;
+        var jitter = showLogo ? 0.7 : 1.1;
         var px = p.x + Math.sin(frame * 0.02 + p.ph) * jitter, py = p.y + Math.cos(frame * 0.017 + p.ph) * jitter, pz = p.z + Math.sin(frame * 0.015 + p.ph * 2) * jitter;
         var q = project(px, py, pz); if (q.sx < -20 || q.sx > W + 20 || q.sy < -20 || q.sy > H + 20) return;
-        var alpha = Math.max(0.12, Math.min(0.95, (game === "arknights" ? .3 : .32) + q.p * .34 + (showLogo ? .18 : 0)));
-        var sz = Math.max(0.6, (p.sz || 1) * (game === "arknights" ? 1.25 : 1.55) * q.p);
+        var alpha = Math.max(0.10, Math.min(0.82, (game === "arknights" ? .26 : .28) + q.p * .26 + (showLogo ? .14 : 0)));
+        var sz = Math.max(0.32, (p.sz || 1) * (game === "arknights" ? 0.92 : 1.0) * q.p);
         ctx.fillStyle = A + alpha.toFixed(2) + ")";
         ctx.beginPath(); ctx.arc(q.sx, q.sy, sz, 0, 6.283); ctx.fill();
-        if (sz > 1.7) { ctx.fillStyle = A + (alpha * .16).toFixed(2) + ")"; ctx.beginPath(); ctx.arc(q.sx, q.sy, sz * 2.4, 0, 6.283); ctx.fill(); }
+        if (sz > 0.85) { ctx.fillStyle = A + (alpha * .10).toFixed(2) + ")"; ctx.beginPath(); ctx.arc(q.sx, q.sy, sz * 1.7, 0, 6.283); ctx.fill(); }
       });
       // 底部提示
       ctx.fillStyle = "rgba(255,255,255,.32)"; ctx.font = "10px ui-monospace, Menlo, Consolas, monospace"; ctx.fillText(game === "arknights" ? "RHODES ISLAND // DRAG TO ROTATE" : "DIJIANG // DRAG TO ROTATE", 22, H - 18);

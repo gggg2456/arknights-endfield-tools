@@ -2001,9 +2001,8 @@
     }).catch(function () { fallbackJsonp(); });
   }
   R.story = function () {
-    var linkHtml = '<div class="ark-card story-link-card"><h3 class="home-sec">外链网站</h3><div class="story-link-grid"><a class="story-link" href="https://arknights.luosky.net/" target="_blank" rel="noopener noreferrer"><b>泰拉纪年 · 剧情地图 ↗</b><span>故事 / 人物 / 地点 / 年表 / 解读</span></a></div></div>';
     var frameHtml = '<div class="ark-card story-frame-card"><div class="story-frame-head"><h3 class="home-sec">泰拉纪年</h3><a class="fz-more-link" href="https://arknights.luosky.net/" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a></div><div class="story-frame-wrap"><iframe src="https://arknights.luosky.net/" title="泰拉纪年" loading="lazy" referrerpolicy="no-referrer"></iframe></div></div>';
-    return '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ARKNIGHTS · STORY</span></div><p class="plan-note">明日方舟剧情专区：外链网站仅保留泰拉纪年并默认打开；干员档案报道独立展示，点击干员实时从 PRTS 读取官方干员档案。</p>' + linkHtml + frameHtml + arkArchiveSectionHTML();
+    return '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ARKNIGHTS · STORY</span></div><p class="plan-note">明日方舟剧情专区：泰拉纪年默认内嵌打开；干员档案报道独立展示，点击干员实时从 PRTS 读取官方干员档案。</p>' + frameHtml + arkArchiveSectionHTML();
   };
   R.skins = function () {
     if (!window.__ARK_SKINS__) { loadArkSkinData(); return '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">SKINS</span></div><div class="ark-card">正在加载皮肤数据…</div>'; }

@@ -1,11 +1,7 @@
 name: Build, Smoke & Deploy
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: "0 20 * * *"
 
 permissions:
   contents: read

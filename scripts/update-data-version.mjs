@@ -7,7 +7,9 @@ const files = [
   "arknights-enemy-data.js", "arknights-fun-data.js", "arknights-gallery-data.js", "arknights-acquire-data.js",
   "arknights-story-data.js", "arknights-packs-data.js", "ark-items-data.js", "ark-new-ops-data.js",
   "endfield-news-data.js", "endfield-story-data.js", "endfield-gacha-data.js", "endfield-medals-data.js",
-  "endfield-archive-data.js", "ark-medals-data.js", "pv-data.js", "blueprints.json", "guides.json"
+  "endfield-archive-data.js", "ark-medals-data.js", "pv-data.js", "blueprints.json", "guides.json",
+  "ark-birthdays-data.js", "ark-gacha-data.js", "endfield-videos-data.js", "endfield-cutscenes-data.js",
+  "ark-comic-data.js", "endfield-comic-data.js", "hero-models-data.js"
 ];
 const h = crypto.createHash("sha256");
 for (const f of files) { try { h.update(f); h.update(fs.readFileSync(f)); } catch (e) {} }

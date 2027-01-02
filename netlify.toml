@@ -1,5 +1,6 @@
 [build]
   command = "echo skip"
+  ignore = "exit 1"
   # runtime data loader enabled
   publish = "."
   functions = "netlify/functions"

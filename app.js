@@ -2271,7 +2271,7 @@
   window.__ARK_FUN_BGM_SYNC__ = arkWeiBgmSync;
   function switchView(next, after, navKey) {
     if (NAV_VIEWS.indexOf(next) < 0) return;
-    if (next !== "portal") document.body.classList.remove("portal-home"); else document.body.classList.add("portal-home");
+    if (next !== "portal") document.body.classList.remove("portal-home"); else { document.body.classList.add("portal-home"); try { var _hl2 = document.querySelector(".fz-head-logo"); if (_hl2) _hl2.innerHTML = "ARKNIGHTS × ENDFIELD <span>双游戏工具站</span>"; } catch (e) {} }
     if (state.view === next) { updateNav(navKey || NAV_FOR_VIEW[next] || "home"); if (after) after(); return; }
     if (next !== "voice") stopVoicePlayback();
     if (next !== "cc" && typeof ccMusicStop === "function") { try { ccMusicStop(); } catch (e) {} }

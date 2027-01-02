@@ -3050,6 +3050,12 @@
   .fz-pv-meta small{font:10px var(--mono);color:#77828e;margin-top:auto}
   @media (max-width:800px){.fz-pv-card{grid-template-columns:1fr}.fz-pv-meta{padding:0 14px 14px}}
 
+
+  body.portal-home .fz-header{left:0!important}
+  body.portal-home .fz-head-logo{display:block!important;white-space:nowrap}
+  body.portal-home .fz-head-logo span{margin-left:6px}
+  body.portal-home #main{padding-top:74px!important}
+
 </style>
 </head>
 <body>
@@ -3129,7 +3135,7 @@
   <button class="side-collapse-btn" type="button" data-sidebar-collapse="1">‹ 收起侧栏</button>
 </aside>
 <button id="sidebar-expand" class="sidebar-expand" type="button" data-sidebar-expand="1" aria-label="展开侧栏">›</button>
-<header class="fz-header" id="fz-header"><div class="fz-head-logo">终末地WIKI <span>BETA</span></div><div class="fz-head-search"><input id="fz-search" type="search" placeholder="搜索条目、干员、武器、蓝图…" aria-label="搜索"></div><div class="fz-head-actions"><button class="fz-login-btn" type="button" data-site-auth-open="login">登录</button></div></header>
+<header class="fz-header" id="fz-header"><div class="fz-head-logo">ARKNIGHTS × ENDFIELD <span>双游戏工具站</span></div><div class="fz-head-search"><input id="fz-search" type="search" placeholder="搜索条目、干员、武器、蓝图…" aria-label="搜索"></div><div class="fz-head-actions"><button class="fz-login-btn" type="button" data-site-auth-open="login">登录</button></div></header>
 <header class="site-head">
   <div class="brand">
     <span class="ver">社区</span>
@@ -8122,7 +8128,7 @@ window.__ENDFIELD_NEWS__ = {"title":"「苍白的终结者」版本研发通讯"
   window.__ARK_FUN_BGM_SYNC__ = arkWeiBgmSync;
   function switchView(next, after, navKey) {
     if (NAV_VIEWS.indexOf(next) < 0) return;
-    if (next !== "portal") document.body.classList.remove("portal-home"); else document.body.classList.add("portal-home");
+    if (next !== "portal") document.body.classList.remove("portal-home"); else { document.body.classList.add("portal-home"); try { var _hl2 = document.querySelector(".fz-head-logo"); if (_hl2) _hl2.innerHTML = "ARKNIGHTS × ENDFIELD <span>双游戏工具站</span>"; } catch (e) {} }
     if (state.view === next) { updateNav(navKey || NAV_FOR_VIEW[next] || "home"); if (after) after(); return; }
     if (next !== "voice") stopVoicePlayback();
     if (next !== "cc" && typeof ccMusicStop === "function") { try { ccMusicStop(); } catch (e) {} }

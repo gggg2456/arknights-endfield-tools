@@ -1243,6 +1243,8 @@
     c.width = W; c.height = H;
     // 1) 3D 星舰（帝江号 / 罗德岛）程序化点云
     function makeShipPoints(ark) {
+      var off = window.__EF_HERO_MODELS__ && (ark ? window.__EF_HERO_MODELS__.arknights : window.__EF_HERO_MODELS__.endfield);
+      if (off && off.points && off.points.length) { return off.points.map(function (p) { return { x: p[0], y: p[1], z: p[2], w: 1 }; }); }
       var pts = []; function add(x, y, z, w) { pts.push({ x: x, y: y, z: z, w: w || 1 }); }
       if (ark) {
         // 罗德岛陆行舰：方盒船体 + 高舰桥 + 四组履带轮 + 吊臂

@@ -1847,7 +1847,7 @@
     var lvLabel = { BOSS: "领袖", ELITE: "精英", NORMAL: "普通" };
     var cards = shown.map(function (x, i) {
       var img = "https://ghproxy.net/https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/enemy/" + x.id + ".png";
-      return '<button class="ency-card" type="button" data-ark-ency="' + esc(x.id) + '"><div class="ency-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.style.display=\'none\'"></div><div class="ency-body"><b>' + esc(x.name) + '</b><p>' + esc([x.index ? "编号 " + x.index : "", lvLabel[x.level] || x.level].filter(Boolean).join(" · ")) + ' · ' + esc((x.desc || "").slice(0, 60)) + '</p></div></div>';
+      return '<button class="ency-card" type="button" data-ark-ency="' + esc(x.id) + '"><div class="ency-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.style.display=\'none\'"></div><div class="ency-body"><b>' + esc(x.name) + '</b><span class="ency-meta">' + esc([x.index ? "编号 " + x.index : "", lvLabel[x.level] || x.level].filter(Boolean).join(" · ")) + '</span><p>' + esc((x.desc || "").slice(0, 60)) + '</p></div></button>';
     }).join("");
     return '<div class="ark-head"><h2>百科全书</h2><span class="arch-en">ENEMY ENCYCLOPEDIA</span></div>' +
       '<p class="plan-note">明日方舟敌人图鉴：收录敌方名称、编号、地位与描述，图片来自公开拆包资源仓库；支持按名称/描述搜索和按地位筛选。</p>' +
@@ -1965,20 +1965,15 @@
     }).catch(function () { fallbackJsonp(); });
   }
   R.story = function () {
-    return '<div class="ark-head riic-head"><div><h2>泰拉纪年 · 明日方舟剧情地图</h2><span class="arch-en">TERRA CHRONICLE</span></div><div class="riic-head-actions"><button class="btn-ghost" type="button" data-ark-story-reload="1">重新加载</button><a class="btn-ghost" href="https://arknights.luosky.net/" target="_blank" rel="noopener">在新窗口打开 ↗</a></div></div>' +
-      '<p class="plan-note">明日方舟剧情专区已切换为外链「泰拉纪年」剧情地图（非官方爱好者作品）：包含故事 / 人物 / 地点 / 年表 / 解读，可直接在下方浏览。</p>' + arkArchiveSectionHTML() +
-      '<div class="story-embed"><div id="ark-story-loading" class="story-loading">正在加载泰拉纪年剧情地图…</div><iframe id="ark-story-frame" src="https://arknights.luosky.net/" title="泰拉纪年 · 明日方舟剧情地图" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen onload="var l=document.getElementById(\'ark-story-loading\'); if(l) l.style.display=\'none\';"></iframe></div>';
+    var links = [
+      ["泰拉纪年 · 剧情地图", "故事 / 人物 / 地点 / 年表 / 解读（外链）", "https://arknights.luosky.net/"],
+      ["PRTS 剧情资源", "剧情 CG、活动剧情与资料", "https://prts.wiki/w/%E5%89%A7%E6%83%85%E8%B5%84%E6%BA%90%E6%A6%82%E8%A7%88"],
+      ["PRTS 干员一览", "干员档案与数据", "https://prts.wiki/w/%E5%B9%B2%E5%91%98%E4%B8%80%E8%A7%88"],
+      ["fz.wiki 终末地 Wiki", "终末地任务 / 剧情入口", "https://www.fz.wiki/wiki/%E4%BB%BB%E5%8A%A1"]
+    ];
+    var linkHtml = '<div class="ark-card story-link-card"><h3 class="home-sec">外链网站</h3><div class="story-link-grid">' + links.map(function (x) { return '<a class="story-link" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x[0]) + ' ↗</b><span>' + esc(x[1]) + '</span></a>'; }).join("") + '</div></div>';
+    return '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ARKNIGHTS · STORY</span></div><p class="plan-note">明日方舟剧情专区：外链网站与干员档案报道分为两个小专区；点击干员实时从 PRTS 读取官方干员档案。</p>' + linkHtml + arkArchiveSectionHTML();
   };
-  var arkSkinLoading = false;
-  function loadArkSkinData(cb) {
-    if (window.__ARK_SKINS__) { if (cb) cb(); return; }
-    if (arkSkinLoading) return; arkSkinLoading = true;
-    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-skin-data.js?v=20261226d";
-    sc.onload = function () { arkSkinLoading = false; if (cb) cb(); else if (A.view === "skins") render("skins"); else if (A.view === "home") render("home"); };
-    sc.onerror = function () { arkSkinLoading = false; if (A.view === "skins") render("skins"); };
-    document.body.appendChild(sc);
-  }
-  function arkImgSrc(u) { return (window.__EF_IMG_PROXY__ ? window.__EF_IMG_PROXY__(u) : u); }
   R.skins = function () {
     if (!window.__ARK_SKINS__) { loadArkSkinData(); return '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">SKINS</span></div><div class="ark-card">正在加载皮肤数据…</div>'; }
     var all = window.__ARK_SKINS__.items || []; var q = (A.skinQ || "").trim().toLowerCase(); var limit = Number(A.skinLimit) || 60;

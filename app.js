@@ -1081,7 +1081,8 @@
     var W = window.__ARK_DATA__ || {}; var arkOps = W.operators || [];
     var chars = (state.data && state.data.characters) || [];
     var newEf = chars.filter(function (c) { return c && c.isNew; });
-    var featured = isArk ? arkOps.slice(-2).reverse().map(function (o) { return { name: o.name, img: (function () { try { return typeof window.__EF_IMG_PROXY__ === "function" ? window.__EF_IMG_PROXY__(o.avatar) : o.avatar; } catch (e) { return o.avatar; } })(), meta: (o.rarity || "") + "★ · " + (o.profession || "") }; }) : newEf.slice(0, 2).map(function (c) { return { name: c.name, img: c.avatarLocal || c.avatar, meta: (c.rarity || "") + "★ · " + (c.class || "") }; });
+    var arkNew = arkOps.slice().sort(function (a, b) { var na = Number((String(a.id || "").match(/char_(\d+)/) || [0, 0])[1]) || 0, nb = Number((String(b.id || "").match(/char_(\d+)/) || [0, 0])[1]) || 0; return nb - na; });
+    var featured = isArk ? arkNew.slice(0, 2).map(function (o) { return { name: o.name, img: (function () { try { return typeof window.__EF_IMG_PROXY__ === "function" ? window.__EF_IMG_PROXY__(o.avatar) : o.avatar; } catch (e) { return o.avatar; } })(), meta: (o.rarity || "") + "★ · " + (o.profession || "") }; }) : newEf.slice(0, 2).map(function (c) { return { name: c.name, img: c.avatarLocal || c.avatar, meta: (c.rarity || "") + "★ · " + (c.class || "") }; });
     var stats = isArk ? [["干员", arkOps.length], ["公共招募", (W.recruit || []).length], ["数据条目", Object.keys(W.items || {}).length], ["蚀刻章", 1059]] : [["干员", chars.length], ["蓝图", ((window.__BUILD_STATIC__ && window.__BUILD_STATIC__.blueprints) || []).length], ["档案", Object.keys(window.__ENDFIELD_ARCHIVE__ || {}).length], ["蚀刻章", 190]];
     var entries = isArk ? [
       ["干员技能", "CHARSKILLS", "charskills", "⚔", "images/icons/ark-class/guard.png"], ["基建排班", "RIIC", "riic", "🏗", "images/icons/ark-room/control.png"], ["养成计算", "GROW", "grow", "📈", "images/icons/ark-class/supporter.png"], ["账号体检", "CHECK", "check", "🩺", "images/icons/ark-class/medic.png"], ["专精规划", "MASTERY", "mastery", "🎯", "images/icons/ark-class/caster.png"], ["公招计算", "RECRUIT", "recruit", "🔎", "images/icons/ark-class/vanguard.png"],
@@ -3251,7 +3252,8 @@
   function siteRefreshMe() { if (!siteLoggedIn()) return; siteApi("/api/auth/me", { method: "POST", body: {} }).then(function (r) { if (r.ok && r.j.account) { var s = siteSession(); siteSaveSession(s.token, r.j.account); renderSidebarAccount(); applyGuestGate(); } else if (r.status === 401) { siteClearSession(); renderSidebarAccount(); applyGuestGate(); } }).catch(function () {}); }
   var GUEST_RESTRICTED = ["comps","riic","riicreport","blueprints","inventory","gacha","fun","charskills","encyclopedia","outpost","map","wiki","chars","arch","healthcheck"];
   function applyGuestGate() {
-    if (!SITE_ACCOUNT_ENABLED) {
+    var _localOpen = /^(127\.0\.0\.1|localhost|::1)$/.test(location.hostname || "");
+    if (!SITE_ACCOUNT_ENABLED || _localOpen) {
       var vs0 = document.querySelectorAll("#main > .view"); for (var j0 = 0; j0 < vs0.length; j0++) { var v0 = vs0[j0]; var o0 = v0.querySelector(":scope > .guest-gate"); if (o0) o0.parentNode.removeChild(o0); v0.classList.remove("guest-lock"); }
       return;
     }

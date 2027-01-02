@@ -2892,6 +2892,58 @@
   @media (max-width:1100px){.gacha-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
   @media (max-width:700px){.gacha-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gacha-sim-stats{grid-template-columns:repeat(3,1fr)}}
 
+
+  /* ---------- fixes: enemy layout, story sections, RI theme, music ---------- */
+  .ency-card{display:flex;flex-direction:column;text-align:left;border:1px solid #2e343c;background:#171b20;border-radius:6px;overflow:hidden}
+  .ency-card:hover{border-color:#4da3ff}
+  .ency-img{height:132px;background:#0f1216;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #2a323b}
+  .ency-img img{max-width:100%;max-height:100%;object-fit:contain}
+  .ency-body{padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+  .ency-body b{font-size:12px;color:#f0f0f0}
+  .ency-body .ency-meta{font:9px var(--mono);color:#7fb7ff}
+  .ency-body p{margin:0;font-size:10px;line-height:1.5;color:#9aa4b0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ark-archive-sec{padding:10px 12px}
+  .ark-archive-grid{gap:5px;margin:5px 0;align-items:start}
+  .ark-archive-card{padding:4px 6px;gap:6px;min-height:0}
+  .ark-archive-ava{width:32px;height:32px;flex:0 0 32px}
+  .ark-archive-meta b{font-size:11px}
+  .ark-archive-meta em{font-size:8px}
+  .ark-archive-meta .ark-star{letter-spacing:0;color:#ffcf4a;font-size:10px}
+  .ark-archive-sec .plan-note{margin:4px 0 6px;font-size:11px}
+  .story-link-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+  .story-link{display:flex;flex-direction:column;gap:4px;border:1px solid #2a323b;background:#171b20;padding:9px 10px;border-radius:6px;text-decoration:none;color:#eee}
+  .story-link:hover{border-color:#4da3ff}
+  .story-link b{font-size:11px;color:#7fb7ff}
+  .story-link span{font-size:9px;color:#8b96a3;line-height:1.4}
+  @media (max-width:900px){.story-link-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  /* Rhodes Island theme for Arknights */
+  body[data-game="arknights"]{--accent:#4da3ff!important;--panel:#161b21!important;--panel2:#1c232c!important;--line:#2a3440!important;--line-strong:#394657!important;--text:#f0f4f8!important;--text2:#c5d0dc!important;background-color:#0f1216!important;background-image:linear-gradient(rgba(120,170,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.045) 1px,transparent 1px)!important}
+  body[data-game="arknights"] #main{background:radial-gradient(circle at 82% 12%,rgba(77,163,255,.14),transparent 390px),linear-gradient(rgba(120,170,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(120,170,255,.012) 1px,transparent 1px)!important}
+  body[data-game="arknights"] .admin-sidebar{background:#0f1216!important;border-right-color:#24303d!important}
+  body[data-game="arknights"] .admin-sidebar .side-brand b{color:#f0f4f8!important}
+  body[data-game="arknights"] .admin-sidebar .side-brand span{color:#4da3ff!important}
+  body[data-game="arknights"] .admin-sidebar .ark-nav-group::before,#ark-nav .ark-nav-group::before{background:#4da3ff!important}
+  body[data-game="arknights"] .admin-sidebar .nav-item.is-active,body[data-game="arknights"] #ark-nav .nav-item.is-active{color:#4da3ff!important;background:linear-gradient(90deg,rgba(77,163,255,.18),rgba(77,163,255,.05) 52%,transparent)!important}
+  body[data-game="arknights"] .admin-sidebar .nav-item.is-active::before,body[data-game="arknights"] #ark-nav .nav-item.is-active::before{background:#4da3ff!important}
+  body[data-game="arknights"] .admin-sidebar .nav-item.is-active::after,body[data-game="arknights"] #ark-nav .nav-item.is-active::after{color:#4da3ff!important}
+  body[data-game="arknights"] .fz-kicker,body[data-game="arknights"] .fz-entry em,body[data-game="arknights"] .fz-sec-head h2 small{color:#4da3ff!important}
+  body[data-game="arknights"] .fz-btn-gold{background:#4da3ff!important;color:#071320!important}
+  body[data-game="arknights"] .fz-side-card{border-color:#26323f!important;background:#141a21!important}
+  body[data-game="arknights"] .fz-stat-grid b{color:#4da3ff!important}
+  body[data-game="arknights"] .fz-entry,body[data-game="arknights"] .fz-guide-card,body[data-game="arknights"] .fz-quick-row,body[data-game="arknights"] .fz-news-row,body[data-game="arknights"] .fz-plat-row{background:#141a21!important;border-color:#26323f!important}
+  body[data-game="arknights"] .fz-entry:hover,body[data-game="arknights"] .fz-quick-row:hover{border-color:#4da3ff!important}
+  body[data-game="arknights"] .fz-header{background:rgba(15,18,22,.97)!important;border-bottom-color:#24303d!important}
+  body[data-game="arknights"] .fz-head-search input{background:#0c1014!important;border-color:#2a3440!important}
+  body[data-game="arknights"] .fz-login-btn{color:#4da3ff!important}
+  body[data-game="arknights"] .side-collapse-btn{background:#0f1216!important;border-top-color:#24303d!important}
+  /* music control blends background */
+  .bgm-ctl{background:rgba(20,22,25,.92)!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:8px!important;box-shadow:0 4px 16px rgba(0,0,0,.35)!important;backdrop-filter:blur(6px)}
+  .bgm-ctl button,.bgm-ctl select,.bgm-import-btn{background:transparent!important;color:#cfcfcf!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:4px!important}
+  .bgm-ctl button:hover,.bgm-import-btn:hover{border-color:rgba(255,255,255,.28)!important;color:#eee!important}
+  body[data-game="endfield"] .bgm-ctl button:hover,body[data-game="endfield"] .bgm-import-btn:hover{color:#d8bf00!important;border-color:rgba(216,191,0,.5)!important}
+  body[data-game="arknights"] .bgm-ctl button:hover,body[data-game="arknights"] .bgm-import-btn:hover{color:#4da3ff!important;border-color:rgba(77,163,255,.5)!important}
+  body[data-game="arknights"] .bgm-ctl{background:rgba(15,18,22,.92)!important;border-color:rgba(120,170,255,.18)!important}
+
 </style>
 </head>
 <body>
@@ -5006,7 +5058,7 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
     var lvLabel = { BOSS: "领袖", ELITE: "精英", NORMAL: "普通" };
     var cards = shown.map(function (x, i) {
       var img = "https://ghproxy.net/https://raw.githubusercontent.com/yuanyan3060/ArknightsGameResource/main/enemy/" + x.id + ".png";
-      return '<button class="ency-card" type="button" data-ark-ency="' + esc(x.id) + '"><div class="ency-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.style.display=\'none\'"></div><div class="ency-body"><b>' + esc(x.name) + '</b><p>' + esc([x.index ? "编号 " + x.index : "", lvLabel[x.level] || x.level].filter(Boolean).join(" · ")) + ' · ' + esc((x.desc || "").slice(0, 60)) + '</p></div></div>';
+      return '<button class="ency-card" type="button" data-ark-ency="' + esc(x.id) + '"><div class="ency-img"><img loading="lazy" src="' + esc(img) + '" alt="' + esc(x.name) + '" onerror="this.style.display=\'none\'"></div><div class="ency-body"><b>' + esc(x.name) + '</b><span class="ency-meta">' + esc([x.index ? "编号 " + x.index : "", lvLabel[x.level] || x.level].filter(Boolean).join(" · ")) + '</span><p>' + esc((x.desc || "").slice(0, 60)) + '</p></div></button>';
     }).join("");
     return '<div class="ark-head"><h2>百科全书</h2><span class="arch-en">ENEMY ENCYCLOPEDIA</span></div>' +
       '<p class="plan-note">明日方舟敌人图鉴：收录敌方名称、编号、地位与描述，图片来自公开拆包资源仓库；支持按名称/描述搜索和按地位筛选。</p>' +
@@ -5124,20 +5176,15 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
     }).catch(function () { fallbackJsonp(); });
   }
   R.story = function () {
-    return '<div class="ark-head riic-head"><div><h2>泰拉纪年 · 明日方舟剧情地图</h2><span class="arch-en">TERRA CHRONICLE</span></div><div class="riic-head-actions"><button class="btn-ghost" type="button" data-ark-story-reload="1">重新加载</button><a class="btn-ghost" href="https://arknights.luosky.net/" target="_blank" rel="noopener">在新窗口打开 ↗</a></div></div>' +
-      '<p class="plan-note">明日方舟剧情专区已切换为外链「泰拉纪年」剧情地图（非官方爱好者作品）：包含故事 / 人物 / 地点 / 年表 / 解读，可直接在下方浏览。</p>' + arkArchiveSectionHTML() +
-      '<div class="story-embed"><div id="ark-story-loading" class="story-loading">正在加载泰拉纪年剧情地图…</div><iframe id="ark-story-frame" src="https://arknights.luosky.net/" title="泰拉纪年 · 明日方舟剧情地图" loading="eager" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen onload="var l=document.getElementById(\'ark-story-loading\'); if(l) l.style.display=\'none\';"></iframe></div>';
+    var links = [
+      ["泰拉纪年 · 剧情地图", "故事 / 人物 / 地点 / 年表 / 解读（外链）", "https://arknights.luosky.net/"],
+      ["PRTS 剧情资源", "剧情 CG、活动剧情与资料", "https://prts.wiki/w/%E5%89%A7%E6%83%85%E8%B5%84%E6%BA%90%E6%A6%82%E8%A7%88"],
+      ["PRTS 干员一览", "干员档案与数据", "https://prts.wiki/w/%E5%B9%B2%E5%91%98%E4%B8%80%E8%A7%88"],
+      ["fz.wiki 终末地 Wiki", "终末地任务 / 剧情入口", "https://www.fz.wiki/wiki/%E4%BB%BB%E5%8A%A1"]
+    ];
+    var linkHtml = '<div class="ark-card story-link-card"><h3 class="home-sec">外链网站</h3><div class="story-link-grid">' + links.map(function (x) { return '<a class="story-link" href="' + esc(x[2]) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(x[0]) + ' ↗</b><span>' + esc(x[1]) + '</span></a>'; }).join("") + '</div></div>';
+    return '<div class="ark-head"><h2>剧情</h2><span class="arch-en">ARKNIGHTS · STORY</span></div><p class="plan-note">明日方舟剧情专区：外链网站与干员档案报道分为两个小专区；点击干员实时从 PRTS 读取官方干员档案。</p>' + linkHtml + arkArchiveSectionHTML();
   };
-  var arkSkinLoading = false;
-  function loadArkSkinData(cb) {
-    if (window.__ARK_SKINS__) { if (cb) cb(); return; }
-    if (arkSkinLoading) return; arkSkinLoading = true;
-    var sc = document.createElement("script"); sc.charset = "utf-8"; sc.src = "arknights-skin-data.js?v=20261226d";
-    sc.onload = function () { arkSkinLoading = false; if (cb) cb(); else if (A.view === "skins") render("skins"); else if (A.view === "home") render("home"); };
-    sc.onerror = function () { arkSkinLoading = false; if (A.view === "skins") render("skins"); };
-    document.body.appendChild(sc);
-  }
-  function arkImgSrc(u) { return (window.__EF_IMG_PROXY__ ? window.__EF_IMG_PROXY__(u) : u); }
   R.skins = function () {
     if (!window.__ARK_SKINS__) { loadArkSkinData(); return '<div class="ark-head"><h2>皮肤</h2><span class="arch-en">SKINS</span></div><div class="ark-card">正在加载皮肤数据…</div>'; }
     var all = window.__ARK_SKINS__.items || []; var q = (A.skinQ || "").trim().toLowerCase(); var limit = Number(A.skinLimit) || 60;
@@ -6736,7 +6783,8 @@ window.__ENDFIELD_GACHA_POOLS__ = {"source": "fz.wiki 卡池", "total": 46, "ent
     var W = window.__ARK_DATA__ || {}; var arkOps = W.operators || [];
     var chars = (state.data && state.data.characters) || [];
     var newEf = chars.filter(function (c) { return c && c.isNew; });
-    var featured = isArk ? arkOps.slice(-2).reverse().map(function (o) { return { name: o.name, img: (function () { try { return typeof window.__EF_IMG_PROXY__ === "function" ? window.__EF_IMG_PROXY__(o.avatar) : o.avatar; } catch (e) { return o.avatar; } })(), meta: (o.rarity || "") + "★ · " + (o.profession || "") }; }) : newEf.slice(0, 2).map(function (c) { return { name: c.name, img: c.avatarLocal || c.avatar, meta: (c.rarity || "") + "★ · " + (c.class || "") }; });
+    var arkNew = arkOps.slice().sort(function (a, b) { var na = Number((String(a.id || "").match(/char_(\d+)/) || [0, 0])[1]) || 0, nb = Number((String(b.id || "").match(/char_(\d+)/) || [0, 0])[1]) || 0; return nb - na; });
+    var featured = isArk ? arkNew.slice(0, 2).map(function (o) { return { name: o.name, img: (function () { try { return typeof window.__EF_IMG_PROXY__ === "function" ? window.__EF_IMG_PROXY__(o.avatar) : o.avatar; } catch (e) { return o.avatar; } })(), meta: (o.rarity || "") + "★ · " + (o.profession || "") }; }) : newEf.slice(0, 2).map(function (c) { return { name: c.name, img: c.avatarLocal || c.avatar, meta: (c.rarity || "") + "★ · " + (c.class || "") }; });
     var stats = isArk ? [["干员", arkOps.length], ["公共招募", (W.recruit || []).length], ["数据条目", Object.keys(W.items || {}).length], ["蚀刻章", 1059]] : [["干员", chars.length], ["蓝图", ((window.__BUILD_STATIC__ && window.__BUILD_STATIC__.blueprints) || []).length], ["档案", Object.keys(window.__ENDFIELD_ARCHIVE__ || {}).length], ["蚀刻章", 190]];
     var entries = isArk ? [
       ["干员技能", "CHARSKILLS", "charskills", "⚔", "images/icons/ark-class/guard.png"], ["基建排班", "RIIC", "riic", "🏗", "images/icons/ark-room/control.png"], ["养成计算", "GROW", "grow", "📈", "images/icons/ark-class/supporter.png"], ["账号体检", "CHECK", "check", "🩺", "images/icons/ark-class/medic.png"], ["专精规划", "MASTERY", "mastery", "🎯", "images/icons/ark-class/caster.png"], ["公招计算", "RECRUIT", "recruit", "🔎", "images/icons/ark-class/vanguard.png"],
@@ -8906,7 +8954,8 @@ window.__ENDFIELD_GACHA_POOLS__ = {"source": "fz.wiki 卡池", "total": 46, "ent
   function siteRefreshMe() { if (!siteLoggedIn()) return; siteApi("/api/auth/me", { method: "POST", body: {} }).then(function (r) { if (r.ok && r.j.account) { var s = siteSession(); siteSaveSession(s.token, r.j.account); renderSidebarAccount(); applyGuestGate(); } else if (r.status === 401) { siteClearSession(); renderSidebarAccount(); applyGuestGate(); } }).catch(function () {}); }
   var GUEST_RESTRICTED = ["comps","riic","riicreport","blueprints","inventory","gacha","fun","charskills","encyclopedia","outpost","map","wiki","chars","arch","healthcheck"];
   function applyGuestGate() {
-    if (!SITE_ACCOUNT_ENABLED) {
+    var _localOpen = /^(127\.0\.0\.1|localhost|::1)$/.test(location.hostname || "");
+    if (!SITE_ACCOUNT_ENABLED || _localOpen) {
       var vs0 = document.querySelectorAll("#main > .view"); for (var j0 = 0; j0 < vs0.length; j0++) { var v0 = vs0[j0]; var o0 = v0.querySelector(":scope > .guest-gate"); if (o0) o0.parentNode.removeChild(o0); v0.classList.remove("guest-lock"); }
       return;
     }

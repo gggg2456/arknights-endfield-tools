@@ -2980,6 +2980,12 @@
   .ef-news-img img{max-width:100%;height:auto;border-radius:4px}
   @media (max-width:679px){.ef-news-article{padding:14px}}
 
+
+  .fz-hero-canvas{position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:min(100%,1040px);height:384px;pointer-events:none;z-index:0;opacity:.95}
+  .fz-hero-main,.fz-hero-side{position:relative;z-index:1}
+  .fz-hero-art{display:none!important}
+  .fz-hero-main{min-height:360px}
+
 </style>
 </head>
 <body>
@@ -3578,7 +3584,7 @@ window.__ARK_DATA__={"source":"PRTS 最新 gamedata（character_table/building_d
   }
   var R = {};
   R.home = function () {
-    if (typeof window.__EF_WIKI_HOME__ === "function") return window.__EF_WIKI_HOME__("arknights");
+    if (typeof window.__EF_WIKI_HOME__ === "function") { setTimeout(function () { try { if (window.__EF_SETUP_HERO__) window.__EF_SETUP_HERO__(); } catch (e) {} }, 30); return window.__EF_WIKI_HOME__("arknights"); }
     setTimeout(function () { if (typeof window.__EF_GREET__ === "function") window.__EF_GREET__("arknights"); }, 380);
     var br = window.__SKLAND_BRIDGE__; var logged = !!(br && br.loggedIn());
     if (!window.__ARK_STAGES__) loadArkStageData(); if (!window.__ARK_SKINS__) loadArkSkinData();
@@ -6892,7 +6898,7 @@ window.__ENDFIELD_NEWS__ = {"title": "「苍白的终结者」版本研发通讯
     var quick = entries.slice(0, 6).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var recent = entries.slice(6, 11).map(function (x) { return '<button class="fz-quick-row" type="button" ' + attrView + '="' + esc(x[2]) + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>'; }).join("");
     var title = isArk ? "明日方舟WIKI" : "终末地WIKI"; var kicker = isArk ? "ARKNIGHTS ARCHIVE" : "ENDFIELD ARCHIVE"; var desc = isArk ? "玩家社区维护的《明日方舟》工具百科" : "玩家社区维护的《明日方舟：终末地》工具百科";
-    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" ' + attrView + '="' + (isArk ? "charskills" : "comps") + '">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div>' + (featured[0] && featured[0].img ? '<div class="fz-hero-art"><img src="' + esc(featured[0].img) + '" alt=""></div>' : '') + '</div>' +
+    return '<div class="fz-home"><section class="fz-hero"><div class="fz-hero-main"><span class="fz-kicker">' + kicker + '</span><h1>' + title + '</h1><p>' + desc + '</p><div class="fz-hero-btns"><button class="fz-btn-gold" type="button" ' + attrView + '="' + (isArk ? "charskills" : "comps") + '">浏览内容</button><button class="fz-btn-line" type="button" data-docs-page="1">使用指南</button></div>' + '<canvas class="fz-hero-canvas" id="fz-hero-canvas" width="1024" height="384" aria-hidden="true"></canvas>' + '</div>' +
       '<div class="fz-hero-side"><div class="fz-side-card"><h3>近期新增干员</h3>' + featured.map(function (f) { return '<div class="fz-featured">' + (f.img ? '<img loading="lazy" src="' + esc(f.img) + '" alt="">' : '') + '<div><b>' + esc(f.name || "") + '</b><span>' + esc(f.meta || "") + ' · NEW</span></div></div>'; }).join("") + '</div>' +
       '<div class="fz-side-card"><h3>' + (isArk ? "近期关注" : "即将过生日的干员") + '</h3>' + (isArk ? news.slice(0, 3).map(function (n) { return '<div class="fz-bday"><b>' + esc(n.title.slice(0, 18)) + '</b><span>' + esc(n.tag) + '</span></div>'; }).join("") : '<div class="fz-bday"><b>弧光</b><span>明天</span></div><div class="fz-bday"><b>提弗洛斯</b><span>11 天后</span></div><div class="fz-bday"><b>小刻</b><span>54 天后</span></div>') + '</div>' +
       '<div class="fz-side-card fz-stats"><h3>实时统计</h3><div class="fz-stat-grid">' + stats.map(function (x) { return '<div><b>' + esc(String(x[1])) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join("") + '</div></div></div></section>' +
@@ -6907,11 +6913,40 @@ window.__ENDFIELD_NEWS__ = {"title": "「苍白的终结者」版本研发通讯
       '<div class="fz-footer">欢迎来到' + title + ' · 玩家社区维护的非官方工具站 · 游戏内容版权归鹰角网络所有</div></div>';
   }
   window.__EF_WIKI_HOME__ = wikiHomeHTML;
+  window.__EF_SETUP_HERO__ = function () {
+    var c = document.getElementById("fz-hero-canvas"); if (!c || c.__bound) return; c.__bound = true;
+    var ctx = c.getContext("2d"); var game = (document.body.dataset.game === "arknights") ? "arknights" : "endfield";
+    var accent = game === "arknights" ? "77,163,255" : "216,191,0"; var stars = []; for (var i = 0; i < 90; i++) stars.push({ x: Math.random() * 1024, y: Math.random() * 384, z: 0.3 + Math.random() * 1.2, r: 0.4 + Math.random() * 1.3 });
+    var t = 0;
+    function ship(x, y, s, alpha) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "rgba(" + accent + ",.85)"; ctx.fillStyle = "rgba(8,10,12,.78)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(-210, 9); ctx.lineTo(-120, -14); ctx.lineTo(-22, -32); ctx.lineTo(120, -18); ctx.lineTo(228, 2); ctx.lineTo(130, 20); ctx.lineTo(-40, 28); ctx.lineTo(-150, 20); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-30, -32); ctx.lineTo(20, -66); ctx.lineTo(68, -58); ctx.lineTo(86, -20); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(30, -58); ctx.lineTo(34, -86); ctx.lineTo(48, -86); ctx.lineTo(52, -56); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-180, 18); ctx.lineTo(-150, 42); ctx.lineTo(-70, 48); ctx.lineTo(-90, 22); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(120, 18); ctx.lineTo(150, 40); ctx.lineTo(198, 30); ctx.lineTo(228, 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(" + accent + ",.35)"; for (var k = 0; k < 5; k++) { ctx.beginPath(); ctx.moveTo(-160 + k * 62, -8 + k * 2); ctx.lineTo(-120 + k * 62, 16 + k * 2); ctx.stroke(); }
+      ctx.fillStyle = "rgba(" + accent + ",.8)"; for (var e = 0; e < 4; e++) { ctx.beginPath(); ctx.arc(-190 + e * 100, 8 + (e % 2) * 5, 2, 0, 6.283); ctx.fill(); }
+      ctx.restore();
+    }
+    function draw() {
+      if (!document.body.contains(c)) return; t += 1; ctx.clearRect(0, 0, 1024, 384);
+      var g = ctx.createLinearGradient(0, 0, 1024, 384); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.5, "rgba(" + accent + ",.05)"); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, 1024, 384);
+      stars.forEach(function (s) { s.x -= s.z * 0.35; if (s.x < 0) s.x = 1024; var tw = 0.35 + 0.5 * Math.sin(t * 0.02 + s.y); ctx.fillStyle = "rgba(" + accent + "," + (s.z * 0.28 * tw) + ")"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill(); });
+      var bob = Math.sin(t * 0.012) * 5;
+      ship(620, 178 + bob, 0.95, 0.9);
+      var eg = ctx.createLinearGradient(320, 150, 900, 220); eg.addColorStop(0, "rgba(" + accent + ",0)"); eg.addColorStop(.5, "rgba(" + accent + ",.35)"); eg.addColorStop(1, "rgba(" + accent + ",0)"); ctx.fillStyle = eg; ctx.fillRect(330, 220 + bob, 520, 1);
+      requestAnimationFrame(draw);
+    }
+    draw();
+  };
   function renderHome() {
     setTimeout(function () { if (typeof maybeGreet === "function") maybeGreet("endfield"); }, 380);
     var root = $("#home-root");
     if (!root) return;
     root.innerHTML = wikiHomeHTML("endfield");
+    setTimeout(function () { try { window.__EF_SETUP_HERO__(); } catch (e) {} }, 30);
     return;
     var data = state.data || {};
     var chars = data.characters || [];

@@ -1,3 +1,4 @@
+/* runtime data loader boot */
 (function () {
   "use strict";
 
